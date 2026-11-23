@@ -171,5 +171,8 @@ cc -std=gnu11 -Wall -Wno-unused-variable -I "$OUT" -I terminal -I vendor/tree-si
 "$OUT/code" terminal/code_fixture.tsx > "$OUT/code.txt"
 cmp "$OUT/code.txt" terminal/expected-code.txt ||
   { echo "FAIL: terminal/expected-code.txt is stale (the fixture, the query or the theme changed)"; exit 1; }
+# the pane's window over that grid (terminal/codeview.c) needs Clay's host to link, which this script does not build; a
+# compile is what CI can say about it, and test.sh is where its keys are pressed
+cc -std=gnu11 -Wall -I terminal -c terminal/codeview.c -o "$OUT/codeview.o"
 
 echo "c: the headers, the C against them and the generated pages are current"

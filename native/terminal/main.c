@@ -10,6 +10,8 @@
 //                                   and the thread, the profile or the notifications it opens; Tab/arrows move the focus,
 //                                   enter opens, esc back
 //   demo --page thread|profile|notifications  one of those screens as the bottom of the stack (a snapshot's entry point)
+//   demo --code FILE                a source file, highlighted by tree-sitter (terminal/code.c, codeview.c); the arrows,
+//                                   PgUp/PgDn, Home/End and the wheel scroll it, q quits
 //   demo --dump out.txt             one frame headless, written as plain text
 //   demo --ansi out.ansi            the same frame as ANSI (the escapes a terminal gets)
 //   demo --keys Tab,ArrowDown       headless: a frame, then each key with a frame after it (as solid/main.ts)
@@ -32,6 +34,7 @@
 #include <unistd.h>
 
 #include "cells.h"
+#include "codeview.h"
 #include "measure.h"
 #include "page.h"
 #include "render.h"
@@ -48,6 +51,8 @@ static void on_error(Clay_ErrorData e)
 static int cols = 80, rows = 26;
 static Cells grid;
 static const Page *page = &SENSORS_PAGE;
+// --code FILE: the whole frame is that file in the pane, not a Clay page
+static const char *code;
 static TermEvent ev = {.px = -1, .py = -1};
 
 static int quit(const TermEvent *e) { return e->key && (!strcmp(e->key, "q") || !strcmp(e->key, "Ctrl+C")); }
@@ -55,6 +60,11 @@ static int quit(const TermEvent *e) { return e->key && (!strcmp(e->key, "q") || 
 /** One frame: the page's input, then Clay in cells, into the grid. A page that scrolls gets another pass. */
 static void frame(void)
 {
+    // the code pane is not a Clay page: terminal/codeview.c draws it straight into the grid
+    if (code) {
+        codeview_frame(&grid, &ev);
+        return;
+    }
     if (page->input) page->input(&ev);
     Clay_RenderCommandArray cmds = {0};
     for (int pass = 0; pass < 8; pass++) {
@@ -109,6 +119,10 @@ static int interactive(Tb2Colors colors, int frames)
     }
     cells_free(&grid);
     cells_init(&grid, cols, rows);
+    if (code && !codeview_open(code, cols, rows)) {
+        term_tb2_close();
+        return 2;
+    }
     frame();
     term_tb2_present(&grid);
     for (int i = 1; i < frames; i++) {
@@ -126,6 +140,7 @@ static int interactive(Tb2Colors colors, int frames)
             term_tb2_size(&cols, &rows);
             cells_free(&grid);
             cells_init(&grid, cols, rows);
+            if (code) codeview_resize(cols, rows);
             ev.px = ev.py = -1;
         } else if (s != TB2_EVENT) {
             continue;
@@ -152,6 +167,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--keys")) keys = argv[++i];
         else if (!strcmp(argv[i], "--click")) click = argv[++i];
         else if (!strcmp(argv[i], "--theme")) theme = argv[++i];
+        else if (!strcmp(argv[i], "--code")) code = argv[++i];
         else if (!strcmp(argv[i], "--backend")) backend = argv[++i];
         else if (!strcmp(argv[i], "--page")) {
             const char *name = argv[++i];
@@ -206,6 +222,10 @@ int main(int argc, char **argv)
     }
 
     // headless: the base frame, then a frame after each key, then a click's press and release
+    if (code && !codeview_open(code, cols, rows)) {
+        cells_free(&grid);
+        return 2;
+    }
     frame();
     ev.key = NULL;
     if (keys) {
@@ -229,6 +249,7 @@ int main(int argc, char **argv)
     }
     if (dump) write_dump(dump);
     if (ansi) write_ansi(ansi);
+    codeview_close();
     cells_free(&grid);
     term_render_report();
     return errors ? 1 : 0;

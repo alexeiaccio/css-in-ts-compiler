@@ -1735,13 +1735,17 @@ row a line, a tab the next multiple of 4, the innermost span winning and, where 
 fixed kind ranking (a variable naming a component is a tag, `css.cn` a function though it is also a property). The theme
 is one dark palette, every colour 4.5:1 or better on the background. `terminal/test_code.c` is both the check and the
 pane: `code file.tsx` prints the grid (a dump, or `--ansi`), and `check.sh` fails on a lost capture or a changed colour
-through the stored fixture dump. Cost: 9.3 MB of vendored C, 6 s of `cc`, and about a second of start-up — the query
-compiles once, `ts_query_new` over the 283k-line grammar; 1080 lines drawn on top cost nothing measurable. Not yet wired
-into `demo`: a file pane in the live terminal needs a keys/scroll story first, and every `demo` build would carry the
-grammar and that second.
+through the stored fixture dump. Cost: 9.3 MB of vendored C, 6 s of `cc` in `check.sh`, 8 s of `terminal/build.sh` (the
+grammar is in every `demo` build now), and about a second of start-up — the query compiles once, `ts_query_new` over the
+283k-line grammar; 1080 lines drawn on top cost nothing measurable.
+
+**In the demo** (`terminal/codeview.c`, `demo --code FILE`): the file is parsed once into an off-screen grid taller than
+the window, so a keypress copies the visible rows instead of re-parsing; the arrows, PgUp/PgDn, Home/End and the wheel
+move the window, and a status row names the file and the range. `test.sh` checks the first line, a PageDown, Home and the
+wheel, and that the keyword and string colours survive the copy. Bean: `cssints-sohg`.
 
 The docs' Files pane is the second reader of the same spans, and it has not moved yet: `@pierre/highlights` is the
-recorded pick there, Shiki stays for twoslash. Bean: `cssints-h0rs`.
+recorded pick there, Shiki stays for twoslash. Bean: `cssints-h0rs`, `cssints-sbce` for the docs half.
 
 ## Not doing
 

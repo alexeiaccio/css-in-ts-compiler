@@ -230,6 +230,23 @@ grep -q "Thread (esc: back)" "$OUT/sky-open.txt" || { echo "FAIL: a click on a c
 ./terminal/demo --page sky --cols 80 --rows 20 --keys Enter,Escape --dump "$OUT/sky-back.txt"
 cmp "$OUT/sky-back.txt" "$OUT/sky.txt" || { echo "FAIL: Escape did not come back to the feed frame"; exit 1; }
 
+# The code pane in the demo (`--code`, terminal/code.c and codeview.c): the whole file drawn once into an off-screen grid,
+# a window of it in the terminal's. Six rows are five lines of code and a status row, so a PageDown moves by four: the
+# first line goes away and the status says 5-9/12; Home brings the frame back, and the wheel moves by three. The legend
+# of the dump names every colour a cell carries, so a colour lost on the way through the grid fails, not only a crash.
+./terminal/demo --code terminal/code_fixture.tsx --cols 80 --rows 6 --dump "$OUT/code-view.txt"
+head -1 "$OUT/code-view.txt" | grep -qF "// A file pane in cells" || { echo "FAIL: the code pane does not start at line 1"; exit 1; }
+grep -qF "terminal/code_fixture.tsx  1-5/12" "$OUT/code-view.txt" || { echo "FAIL: the pane's status row is not 1-5/12"; exit 1; }
+grep -q "198,120,221" "$OUT/code-view.txt" || { echo "FAIL: the code pane lost the keyword colour"; exit 1; }
+grep -q "152,195,121" "$OUT/code-view.txt" || { echo "FAIL: the code pane lost the string colour"; exit 1; }
+./terminal/demo --code terminal/code_fixture.tsx --cols 80 --rows 6 --keys PageDown --dump "$OUT/code-page.txt"
+head -1 "$OUT/code-page.txt" | grep -qF "const pill: Style" || { echo "FAIL: PageDown did not move the window four lines"; exit 1; }
+grep -qF "5-9/12" "$OUT/code-page.txt" || { echo "FAIL: PageDown did not report 5-9/12"; exit 1; }
+./terminal/demo --code terminal/code_fixture.tsx --cols 80 --rows 6 --keys PageDown,Home --dump "$OUT/code-home.txt"
+cmp "$OUT/code-home.txt" "$OUT/code-view.txt" || { echo "FAIL: Home did not come back to the first line"; exit 1; }
+./terminal/demo --code terminal/code_fixture.tsx --cols 80 --rows 6 --keys WheelDown --dump "$OUT/code-wheel.txt"
+head -1 "$OUT/code-wheel.txt" | grep -qF "const MAX_ROWS = 24;" || { echo "FAIL: the wheel did not move three lines"; exit 1; }
+
 # the focus layer (terminal/focus.c, the counterpart of focus/src/focus.ts): Tab order and the release at either end,
 # the roving group's arrows with and without wrap, leaving a group at its edge, memory, Home/End, a disabled stop
 cc -std=c99 -Wall -Wno-unused-variable -I terminal terminal/test_focus.c terminal/focus.c -o "$OUT/test_focus"

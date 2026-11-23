@@ -31,8 +31,10 @@ dump-check.ts              a C host's dump against a golden, field by field (des
 solid/                     Solid 2 on the desktop: a universal renderer over Clay through bun:ffi; the Sensors and Widgets pages (solid/README.md)
 focus/                     the focus manager: Tab order, roving focus in groups, restore (no DOM), focus/README.md
 terminal/                  the same page in cells: Clay -> terminal/cells.c -> ANSI truecolour; demo, --dump, --keys.
-                           The sky screens (home, thread, profile) and their focus layer (terminal/focus.c)
-vendor/                    clay.h and Clay's SDL3 renderer (e6cc369), a font
+                           The sky screens (home, thread, profile) and their focus layer (terminal/focus.c); the code pane
+                           (--code FILE, terminal/code.c on tree-sitter's TSX grammar, codeview.c its scrolling window)
+vendor/                    clay.h and Clay's SDL3 renderer (e6cc369), a font; tree-sitter, its tsx grammar and the vendored
+                           highlight query (vendor/README.md has the versions and licences)
 headless/                  button, switch, checkbox, disclosure as signals + neutral parts, checked against Quint specs
 browser/                   the same page as WebAssembly on a canvas: page.c (Clay + generated C), draw.js, render.js,
                            check.mjs; and solid/ — the Solid page in the browser over ui.c, ffi-browser.ts, page.ts, build.ts
@@ -1231,6 +1233,7 @@ sh terminal/build.sh && ./terminal/demo                       # the Sensors page
 ./terminal/demo --page profile                                # apps/csssky's profile: its tabs, its posts; enter opens a thread
 ./terminal/demo --dump out.txt                                # one frame headless as plain text ('.' is a fill)
 ./terminal/demo --keys Tab,ArrowDown --dump out.txt           # a frame after each key, as solid/main.ts --keys
+./terminal/demo --code terminal/code_fixture.tsx              # a file, highlighted: arrows/wheel/PgUp/PgDn/Home/End scroll it; q quits
 sh browser/build.sh && node browser/check.mjs                 # the browser target, headless: wasm + Canvas2D, compared
 node browser/check.mjs --serve                                # ...or serve the page and open the URL it prints
 ./terminal/demo --click 22,0 --page sky --dump out.txt        # a frame, a press, a frame, a release, a frame
