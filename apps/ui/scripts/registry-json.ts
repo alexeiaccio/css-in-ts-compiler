@@ -202,6 +202,14 @@ const STARTERS: ReadonlyArray<Starter> = [
     description: "APG switch on @cssints/headless, on the neutral theme, with its scenario test",
   },
   {
+    name: "native-switch",
+    tested: true,
+    with: ["theme.ts", "tokens.ts"],
+    title: "Native switch",
+    description:
+      "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
+  },
+  {
     name: "disclosure",
     tested: true,
     with: ["theme.ts", "tokens.ts"],

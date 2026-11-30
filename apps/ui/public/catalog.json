@@ -973,6 +973,60 @@
       ]
     },
     {
+      "name": "native-switch",
+      "title": "Native switch",
+      "description": "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
+      "stories": [
+        {
+          "id": "native-switch--controlled",
+          "name": "Controlled",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": false
+          },
+          "declares": ["children", "defaultValue", "disabled", "readOnly"]
+        },
+        {
+          "id": "native-switch--disabled",
+          "name": "Disabled",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": false,
+            "disabled": true
+          },
+          "declares": ["children", "defaultValue", "disabled", "readOnly"]
+        },
+        {
+          "id": "native-switch--off",
+          "name": "Off",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": false
+          },
+          "declares": ["children", "defaultValue", "disabled", "readOnly"]
+        },
+        {
+          "id": "native-switch--on",
+          "name": "On",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": true
+          },
+          "declares": ["children", "defaultValue", "disabled", "readOnly"]
+        },
+        {
+          "id": "native-switch--read-only",
+          "name": "ReadOnly",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": false,
+            "readOnly": true
+          },
+          "declares": ["children", "defaultValue", "readOnly", "disabled"]
+        }
+      ]
+    },
+    {
       "name": "disclosure",
       "title": "Disclosure",
       "description": "APG disclosure on @cssints/headless, on the neutral theme, with its scenario test",

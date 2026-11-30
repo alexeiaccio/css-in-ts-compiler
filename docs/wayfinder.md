@@ -5097,7 +5097,7 @@ is the finding worth keeping.
 - **`@cssints/data`** (from [dCSS](https://github.com/noscripting/dCSS)) is a **member that prints a rig**, because dCSS's
   whole point is values that change _after_ the build: `data()` emits a zero-height measuring list, an auto grid column
   (`max`) or a hug-width flex row (`sum`, `count`), and a query container whose children get `--data-result:
-round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
+  round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
   host's. The DOM contract is `data-data="max|sum|count"`, `<ul><li style="--value: n">`, `<b data-read><output>`. **Two
   limits it cannot design away**: CSS cannot hand a number to a sibling, so the answer only reaches the reader's subtree;
   and the counter's content is not text a screen reader or find-in-page sees, so the host puts the number in a
@@ -5890,7 +5890,7 @@ colleagues with one name told apart by title and department, and the rows that n
 Read against the kit, the article names two gaps, both of them the engine's rather than a component's:
 
 - **The grammar refused the value.** `css.appearance("base-select")` was an error — `expected none | auto | <compat-auto> |
-<compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
+  <compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
   `css.properties.appearance.base-select` (Chrome 135, Safari 27, Firefox 149). Fixed where the other shipped-but-stale
   keywords are fixed (`scripts/extract.mjs`): an `EXTRA` type patch that appends `base-select` to mdn-data's own
   `<compat-auto>`, in every mode, so both twins accept it and the support warning comes from BCD. `display: grid-lanes` is
@@ -6996,3 +6996,45 @@ and `[ <'pointer-timeline-name'> <'pointer-timeline-axis'>? ]#` with a `<dashed-
 the day an engine parses it the switch fires and the native form takes the marker class's place. `animation-range-center`
 (Appendix A) is not pointer-specific: the draft says it belongs in CSS Animations 2, it would centre any scroll-driven
 animation's range, and Chrome 156 rejects it too.
+
+## The native switch, and what a polyfill costs a bundler (cssints-wzha, 2026-11-30)
+
+`createSwitch` has always been the safe baseline of the platform choice recorded in `apg-platform-features.md`: `role=switch`
+and `aria-checked` on whatever element the host styles. The other half — the `<input type=checkbox switch>` that Safari 17.4
+draws as a switch — had no primitive, so a host that wanted the platform's label, form value and autofill had to wire the
+input itself. `createNativeSwitch` is that half, with the state of `createSwitch` (`value` as a boolean or a getter,
+`defaultValue`, `disabled`, `readOnly`, `onValueChange`, `feedback`) and nothing else: no key handlers, because Space and the
+click are the platform's, and no `checked` attribute, because the DOM property is what the platform reads.
+
+Two decisions the tests forced:
+
+- **`readOnly` is not a checkbox.** HTML has no read-only checkbox, so the primitive undoes the platform's turn in `change` and
+  keeps `aria-readonly`; a control that must not move is `disabled`. The alternative — accepting the turn and reverting it in a
+  later render — is the flicker the controlled path already avoids.
+- **`value` takes a getter.** `value: checked()` freezes a controlled switch at the value it was built with, because the
+  options object is read once; `value: () => checked()` is what the state then follows, the same shape `createRadioGroup` takes.
+  A controlled host that ignores the request gets its own value written back over the platform's turn.
+
+**The polyfill does not survive a bundler, and the reason is worth the paragraph.** `input-switch-polyfill` 1.12.0 is 7 037 B
+of JS (2 194 B gzipped) plus 2 558 B of CSS (911 B), and it finds its own stylesheet with
+`fetch(import.meta.resolve("./input-switch-polyfill.css"))`. Imported as a package, Vite pre-bundles it into
+`node_modules/.vite/deps`, so that resolve points at a directory with no CSS in it: the module still upgrades the markup
+(`class="switch"`, `role=switch`) but the sheet never arrives, and the computed `appearance` stays `auto` — a checkbox that
+announces itself as a switch and looks like one too, which is the one combination nobody wants to ship. `optimizeDeps.exclude`
+does not fix it either: the module is then served raw, but Vite serves a `.css` request as a JavaScript module, so the fetch
+returns `import { }`, `replaceSync` takes it as one junk rule, and the sheet is worse than absent. The route that works is the
+polyfill's own "static copy": its two files in `public/`, loaded as a `<script type="module">` by a browser whose
+`HTMLInputElement.prototype` has no `switch`. That is what `apps/ui`'s `native-switch` starter does, and Vite refuses to import
+a `.js` from `public/` as a module, so the tag is the only shape that compiles.
+
+Numbers: Chrome 156.0.8078.48 has no `switch` in `HTMLInputElement.prototype`, so every test in the suite takes the polyfill
+path — the upgraded rail computes to `appearance: none` and `2em` of the label's font, and the input keeps the platform's
+behaviour throughout. `packages/headless` 1 525 to 1 534 tests (nine: the markup and the label, the click, Space exactly once,
+`disabled`, `readOnly`, controlled refused and accepted, the programmatic write), `apps/ui` 1 053 to 1 059 (six on the starter:
+the markup, the upgrade through `vi.waitFor`, the click, Space, the controlled re-render, `disabled`), the site's 121 untracked
+reads unchanged, and the two vendored files are `public/` assets rather than 9 595 B of the bundle.
+
+What is left is the rest of the platform: the native input gives `:user-invalid`, `:placeholder-shown`-style form state and
+`<form>` participation that the div cannot, and nothing in the kit reads either yet. The `switch.react-aria.*` scenario
+divergences in `test/switch.browser.test.tsx` are exactly the native-input expectations (`NATIVE_ATTR`); the native primitive is
+the path those four scenarios would close, which is a slice of its own.

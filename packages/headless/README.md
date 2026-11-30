@@ -426,6 +426,34 @@ const field = createField({
 - **One refusal that belongs to two controls.** `describedby` is an id, or a list of ids, of an element the host owns, appended to `aria-describedby` after the field's own hint and error ids (`password-hint password-error form-error`) and dropped when empty. Give a form-level error ("The passwords do not match") one element with its own id and `role`, and pass that id to both fields: each control then names the same message, and it is announced once, not once per field. The field cannot see whether that element is shown, so pass the id only while it is (a getter: `get describedby() { return mismatch() ? "form-error" : undefined; }`); `describedIds()` includes it.
 - **Getters that return `undefined` typecheck.** `id`, `required`, `invalid`, `hint`, `error` and `describedby` are all `T | undefined`, so a getter over an optional prop (`get required() { return props.required; }`) compiles under `exactOptionalPropertyTypes`.
 
+## Native switch
+
+`createNativeSwitch` is the other half of the platform choice in `docs/apg-platform-features.md`: the same state as
+`createSwitch`, spread on a real `<input type=checkbox switch role=switch>` instead of a styled element.
+
+```tsx
+const sw = createNativeSwitch({ defaultValue: false, onValueChange: (on) => save(on) });
+
+<label>
+  Wi-Fi <input {...sw.inputProps} />
+</label>;
+```
+
+- **The platform owns the gesture.** Space, the click, the label association (a wrapping `label` needs no id), the form
+  value and the autofill are the browser's, so the primitive returns no key handlers and no `checked` attribute that would
+  fight the DOM property.
+- **`role="switch"` is always set.** A browser with the `switch` attribute draws a switch; one without draws a checkbox
+  that is still announced as a switch, so the meaning survives the engine.
+- **`readOnly` is not a checkbox concept.** HTML has no read-only checkbox, so the primitive undoes the platform's turn and
+  keeps `aria-readonly`; a control that must not move at all is `disabled`.
+- **`value` takes a getter.** `value: () => checked()` keeps a controlled switch in step with the host's signal; a plain
+  boolean is read once, as `createSwitch`'s is.
+- **No `enterToggles`, no `focused`.** A checkbox does not answer Enter, and the platform's focus is `:focus-visible` in
+  CSS, so neither is state the primitive has to carry.
+- **The polyfill is the host's.** Where `switch` does not ship, `input-switch-polyfill` (Apache-2.0) upgrades the markup
+  from a module script beside the page, reading `accent-color` into its `--switch-accent`. `apps/ui`'s `native-switch`
+  starter is the working example, and its `polyfill.ts` says why the two files are vendored rather than imported.
+
 ## Text input and textarea
 
 `createTextInput` and `createTextArea` are `createField` plus the props a host forgets. **There is no APG pattern for text editing** — an `<input>` already is the pattern — so there is no Quint spec: `test/textbox.browser.test.tsx` asserts the attribute objects and the element behaviour.

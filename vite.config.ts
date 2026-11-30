@@ -160,7 +160,13 @@ const plainCode = [
 
 export default defineConfig({
   lint: {
-    ignorePatterns: [...outOfScope, ...inputs, "tools/ai-automation/vendor/**", "**/dist/**"],
+    ignorePatterns: [
+      ...outOfScope,
+      ...inputs,
+      "tools/ai-automation/vendor/**",
+      "apps/ui/public/input-switch-polyfill.*",
+      "**/dist/**",
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
