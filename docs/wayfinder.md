@@ -6961,3 +6961,38 @@ the starter's keyed lists, so half the moves would animate and half would jump; 
 it. The starter is `apps/ui`'s kanban, with five Chromium tests on the skin and twelve on the primitive (the declaration, the
 landing from real rects, the commit, the pointer rules, the keyboard and the attributes), and the numbers above are the
 benchmark in `packages/headless/test/cardboard.browser.test.tsx`.
+
+## Pointer-driven animations reach FPWD, and the three things it settles (2026-11-30)
+
+[Pointer-driven Animations Module Level 1](https://www.w3.org/TR/2026/WD-pointer-animations-1-20261124/) is the spec that
+`docs/research/unshipped-specs.md` parked as candidate 7 and that `@cssints/reveal`'s `pointer()` runs as a script. It became
+a First Public Working Draft on 2026-11-24, and the shape is the one the note sketched: `animation-timeline` takes
+`pointer( <source> || <axis> )` with `source` one of `root | nearest | self` and `axis` one of `block | inline | x | y`, the
+named form is `pointer-timeline: <name> <axis>`, and the Web Animations twin is `new PointerTimeline({ source, axis })`, whose
+`currentTime` is a percentage `CSSUnitValue`. Progress is `offsetX`/`offsetY` divided by the principal box, and a zero-size
+range makes the timeline inactive.
+
+Measured in Chrome 156.0.8078.48 on 2026-11-30: `pointer(x)`, `pointer(block)`, `pointer(self y)`, `pointer-timeline-name`,
+`pointer-timeline-axis`, `pointer-timeline` and `animation-range-center` are all rejected by `CSS.supports` and by
+`CSSStyleSheet.replaceSync` (`#a { }`), and `PointerTimeline` is not a global; `view()`, `animation-range: entry 0% exit 100%`
+and `timeline-scope: --a` parse. So no member changes and no declaration is emitted: the CSS is still something no browser
+applies, and the script is still the feature, which `docs/prohibited.md`'s unknown value would otherwise make a lie.
+
+Three things the draft settles, worth the sentences because the runtime was written against a guess:
+
+- **Two different defaults for one notion.** `pointer()` starts at the `inline` axis, the `pointer-timeline-axis` property at
+  `block`. A kernel emitting both forms must not copy one default to the other.
+- **The axes are logical before they are physical.** `block`/`inline` resolve through the element's writing mode and `x`/`y`
+  are the fallbacks. `pointer()` here is physical `x`/`y` only, so it agrees with the native form in horizontal LTR and would
+  disagree in RTL or a vertical writing mode. That is the ceiling to record rather than to discover: the runtime is the
+  feature, and the two extra values are four lines the day a host asks.
+- **Transforms are ignored, the range is the principal box.** This is the trap the scrub already fell into and fixed: it
+  shrinks the painted box, so the runtime measures `offsetWidth`/`offsetHeight` and holds the element it scrubbed last. The
+  headless canvas reads the other way, `renderedScale` dividing by the ancestor transform, so a `pointer()` value reused
+  inside a scaled canvas would be measured against a different box than the one the pointer is drawn in.
+
+The probe written on 2026-11-15 holds: `runtime.ts` switches the script off on `!CSS.supports("pointer-timeline: --x block")`,
+and `[ <'pointer-timeline-name'> <'pointer-timeline-axis'>? ]#` with a `<dashed-ident>` and `block` is exactly that string, so
+the day an engine parses it the switch fires and the native form takes the marker class's place. `animation-range-center`
+(Appendix A) is not pointer-specific: the draft says it belongs in CSS Animations 2, it would centre any scroll-driven
+animation's range, and Chrome 156 rejects it too.

@@ -232,9 +232,13 @@ export const card = when("supports(display: grid)", cn(display("grid")), cn(disp
 Risk: the name and the grammar may change, and it overlaps with `if()`. Build one shape of conditional, not two.
 
 **7. `pointer-timeline` (pointer-animations-1), class B.** An animation driven by the pointer's position. Status: no BCD key
-in 8.1.6; the MDN path gave 404 on 2026-10-17; no engine is known to ship it, but that is not verified. A runtime script
-(pointer events and the Web Animations API, setting `Animation.currentTime`) can run the same animation. It is a real
-script, so it is class B.
+in 8.1.6; the MDN path gave 404 on 2026-10-17. It became a
+[First Public Working Draft](https://www.w3.org/TR/2026/WD-pointer-animations-1-20261124/) on 2026-11-24, with the shape the
+sketch below guessed: `animation-timeline: pointer(<source> || <axis>)`, the named `pointer-timeline` properties, and a
+`PointerTimeline` in the Web Animations API. No engine ships it: Chrome 156.0.8078.48 rejects all four properties and
+`pointer(x)` in `CSS.supports` and in `CSSStyleSheet.replaceSync`, and `PointerTimeline` is not a global (2026-11-30). A
+runtime script (pointer events, writing the element's `scale`) runs the same animation, and `@cssints/reveal`'s `pointer()`
+is that script, delivered to every target. It is a real script, so it is class B.
 
 ```ts
 import { cn } from "cssints" with { type: "cssints" };
@@ -309,6 +313,6 @@ Chrome 155.0.8059.80, `CSS.supports` and `CSSStyleSheet.replaceSync`, plus the e
 | `fit-content(L)`         | Grammar and the support warning exist (`css.properties.width.fit-content_function`). No fallback: `min(max-content, …)` is rejected in Chrome, and `calc-size()` is Chromium and Safari only. |
 | `@when` and `@else`      | Covered. Conditions nest up to four deep, and `@else` is a negated query string (`@supports not (…)`). Chrome parses `@when` to 0 rules.                                                      |
 | `@custom-selector`       | Covered. A selector is a checked string, so a named list is a `const`. Chrome parses the at-rule to 0 rules.                                                                                  |
-| `pointer-timeline`       | Open. Not in the engine; in webref 8.7.5; Chrome 155 rejects it; no BCD key. Needs the own-key table of cssints-6ctt and a runtime.                                                           |
+| `pointer-timeline`       | Open. FPWD 2026-11-24 publishes the grammar, no engine yet (Chrome 156 rejects it), so `@cssints/reveal`'s `pointer()` stays the feature.                                                     |
 
 So the unshipped-spec list gives no new plugin by itself. The lesson for the next research brief: give the agent the engine's member list and docs/API.md to check against, not only the package READMEs.
