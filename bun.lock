@@ -144,6 +144,7 @@
       "name": "cssints-ui",
       "dependencies": {
         "@cssints/css-grammar": "workspace:*",
+        "@cssints/forms": "workspace:*",
         "@cssints/graph-layout": "workspace:*",
         "@cssints/headless": "workspace:*",
         "@cssints/machine": "workspace:*",
@@ -335,6 +336,17 @@
         "@capsizecss/core": "^4.1.3",
         "@capsizecss/unpack": "^4.0.1",
         "@fontsource/atkinson-hyperlegible": "^5.3.0",
+        "cssints": "workspace:*",
+        "vite": "catalog:",
+      },
+      "peerDependencies": {
+        "cssints": "^0.48.0",
+      },
+    },
+    "packages/forms": {
+      "name": "@cssints/forms",
+      "version": "0.48.0",
+      "devDependencies": {
         "cssints": "workspace:*",
         "vite": "catalog:",
       },
@@ -890,6 +902,8 @@
     "@cssints/fluid": ["@cssints/fluid@workspace:packages/fluid"],
 
     "@cssints/fonts": ["@cssints/fonts@workspace:packages/fonts"],
+
+    "@cssints/forms": ["@cssints/forms@workspace:packages/forms"],
 
     "@cssints/gamut": ["@cssints/gamut@workspace:packages/gamut"],
 

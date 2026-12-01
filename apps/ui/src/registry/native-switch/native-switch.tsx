@@ -1,10 +1,11 @@
 import { type NativeSwitch as SwitchController, createNativeSwitch } from "@cssints/headless";
+import { hasNativeSwitch } from "@cssints/forms/runtime";
 import type { JSX } from "@solidjs/web";
 import * as css from "cssints" with { type: "cssints" };
-import { Show, onSettled, untrack } from "solid-js";
+import { Show, untrack } from "solid-js";
 
+import { f } from "./forms.ts" with { type: "cssints" };
 import { t } from "../theme.ts" with { type: "cssints" };
-import { loadSwitchPolyfill } from "./polyfill.ts";
 
 export interface NativeSwitchProps {
   /** The label a click reaches the control through, and the name it is announced by. */
@@ -27,21 +28,15 @@ const row = css.cn(
   css.cursor("pointer"),
 );
 
-const control = css.cn(
-  css.margin("0"),
-  css.accentColor(t.color.highlight),
-  css.cursor("pointer"),
-  css.attr("disabled")(css.cursor("not-allowed"), css.opacity("0.55")),
-);
+const control = css.cn(css.margin("0"), css.cursor("pointer"));
 
 /**
- * A switch that is the platform's own control: an `<input type=checkbox switch>`, drawn by the browser where the attribute
- * ships and by `input-switch-polyfill` everywhere else, with `role=switch` on both. The label, the form value, the
- * autofill, Space and the focus ring are the platform's; the tint is `accent-color`, which the polyfill maps to its own
- * `--switch-accent`.
+ * A switch that is the platform's own control: an `<input type=checkbox switch>` with `role=switch`, labelled by its
+ * text. The label, the form value, autofill, Space and the focus ring are the platform's. Where the engine draws the
+ * switch (Safari) it is kept, tinted by the theme's accent; where it does not, `@cssints/forms`' `switch()` draws the
+ * rail. `hasNativeSwitch()` is the only way to tell, since CSS cannot ask whether the attribute is implemented.
  */
 export const NativeSwitch = (props: NativeSwitchProps): JSX.Element => {
-  onSettled(() => loadSwitchPolyfill());
   const sw = createNativeSwitch({
     get value() {
       return props.value;
@@ -52,9 +47,10 @@ export const NativeSwitch = (props: NativeSwitchProps): JSX.Element => {
     onValueChange: props.onValueChange,
   });
   untrack(() => props.onReady)?.(sw);
+  const rail = hasNativeSwitch() ? undefined : f.switch();
   return (
     <label data-part="native-switch" class={css.cn(row, props.class)}>
-      <input {...sw.inputProps} class={control} />
+      <input {...sw.inputProps} class={css.cn(rail, control)} />
       <Show when={props.children}>
         <span data-part="label">{props.children}</span>
       </Show>

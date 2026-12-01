@@ -844,8 +844,8 @@
       "name": "native-switch",
       "type": "registry:ui",
       "title": "Native switch",
-      "description": "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
-      "dependencies": ["@cssints/headless", "@cssints/mise-en-mode", "cssints"],
+      "description": "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, kept and tinted where the engine draws it and drawn as a rail from the theme where it does not",
+      "dependencies": ["@cssints/headless", "@cssints/mise-en-mode", "cssints", "@cssints/forms"],
       "devDependencies": [],
       "registryDependencies": ["@cssints/theme"],
       "files": [
@@ -855,8 +855,13 @@
           "type": "registry:ui"
         },
         {
-          "path": "polyfill.ts",
-          "target": "src/components/ui/polyfill.ts",
+          "path": "forms.ts",
+          "target": "src/components/ui/forms.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "native-controls.tsx",
+          "target": "src/components/ui/native-controls.tsx",
           "type": "registry:file"
         },
         {

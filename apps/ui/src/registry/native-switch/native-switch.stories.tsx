@@ -3,6 +3,7 @@ import { createSignal } from "solid-js";
 
 import type { Meta, Story } from "@cssints/stories";
 
+import { NativeControls } from "./native-controls.tsx";
 import { NativeSwitch, type NativeSwitchProps } from "./native-switch.tsx";
 
 const meta = {
@@ -23,6 +24,10 @@ export const On: Story<NativeSwitchProps> = { args: { defaultValue: true } };
 export const Disabled: Story<NativeSwitchProps> = { args: { disabled: true } };
 
 export const ReadOnly: Story<NativeSwitchProps> = { args: { readOnly: true } };
+
+export const Controls: Story<NativeSwitchProps> = {
+  render: (): JSX.Element => <NativeControls />,
+};
 
 export const Controlled: Story<NativeSwitchProps> = {
   render: (): JSX.Element => {

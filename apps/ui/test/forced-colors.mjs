@@ -146,8 +146,40 @@ try {
   assert.notEqual(field?.background, "rgba(0, 0, 0, 0)", "the input paints its own surface");
   assert.equal(field?.shadow, "none", "no shadow survives");
 
+  await open("#native-switch--controls", '[data-part="native-controls"] input');
+  const controls = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-part="native-controls"] input')].map((el) => {
+      const style = getComputedStyle(el);
+      return {
+        type: el.getAttribute("type"),
+        switch: el.hasAttribute("switch"),
+        appearance: style.appearance,
+        image: style.backgroundImage,
+        shadow: style.boxShadow,
+      };
+    }),
+  );
+  assert.ok(controls.length >= 4, `the page has the starter's controls: ${controls.length}`);
+  for (const control of controls.filter((c) => c.type !== "range")) {
+    assert.equal(
+      control.appearance,
+      "auto",
+      `${control.type}${control.switch ? " (switch)" : ""}: the platform's control is back`,
+    );
+    assert.equal(control.image, "none", `${control.type}: the tick or the dash is gone`);
+    assert.equal(control.shadow, "none", `${control.type}: the rail's shadow is gone`);
+  }
+  assert.ok(
+    controls.some((c) => c.type === "checkbox" && !c.switch),
+    "the page has the checkbox",
+  );
+  assert.ok(
+    controls.some((c) => c.switch),
+    "the page has the switch",
+  );
+
   console.log(
-    "forced colours ok: a button and a field keep a solid boundary, and the selected tab keeps the thicker underline",
+    "forced colours ok: a button and a field keep a solid boundary, the selected tab keeps the thicker underline, and the native controls come back",
   );
 } finally {
   await browser.close();

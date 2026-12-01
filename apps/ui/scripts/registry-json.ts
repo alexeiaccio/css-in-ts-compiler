@@ -205,10 +205,11 @@ const STARTERS: ReadonlyArray<Starter> = [
   {
     name: "native-switch",
     tested: true,
-    with: ["native-switch/polyfill.ts", "theme.ts", "tokens.ts"],
+    with: ["native-switch/forms.ts", "native-switch/native-controls.tsx", "theme.ts", "tokens.ts"],
+    deps: ["@cssints/forms"],
     title: "Native switch",
     description:
-      "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
+      "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, kept and tinted where the engine draws it and drawn as a rail from the theme where it does not",
   },
   {
     name: "disclosure",

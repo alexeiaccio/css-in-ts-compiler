@@ -44,6 +44,7 @@ check.contrast(t.color.muted, t.color.page, { min: 4.5 }); // its unselected lab
 check.contrast(t.color.link, t.color.surface, { min: 4.5 });
 check.contrast(t.color.placeholder, t.color.page, { min: 4.5 });
 check.contrast(t.color.onHighlight, t.color.highlight, { min: 4.5 });
+check.contrast(t.color.highlight, t.color.surface, { min: 3 });
 // The active tab's underline is a graphic against the page: 3 is the WCAG 1.4.11 floor for non-text contrast. The dark
 // mode is the closest (3.55:1 without the preset, 3.17:1 with indigo), so a lighter highlight would break it.
 check.contrast(t.color.highlight, t.color.page, { min: 3 });

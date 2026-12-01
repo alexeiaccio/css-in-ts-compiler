@@ -39,7 +39,7 @@ TypeScript — read the item's `tsx` beside the story, or `compile` it through c
 - toolbar: A toolbar: `role=toolbar`, a name, and a size the controls inside read as their context. `add @cssints/toolbar`
 - button-group: Buttons in one line: the corners two neighbours share and the border between them are the group's, not a prop's. `add @cssints/button-group`
 - switch: APG switch on @cssints/headless, on the neutral theme, with its scenario test. `add @cssints/switch`
-- native-switch: The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`). `add @cssints/native-switch`
+- native-switch: The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, kept and tinted where the engine draws it and drawn as a rail from the theme where it does not. `add @cssints/native-switch`
 - disclosure: APG disclosure on @cssints/headless, on the neutral theme, with its scenario test. `add @cssints/disclosure`
 - disclosure-animated: A disclosure whose panel animates on `@cssints/machine`: an interrupted animation reverses from where the box is, a cancelled one's completion is ignored, a hover burst is debounced, and reduced motion skips the transition. `add @cssints/disclosure-animated`
 - button: APG button and toggle button: `tone` and `size` variants, and `render` for a link. `add @cssints/button`

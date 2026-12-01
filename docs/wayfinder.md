@@ -5097,7 +5097,7 @@ is the finding worth keeping.
 - **`@cssints/data`** (from [dCSS](https://github.com/noscripting/dCSS)) is a **member that prints a rig**, because dCSS's
   whole point is values that change _after_ the build: `data()` emits a zero-height measuring list, an auto grid column
   (`max`) or a hug-width flex row (`sum`, `count`), and a query container whose children get `--data-result:
-round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
+  round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
   host's. The DOM contract is `data-data="max|sum|count"`, `<ul><li style="--value: n">`, `<b data-read><output>`. **Two
   limits it cannot design away**: CSS cannot hand a number to a sibling, so the answer only reaches the reader's subtree;
   and the counter's content is not text a screen reader or find-in-page sees, so the host puts the number in a
@@ -5890,7 +5890,7 @@ colleagues with one name told apart by title and department, and the rows that n
 Read against the kit, the article names two gaps, both of them the engine's rather than a component's:
 
 - **The grammar refused the value.** `css.appearance("base-select")` was an error — `expected none | auto | <compat-auto> |
-<compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
+  <compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
   `css.properties.appearance.base-select` (Chrome 135, Safari 27, Firefox 149). Fixed where the other shipped-but-stale
   keywords are fixed (`scripts/extract.mjs`): an `EXTRA` type patch that appends `base-select` to mdn-data's own
   `<compat-auto>`, in every mode, so both twins accept it and the support warning comes from BCD. `display: grid-lanes` is
@@ -7055,3 +7055,45 @@ Sink **22 → 15**, the site **121 → 94**; `UNTRACKED_BUDGET` is 94. The `merg
 What is left is the `version` cluster (`DatePicker` 3, `Menu` 2, `Select` 1, `Combobox` 1, `Modifiers` 2) — a controllable
 read at creation, not through a part's spread, and the trace for it needs the probe to survive the page's own navigation —
 and the anonymous `<For>`/`<Tabs>`/`<Accordion>` five.
+
+## The native controls, and the switch that is only a fallback (cssints-lcj8, 2026-12-01)
+
+The Chrome guide _Brand-Consistent Forms_ (Modern Web Guidance, 2026-11-03) is right about what it covers: `accent-color`
+on a container recolours every native control the UA draws, and `color-scheme` makes the UA draw the parts for the right
+scheme. It is also a ceiling, and a design system meets it at four places. The tick of a checkbox, the dash of
+`:indeterminate` and the dot of a radio are the UA's drawings: an accent moves their colour, not their shape. `:disabled`
+is the UA's fade. And under `forced-colors` the accent is ignored outright, so a control drawn out of an accent colour and a
+custom image has nothing left. `@cssints/forms` is the four places: `forms({ accent, surface, line, ink, radius?, size? })`
+gives `checkbox()`, `radio()`, `switch()`, `range()` and `progress()`, each a class per control.
+
+**Per control, not per container, and the engine is why.** `within()` takes a state wrapper or `attr()`, not a selector
+string, so a plugin cannot style descendants by type: there is no container class that reaches `input[type=checkbox]`
+inside it. Every class therefore goes on the control itself, which is the shape `@cssints/headless` already has (its
+primitives return attribute objects per element), so the two compose without a prop that says "put this on the input".
+
+**The switch is a fallback, and this is a reversal.** The first draft made the rail the one look in every engine, on
+purpose. That would have been wrong twice: `accent-color` already tints Safari's own `<input type=checkbox switch>`, so
+the native control plus the accent _is_ the brand-consistent form; and no CSS can ask whether an engine draws the attribute
+— there is no `@supports` for an implementation — while `appearance: none`, the first line of the rail, is exactly what
+erases it. A class that always applies would silently replace the better control in the one engine that has it. So the host
+asks `hasNativeSwitch()` (`Object.hasOwn(HTMLInputElement.prototype, "switch")`, false without a DOM) from
+`@cssints/forms/runtime` and spreads `switch()` only when it is false; where it is true the accent colours the platform's
+switch. The predicate needs its own subpath because an import with the attribute is build-time and the engine removes it
+from the client — and a factory returning members must be a definition site (fonts' shape: a module of its own, imported
+with the attribute), since the engine records a plugin value's site as a definition and a client module cannot reach it.
+
+**What the platform keeps, and what the package owes it.** The element stays native: the form value, the label, autofill,
+Space, the focus ring and the range's track are the platform's. The package owns the tick (an SVG in `--forms-tick`, so a
+host can replace the one white it cannot take from the options), the dash, the dot (an inset shadow of `surface` inside an
+accent ring), the rail, and `:disabled`. Under `forced-colors: active` every class returns `appearance: auto`,
+`background-image: none` and `accent-color: auto`: the platform's own control, which is the only drawing that mode can
+still carry. The numbers: 1 335 B of CSS for the checkbox (the tick's data URL is a quarter of it), 795 B for the radio,
+937 B for the rail, 89 B and 86 B for `range()` and `progress()`, each figure the class's rule plus the custom properties
+it reads. `apps/ui`'s starter drops the vendored `input-switch-polyfill` for it — 7 037 B of JS (2 194 B gzipped) and
+2 558 B of CSS (911 B) — and the theme's two pairs are checked: the accent on the surface is 4.85:1 in the light mode and
+3.57:1 in the dark, the ink on the accent 4.85:1, all over the 3 that WCAG 1.4.11 asks of a graphic.
+
+What is left: the rail's thumb follows a click, not a pointer — the polyfill could be dragged, and a drag is a runtime's,
+not a stylesheet's (the state half of it is `@cssints/reactive`'s). And a custom range track is a different control: the
+track and the thumb are engine-specific pseudo-elements, `accent-color` is the guide's own answer for the native one, and
+a design that needs its own is `@cssints/headless`'s slider over styled elements.

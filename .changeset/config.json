@@ -12,6 +12,7 @@
       "@cssints/devtools",
       "@cssints/fluid",
       "@cssints/fonts",
+      "@cssints/forms",
       "@cssints/gamut",
       "@cssints/gradient",
       "@cssints/gradient-2d",

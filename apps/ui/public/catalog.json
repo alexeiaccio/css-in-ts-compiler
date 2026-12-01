@@ -975,11 +975,20 @@
     {
       "name": "native-switch",
       "title": "Native switch",
-      "description": "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
+      "description": "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, kept and tinted where the engine draws it and drawn as a rail from the theme where it does not",
       "stories": [
         {
           "id": "native-switch--controlled",
           "name": "Controlled",
+          "args": {
+            "children": "Wi-Fi",
+            "defaultValue": false
+          },
+          "declares": ["children", "defaultValue", "disabled", "readOnly"]
+        },
+        {
+          "id": "native-switch--controls",
+          "name": "Controls",
           "args": {
             "children": "Wi-Fi",
             "defaultValue": false
