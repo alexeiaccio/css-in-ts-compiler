@@ -387,7 +387,12 @@
       "type": "registry:ui",
       "title": "Diagram",
       "description": "A graph of nodes and edges drawn in SVG: one roving tab stop over the nodes, arrows that follow the layout, Enter for the outgoing edges of a node, and a live region that says where the user is",
-      "dependencies": ["@cssints/headless", "@cssints/mise-en-mode", "cssints"],
+      "dependencies": [
+        "@cssints/headless",
+        "@cssints/mise-en-mode",
+        "cssints",
+        "@cssints/graph-layout"
+      ],
       "devDependencies": [],
       "registryDependencies": ["@cssints/theme"],
       "files": [
@@ -395,6 +400,21 @@
           "path": "diagram.tsx",
           "target": "src/components/ui/diagram.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "route.ts",
+          "target": "src/components/ui/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter.tsx",
+          "target": "src/components/ui/starter.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "layout.ts",
+          "target": "src/components/ui/layout.ts",
+          "type": "registry:file"
         },
         {
           "path": "theme.ts",
@@ -833,6 +853,11 @@
           "path": "native-switch.tsx",
           "target": "src/components/ui/native-switch.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "polyfill.ts",
+          "target": "src/components/ui/polyfill.ts",
+          "type": "registry:file"
         },
         {
           "path": "theme.ts",

@@ -126,7 +126,8 @@ const STARTERS: ReadonlyArray<Starter> = [
     name: "diagram",
     tested: true,
     // no APG pattern and no Quint spec: the fixture and the browser test are the whole oracle
-    with: ["theme.ts", "tokens.ts"],
+    with: ["route.ts", "diagram/starter.tsx", "diagram/layout.ts", "theme.ts", "tokens.ts"],
+    deps: ["@cssints/graph-layout"],
     title: "Diagram",
     description:
       "A graph of nodes and edges drawn in SVG: one roving tab stop over the nodes, arrows that follow the layout, Enter for the outgoing edges of a node, and a live region that says where the user is",
@@ -204,7 +205,7 @@ const STARTERS: ReadonlyArray<Starter> = [
   {
     name: "native-switch",
     tested: true,
-    with: ["theme.ts", "tokens.ts"],
+    with: ["native-switch/polyfill.ts", "theme.ts", "tokens.ts"],
     title: "Native switch",
     description:
       "The platform's own switch: an input type=checkbox with the switch attribute, the label, the form value and the keyboard from the browser, and input-switch-polyfill where the attribute does not ship (its two files are vendored into `public/`)",
