@@ -7097,3 +7097,65 @@ What is left: the rail's thumb follows a click, not a pointer — the polyfill c
 not a stylesheet's (the state half of it is `@cssints/reactive`'s). And a custom range track is a different control: the
 track and the thumb are engine-specific pseudo-elements, `accent-color` is the guide's own answer for the native one, and
 a design that needs its own is `@cssints/headless`'s slider over styled elements.
+
+## The fallback rail's drag, and the click that would undo it (cssints-vw8q, 2026-12-02)
+
+The previous entry ended on the one thing the rail could not do: "the rail's thumb follows a click, not a pointer — the
+polyfill could be dragged, and a drag is a runtime's, not a stylesheet's". This closes that line and does not edit it.
+The runtime is `attachSwitchDrag`, spread only where `hasNativeSwitch()` is `false`: Safari's own switch already
+drags, and a gesture that reimplemented it there would fight the control the platform draws.
+
+**The gesture is a machine, and its hardest state is the click it must ignore.** `specs/patterns/switch-drag.qnt` is a
+pattern, not an APG page — there is no switch drag in the APG — and it models the phase (`idle`, `pressed`,
+`dragging`), the value at the press (`from`), the 4 px threshold (`moved`), the midpoint (`crossed`), and `suppressed`:
+the click a browser sends after every pointer release, which on a checkbox toggles. Without that state a drag that
+turned the switch on is turned back off by its own gesture. `@cssints/forms`' `switch-drag.ts` is the machine on
+`@cssints/machine` (`createSwitchDrag()`, `switchDragDefinition`, both from `@cssints/forms/runtime`), and the click
+handler reads `suppressed` instead of carrying a second boolean: the one-shot flag is the state. A release from a drag
+writes `input.checked` and dispatches `input` and `change` (one turn for the primitive), then cancels the platform's
+click with `preventDefault()`, which is also what puts the platform's own flip back; a press that never travelled
+cancels nothing, because that click is the turn. And the click really is always there in a browser: driven through CDP,
+a captured release _outside_ the rail fires `click` on the input all the same, so "no click is coming" decided by
+geometry would have double-toggled the switch — the first attempt did, `checked: true` after the commit and `false` when
+that click went through. What a release that fires no click leaves behind is settled by the next press anywhere or key
+on the input instead, which cannot race the platform's click because that one is dispatched in the release's own input
+sequence.
+
+**The model has three actions where a parameter would do, and one rule that moved.** The generator takes one nondet per
+action and no parameters, so `move(distance, past_midpoint)` is two actions: `move_near` (under the threshold, no
+op) and `move` with `across` as its nondet choice. That left `move_near` without a midpoint to read, so the crossing is
+written only by a move past the threshold — a jiggle under 4 px is the same state, and the machine does the same
+(`crossed: beyond ? pastMidpoint : crossed`). The first draft wrote it on every move; the differential walk caught the
+divergence inside the first alphabet pass, which is the argument for the walk rather than the scenarios alone. Four
+invariants have teeth on hand-built states: a drag is past the threshold, a gesture holds the value it started with,
+suppression exists only after a release that read the midpoint and says what that release did, and `crossed` is only a
+state that dragged. 44 states are reachable in the bounded exploration; 168 lines of spec, ten scenarios.
+
+**The scenarios run against the machine, not a DOM.** `specs/patterns/switch-drag.qnt`'s bridge exports the vocabulary
+once (`press`, `move` with `distance` and `pastMidpoint`, `release`, `cancel`, `click`, `prop disabled`) and two
+targets: `switchDragBridge` turns a step into a spec event, `switchDragDriver` sends the matching event to a machine
+passed in structurally (`send`, `getState`), so `@cssints/apg-specs` imports no implementation. All ten scenarios replay
+green against both the generated model and `createSwitchDrag`, and a 12-run, 30-step seeded differential walk keeps them
+honest. The DOM half is `apps/ui`'s `native-switch` browser test, which drives synthetic `PointerEvent`s: a drag across
+the midpoint turns on once (`checked` flips, `onValueChange` hears one `true`, and `input.click()` after the release
+changes nothing), a drag that comes back commits nothing and still swallows the click, a press that does not travel is
+the platform's click, `pointercancel` restores the rail and the value, and `:dir(rtl)` drags from its leading edge.
+
+**The rail is one custom property and one attribute.** `--forms-at` is the thumb's leading edge in px,
+`(clientX - left) / width * height`; `data-forms-side` says which side of the midpoint the pointer is on, and the
+class paints the fill leading up to the split point — `line` for `off`, `accent` for `on` — with `:dir(rtl)` mirroring
+the offset, because a box-shadow offset is physical while the fraction is measured in the element's own direction. The
+rail has no transition while it drags, or the computed shadow would lag the pointer by 120 ms. The switch class grew from
+937 B to 1 413 B of CSS (+476 B for four rules, the attribute and the RTL pair). The adapter's `try` around
+`setPointerCapture` exists because a synthetic pointer is not an active one; it is why the file is plain code in both
+gates (`plainCode` and the diff check's exclusions), like `cssints/src/runtime.ts`.
+
+Numbers: `dist/runtime.mjs` is 9 621 B (3 037 B gzipped) and imports `@cssints/machine` (12 952 B, 3 611 B gzipped); the
+whole package is 32 042 B in four files (`index.mjs` unchanged at 4 824 B). One press-move-release-click through the
+machine is about 2.4 µs (10 000 gestures in 21–25 ms). `packages/forms` 38 assertions in the engine script (five new, the rail's
+rules) and 38 in the gesture script with ten replayed scenarios; `packages/apg-specs` 1 097 to 1 116;
+`packages/headless` unchanged at 1 534; `apps/ui` 1 063 to 1 069 (six); the site's 94 untracked reads unchanged.
+
+What is left is the gesture's physical range: one inset shadow paints one region, so the split follows the pointer
+rather than a thumb of its own width travelling ahead of it; touch, a long press, momentum and `prefers-reduced-motion`
+are not modelled; and the native switch's own drag is the platform's, which is the point of the gate.

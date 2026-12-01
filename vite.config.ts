@@ -124,6 +124,7 @@ const plainCode = [
   // @cssints/machine: a dependency-free state machine for UI protocols and its harness; plain code by design (no Effect
   // runtime in a package whose point is having no dependencies). ./solid imports solid-js, its optional peer.
   "packages/machine/src/**",
+  "packages/forms/src/attach-switch-drag.ts",
   // its maths (grid.ts) is shared with the runtime, which draws on a canvas: plain code, no Effect
   "packages/gradient-2d/src/**",
   "packages/masonry/src/**",

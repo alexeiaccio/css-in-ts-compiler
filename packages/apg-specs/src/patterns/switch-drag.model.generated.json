@@ -1,0 +1,1232 @@
+{
+  "generatedFrom": "../../specs/patterns/switch-drag.qnt",
+  "specHash": "570e882eea852d7e9df587443c83792fcc96409920c8806a73c333f4abf24b56",
+  "module": "patterns_switch_drag",
+  "vars": [
+    {
+      "name": "checked",
+      "type": "bool"
+    },
+    {
+      "name": "phase",
+      "type": "str"
+    },
+    {
+      "name": "from",
+      "type": "bool"
+    },
+    {
+      "name": "moved",
+      "type": "bool"
+    },
+    {
+      "name": "crossed",
+      "type": "bool"
+    },
+    {
+      "name": "suppressed",
+      "type": "bool"
+    },
+    {
+      "name": "disabled",
+      "type": "bool"
+    }
+  ],
+  "defs": {
+    "MOVE_PX": {
+      "kind": "function",
+      "params": [],
+      "body": {
+        "kind": "int",
+        "value": "4"
+      }
+    },
+    "idle": {
+      "kind": "function",
+      "params": [
+        "st"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "eq",
+        "args": [
+          {
+            "kind": "name",
+            "name": "st"
+          },
+          {
+            "kind": "str",
+            "value": "idle"
+          }
+        ]
+      }
+    },
+    "pressed": {
+      "kind": "function",
+      "params": [
+        "st"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "eq",
+        "args": [
+          {
+            "kind": "name",
+            "name": "st"
+          },
+          {
+            "kind": "str",
+            "value": "pressed"
+          }
+        ]
+      }
+    },
+    "dragging": {
+      "kind": "function",
+      "params": [
+        "st"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "eq",
+        "args": [
+          {
+            "kind": "name",
+            "name": "st"
+          },
+          {
+            "kind": "str",
+            "value": "dragging"
+          }
+        ]
+      }
+    },
+    "ready": {
+      "kind": "function",
+      "params": [
+        "st",
+        "off"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "and",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "idle",
+            "args": [
+              {
+                "kind": "name",
+                "name": "st"
+              }
+            ]
+          },
+          {
+            "kind": "app",
+            "opcode": "not",
+            "args": [
+              {
+                "kind": "name",
+                "name": "off"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "ending": {
+      "kind": "function",
+      "params": [
+        "st"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "not",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "idle",
+            "args": [
+              {
+                "kind": "name",
+                "name": "st"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "toggles": {
+      "kind": "function",
+      "params": [
+        "st",
+        "sup"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "and",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "idle",
+            "args": [
+              {
+                "kind": "name",
+                "name": "st"
+              }
+            ]
+          },
+          {
+            "kind": "app",
+            "opcode": "not",
+            "args": [
+              {
+                "kind": "name",
+                "name": "sup"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "swallows": {
+      "kind": "function",
+      "params": [
+        "st",
+        "sup"
+      ],
+      "body": {
+        "kind": "app",
+        "opcode": "and",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "idle",
+            "args": [
+              {
+                "kind": "name",
+                "name": "st"
+              }
+            ]
+          },
+          {
+            "kind": "name",
+            "name": "sup"
+          }
+        ]
+      }
+    },
+    "DraggingMoved": {
+      "kind": "invariant",
+      "params": [],
+      "body": {
+        "kind": "app",
+        "opcode": "or",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "not",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "dragging",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "name",
+            "name": "moved"
+          }
+        ]
+      }
+    },
+    "PressHoldsTheValue": {
+      "kind": "invariant",
+      "params": [],
+      "body": {
+        "kind": "app",
+        "opcode": "or",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "idle",
+            "args": [
+              {
+                "kind": "name",
+                "name": "phase"
+              }
+            ]
+          },
+          {
+            "kind": "app",
+            "opcode": "eq",
+            "args": [
+              {
+                "kind": "name",
+                "name": "checked"
+              },
+              {
+                "kind": "name",
+                "name": "from"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "SuppressionFollowsTheDrag": {
+      "kind": "invariant",
+      "params": [],
+      "body": {
+        "kind": "app",
+        "opcode": "or",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "not",
+            "args": [
+              {
+                "kind": "name",
+                "name": "suppressed"
+              }
+            ]
+          },
+          {
+            "kind": "app",
+            "opcode": "and",
+            "args": [
+              {
+                "kind": "name",
+                "name": "moved"
+              },
+              {
+                "kind": "app",
+                "opcode": "ite",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "crossed"
+                  },
+                  {
+                    "kind": "app",
+                    "opcode": "neq",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "checked"
+                      },
+                      {
+                        "kind": "name",
+                        "name": "from"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "app",
+                    "opcode": "eq",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "checked"
+                      },
+                      {
+                        "kind": "name",
+                        "name": "from"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "CrossedOnlyAfterAMove": {
+      "kind": "invariant",
+      "params": [],
+      "body": {
+        "kind": "app",
+        "opcode": "or",
+        "args": [
+          {
+            "kind": "app",
+            "opcode": "not",
+            "args": [
+              {
+                "kind": "name",
+                "name": "crossed"
+              }
+            ]
+          },
+          {
+            "kind": "name",
+            "name": "moved"
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "name": "init",
+      "assignments": [
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "str",
+            "value": "idle"
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "press",
+      "assignments": [
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ready",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "disabled"
+                  }
+                ]
+              },
+              {
+                "kind": "str",
+                "value": "pressed"
+              },
+              {
+                "kind": "name",
+                "name": "phase"
+              }
+            ]
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ready",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "disabled"
+                  }
+                ]
+              },
+              {
+                "kind": "name",
+                "name": "checked"
+              },
+              {
+                "kind": "name",
+                "name": "from"
+              }
+            ]
+          }
+        },
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "name",
+            "name": "checked"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ready",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "disabled"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": false
+              },
+              {
+                "kind": "name",
+                "name": "moved"
+              }
+            ]
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ready",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "disabled"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": false
+              },
+              {
+                "kind": "name",
+                "name": "crossed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ready",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "disabled"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": false
+              },
+              {
+                "kind": "name",
+                "name": "suppressed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "move_near",
+      "assignments": [
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "name",
+            "name": "checked"
+          }
+        },
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "name",
+            "name": "phase"
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "name",
+            "name": "moved"
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "name",
+            "name": "crossed"
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "name",
+            "name": "suppressed"
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "move",
+      "nondet": {
+        "name": "across",
+        "kind": "bool",
+        "pool": [
+          true,
+          false
+        ]
+      },
+      "assignments": [
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "str",
+                "value": "dragging"
+              },
+              {
+                "kind": "name",
+                "name": "phase"
+              }
+            ]
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": true
+              },
+              {
+                "kind": "name",
+                "name": "moved"
+              }
+            ]
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "name",
+                "name": "across"
+              },
+              {
+                "kind": "name",
+                "name": "crossed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "name",
+            "name": "checked"
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "name",
+            "name": "suppressed"
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "release",
+      "assignments": [
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "str",
+                "value": "idle"
+              },
+              {
+                "kind": "name",
+                "name": "phase"
+              }
+            ]
+          }
+        },
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "and",
+                "args": [
+                  {
+                    "kind": "app",
+                    "opcode": "dragging",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "phase"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "name",
+                    "name": "crossed"
+                  }
+                ]
+              },
+              {
+                "kind": "app",
+                "opcode": "not",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "from"
+                  }
+                ]
+              },
+              {
+                "kind": "app",
+                "opcode": "ite",
+                "args": [
+                  {
+                    "kind": "app",
+                    "opcode": "dragging",
+                    "args": [
+                      {
+                        "kind": "name",
+                        "name": "phase"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "name",
+                    "name": "from"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "checked"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "app",
+                "opcode": "dragging",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "name",
+                "name": "suppressed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "name",
+            "name": "moved"
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "name",
+            "name": "crossed"
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel",
+      "assignments": [
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "str",
+                "value": "idle"
+              },
+              {
+                "kind": "name",
+                "name": "phase"
+              }
+            ]
+          }
+        },
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "name",
+                "name": "from"
+              },
+              {
+                "kind": "name",
+                "name": "checked"
+              }
+            ]
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "ending",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": false
+              },
+              {
+                "kind": "name",
+                "name": "suppressed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "name",
+            "name": "moved"
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "name",
+            "name": "crossed"
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "click",
+      "assignments": [
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "toggles",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "suppressed"
+                  }
+                ]
+              },
+              {
+                "kind": "app",
+                "opcode": "not",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "checked"
+                  }
+                ]
+              },
+              {
+                "kind": "name",
+                "name": "checked"
+              }
+            ]
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "app",
+            "opcode": "ite",
+            "args": [
+              {
+                "kind": "app",
+                "opcode": "swallows",
+                "args": [
+                  {
+                    "kind": "name",
+                    "name": "phase"
+                  },
+                  {
+                    "kind": "name",
+                    "name": "suppressed"
+                  }
+                ]
+              },
+              {
+                "kind": "bool",
+                "value": false
+              },
+              {
+                "kind": "name",
+                "name": "suppressed"
+              }
+            ]
+          }
+        },
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "name",
+            "name": "phase"
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "name",
+            "name": "moved"
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "name",
+            "name": "crossed"
+          }
+        },
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_disabled",
+      "nondet": {
+        "name": "off",
+        "kind": "bool",
+        "pool": [
+          true,
+          false
+        ]
+      },
+      "assignments": [
+        {
+          "field": "disabled",
+          "rhs": {
+            "kind": "name",
+            "name": "off"
+          }
+        },
+        {
+          "field": "checked",
+          "rhs": {
+            "kind": "name",
+            "name": "checked"
+          }
+        },
+        {
+          "field": "phase",
+          "rhs": {
+            "kind": "name",
+            "name": "phase"
+          }
+        },
+        {
+          "field": "from",
+          "rhs": {
+            "kind": "name",
+            "name": "from"
+          }
+        },
+        {
+          "field": "moved",
+          "rhs": {
+            "kind": "name",
+            "name": "moved"
+          }
+        },
+        {
+          "field": "crossed",
+          "rhs": {
+            "kind": "name",
+            "name": "crossed"
+          }
+        },
+        {
+          "field": "suppressed",
+          "rhs": {
+            "kind": "name",
+            "name": "suppressed"
+          }
+        }
+      ]
+    }
+  ],
+  "step": [
+    "init",
+    "press",
+    "move_near",
+    "move",
+    "release",
+    "cancel",
+    "click",
+    "set_disabled"
+  ]
+}

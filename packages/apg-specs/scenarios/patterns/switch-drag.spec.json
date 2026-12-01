@@ -1,0 +1,505 @@
+{
+  "pattern": "switch-drag",
+  "source": "spec",
+  "commit": null,
+  "license": "MIT",
+  "notes": "No APG pattern exists for dragging a switch (bean: the rail drag, cssints-vw8q). Written from specs/patterns/switch-drag.qnt: the gesture's phase (idle, pressed, dragging), the value at the press, the 4 px threshold, the midpoint a release commits across, and suppressed — the platform's click after a drag release, which must change nothing. Moves carry distance (px since the press) and pastMidpoint, so move is the far one and move_near the one under 4 px. The rail's attribute data-forms-side is the spec's phase and crossing read out: on past the midpoint, off before it, absent at rest. The replay is against @cssints/forms' machine through switchDragDriver; the rail's geometry is the browser test's.",
+  "skipped": [
+    {
+      "id": "switch-drag.spec.geometry",
+      "reason": "the box, the thumb and the split point are (clientX - left) / width and the thumb's leading edge in --forms-at; the browser test reads the computed box-shadow"
+    },
+    {
+      "id": "switch-drag.spec.pointer-path",
+      "reason": "the pixels between two moves are the browser's, and the machine is sent where the pointer is now, not how it got there"
+    },
+    {
+      "id": "switch-drag.spec.pointer-kinds",
+      "reason": "touch, pen, a long press, a second button and momentum are the adapter's checks and the DOM tests', not gesture state"
+    },
+    {
+      "id": "switch-drag.spec.controlled-host",
+      "reason": "a host that refuses the turn is written back by the primitive in change, which is a DOM interaction rather than a phase"
+    },
+    {
+      "id": "switch-drag.spec.keyboard",
+      "reason": "Space, Enter and the focus ring are the platform's for a native input; the scenario has no keyboard step"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "switch-drag.spec.initial",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "expect": {
+            "focus": null,
+            "value": {
+              "checked": false,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.a-drag-past-the-midpoint-commits-on-release",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 12,
+            "pastMidpoint": false
+          }
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": true
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": "off"
+              }
+            }
+          }
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 14,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": true
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": "on"
+              }
+            }
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.the-click-after-a-drag-changes-nothing",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 14,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.a-drag-back-commits-nothing-and-still-swallows-the-click",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 12,
+            "pastMidpoint": false
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.an-on-switch-dragged-across-turns-off",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "click"
+        },
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 16,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.a-press-that-does-not-travel-is-the-platforms-click",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.under-the-threshold-is-not-a-drag",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 2,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.a-jiggle-keeps-the-side-it-had",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 12,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 2,
+            "pastMidpoint": false
+          }
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": true
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": "on"
+              }
+            }
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.cancel-puts-the-value-back",
+      "apg": "extension",
+      "config": {},
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 14,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "cancel"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "switch-drag.spec.a-disabled-switch-does-not-begin-a-gesture",
+      "apg": "extension",
+      "config": {
+        "disabled": true
+      },
+      "steps": [
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 14,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": false,
+              "dragging": false
+            },
+            "attrs": {
+              "rail": {
+                "data-forms-side": null
+              }
+            }
+          }
+        },
+        {
+          "event": "prop",
+          "prop": "disabled",
+          "value": false
+        },
+        {
+          "event": "press"
+        },
+        {
+          "event": "move",
+          "value": {
+            "distance": 14,
+            "pastMidpoint": true
+          }
+        },
+        {
+          "event": "release"
+        },
+        {
+          "event": "click"
+        },
+        {
+          "expect": {
+            "value": {
+              "checked": true,
+              "dragging": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

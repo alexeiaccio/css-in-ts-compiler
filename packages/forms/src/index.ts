@@ -61,6 +61,11 @@ const RAIL =
   `&:checked{box-shadow:inset var(--_size) 0 0 0 var(--_accent)}` +
   `&:dir(rtl){box-shadow:inset var(--_size) 0 0 0 var(--_line)}` +
   `&:dir(rtl):checked{box-shadow:inset calc(var(--_size) * -1) 0 0 0 var(--_accent)}` +
+  `&[data-forms-side]{transition:none}` +
+  `&[data-forms-side="off"]{box-shadow:inset var(--forms-at,0px) 0 0 0 var(--_line)}` +
+  `&[data-forms-side="on"]{box-shadow:inset var(--forms-at,0px) 0 0 0 var(--_accent)}` +
+  `&:dir(rtl)[data-forms-side="off"]{box-shadow:inset calc(var(--forms-at,0px) * -1) 0 0 0 var(--_line)}` +
+  `&:dir(rtl)[data-forms-side="on"]{box-shadow:inset calc(var(--forms-at,0px) * -1) 0 0 0 var(--_accent)}` +
   STATES +
   FORCED;
 

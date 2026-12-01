@@ -130,6 +130,33 @@ assert.ok(
   ),
   out,
 );
+// while the pointer drags it, the split is the thumb's leading edge and the colour is the side the release would pick,
+// with no transition: the rail is the pointer's for the length of the gesture
+assert.ok(out.includes("._forms-rail[data-forms-side]{transition:none}"), out);
+assert.ok(
+  out.includes(
+    '._forms-rail[data-forms-side="off"]{box-shadow:inset var(--forms-at,0px) 0 0 0 var(--forms-line)}',
+  ),
+  out,
+);
+assert.ok(
+  out.includes(
+    '._forms-rail[data-forms-side="on"]{box-shadow:inset var(--forms-at,0px) 0 0 0 var(--forms-accent)}',
+  ),
+  out,
+);
+assert.ok(
+  out.includes(
+    '._forms-rail:dir(rtl)[data-forms-side="off"]{box-shadow:inset calc(var(--forms-at,0px) * -1) 0 0 0 var(--forms-line)}',
+  ),
+  out,
+);
+assert.ok(
+  out.includes(
+    '._forms-rail:dir(rtl)[data-forms-side="on"]{box-shadow:inset calc(var(--forms-at,0px) * -1) 0 0 0 var(--forms-accent)}',
+  ),
+  out,
+);
 
 // a range and a progress are the engine's, tinted by the accent alone
 assert.ok(out.includes("._forms-slider{accent-color:var(--forms-accent)}"), out);
@@ -181,7 +208,7 @@ for (const [name, file] of [
 console.table(bytes);
 // the shapes are small: a control is a rule and a handful of custom properties
 assert.ok(bytes.checkbox < 1400, `checkbox: ${bytes.checkbox} bytes`);
-assert.ok(bytes.switch < 1000, `switch: ${bytes.switch} bytes`);
+assert.ok(bytes.switch < 1500, `switch: ${bytes.switch} bytes`);
 assert.ok(bytes.range < 200, `range: ${bytes.range} bytes`);
 
 await server.close();

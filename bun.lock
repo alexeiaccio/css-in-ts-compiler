@@ -346,7 +346,12 @@
     "packages/forms": {
       "name": "@cssints/forms",
       "version": "0.48.0",
+      "dependencies": {
+        "@cssints/machine": "workspace:*",
+      },
       "devDependencies": {
+        "@cssints/apg-specs": "workspace:*",
+        "@quint-machine/core": "catalog:",
         "cssints": "workspace:*",
         "vite": "catalog:",
       },

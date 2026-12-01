@@ -29,6 +29,29 @@ const mount = (view: () => JSX.Element): void => {
 const em = (element: Element, ratio: number): number =>
   ratio * parseFloat(getComputedStyle(element).fontSize);
 
+const settle = (): Promise<void> => Promise.resolve();
+
+const pointer = (element: Element, type: string, clientX: number, clientY?: number): void => {
+  const box = element.getBoundingClientRect();
+  element.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX,
+      clientY: clientY ?? box.top + box.height / 2,
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+    }),
+  );
+};
+
+const colourOf = (shadow: string): string | undefined =>
+  /(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^)]*\)/i.exec(shadow)?.[0];
+
+const at = (element: HTMLElement): number =>
+  parseFloat(element.style.getPropertyValue("--forms-at"));
+
 it("is the platform's control: a checkbox with the switch attribute, labelled by its text", () => {
   mount(() => <NativeSwitch defaultValue>Wi-Fi</NativeSwitch>);
   const element = input();
@@ -183,4 +206,171 @@ it("blocks a disabled control in the platform", () => {
   expect(element.checked).toBe(false);
   expect(element.disabled).toBe(true);
   expect(turns).toEqual([]);
+});
+
+it("drags the fallback rail: past the midpoint it turns on once, and the platform's click changes nothing", async () => {
+  const turns: boolean[] = [];
+  mount(() => (
+    <>
+      <NativeSwitch defaultValue onValueChange={() => {}}>
+        On
+      </NativeSwitch>
+      <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>
+    </>
+  ));
+  const [settled, target] = [...document.querySelectorAll("input")] as HTMLInputElement[];
+  if (settled === undefined || target === undefined) {
+    throw new Error("the starter did not render two switches");
+  }
+  expect(hasNativeSwitch()).toBe(false);
+  const box = target.getBoundingClientRect();
+
+  const line = colourOf(getComputedStyle(target).boxShadow);
+  const accent = colourOf(getComputedStyle(settled).boxShadow);
+  expect(line).toBeDefined();
+  expect(accent).toBeDefined();
+  expect(accent).not.toBe(line);
+
+  pointer(target, "pointerdown", box.left + box.width * 0.15);
+  pointer(target, "pointermove", box.left + box.width * 0.3);
+  await settle();
+  expect(target.dataset["formsSide"]).toBe("off");
+  expect(at(target)).toBeCloseTo(box.height * 0.3, 0);
+  const before = getComputedStyle(target).boxShadow;
+  expect(before).toContain(line);
+  expect(before).not.toContain(accent);
+
+  pointer(target, "pointermove", box.left + box.width * 0.85);
+  await settle();
+  expect(target.dataset["formsSide"]).toBe("on");
+  const past = getComputedStyle(target).boxShadow;
+  expect(past).toContain(accent);
+  expect(past).not.toBe(before);
+
+  pointer(target, "pointerup", box.left + box.width * 0.85);
+  await settle();
+  expect(target.checked).toBe(true);
+  expect(turns).toEqual([true]);
+  expect(target.dataset["formsSide"]).toBeUndefined();
+  expect(target.style.getPropertyValue("--forms-at")).toBe("");
+
+  target.click();
+  await settle();
+  expect(target.checked).toBe(true);
+  expect(turns).toEqual([true]);
+});
+
+it("a drag that comes back before the midpoint commits nothing and still swallows the click", async () => {
+  const turns: boolean[] = [];
+  mount(() => <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>);
+  const element = input();
+  const box = element.getBoundingClientRect();
+
+  pointer(element, "pointerdown", box.left + box.width * 0.15);
+  pointer(element, "pointermove", box.left + box.width * 0.85);
+  pointer(element, "pointermove", box.left + box.width * 0.3);
+  await settle();
+  expect(element.dataset["formsSide"]).toBe("off");
+
+  pointer(element, "pointerup", box.left + box.width * 0.3);
+  await settle();
+  expect(element.checked).toBe(false);
+  expect(turns).toEqual([]);
+  element.click();
+  expect(element.checked).toBe(false);
+  expect(turns).toEqual([]);
+});
+
+it("a press that does not travel is the platform's click, not a drag", async () => {
+  const turns: boolean[] = [];
+  mount(() => <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>);
+  const element = input();
+  const box = element.getBoundingClientRect();
+
+  pointer(element, "pointerdown", box.left + box.width * 0.5);
+  pointer(element, "pointermove", box.left + box.width * 0.52);
+  pointer(element, "pointerup", box.left + box.width * 0.52);
+  await settle();
+  expect(element.dataset["formsSide"]).toBeUndefined();
+  await userEvent.click(element);
+  expect(element.checked).toBe(true);
+  expect(turns).toEqual([true]);
+});
+
+it("a lost pointer puts the rail and the value back", async () => {
+  const turns: boolean[] = [];
+  mount(() => <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>);
+  const element = input();
+  const box = element.getBoundingClientRect();
+
+  pointer(element, "pointerdown", box.left + box.width * 0.15);
+  pointer(element, "pointermove", box.left + box.width * 0.85);
+  await settle();
+  expect(element.dataset["formsSide"]).toBe("on");
+
+  pointer(element, "pointercancel", box.left + box.width * 0.85);
+  await settle();
+  expect(element.checked).toBe(false);
+  expect(turns).toEqual([]);
+  expect(element.dataset["formsSide"]).toBeUndefined();
+  expect(element.style.getPropertyValue("--forms-at")).toBe("");
+
+  await userEvent.click(element);
+  expect(element.checked).toBe(true);
+  expect(turns).toEqual([true]);
+});
+
+it("measures the fraction from the leading edge, so the rail drags in :dir(rtl) too", async () => {
+  mount(() => (
+    <div dir="rtl">
+      <NativeSwitch onValueChange={() => {}}>Wi-Fi</NativeSwitch>
+    </div>
+  ));
+  const element = input();
+  expect(getComputedStyle(element).direction).toBe("rtl");
+  const box = element.getBoundingClientRect();
+
+  pointer(element, "pointerdown", box.right - 4);
+  pointer(element, "pointermove", box.right - box.width * 0.85);
+  await settle();
+  expect(at(element)).toBeCloseTo(box.height * 0.85, 0);
+  expect(element.dataset["formsSide"]).toBe("on");
+
+  pointer(element, "pointerup", box.right - box.width * 0.85);
+  await settle();
+  expect(element.checked).toBe(true);
+});
+
+it("a drag released outside the rail commits once and leaves the next click to the platform", async () => {
+  const turns: boolean[] = [];
+  mount(() => <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>);
+  const element = input();
+  expect(hasNativeSwitch()).toBe(false);
+  const box = element.getBoundingClientRect();
+  const pairs: string[] = [];
+  element.addEventListener("input", () => pairs.push("input"));
+  element.addEventListener("change", () => pairs.push("change"));
+
+  pointer(element, "pointerdown", box.left + box.width * 0.15);
+  pointer(element, "pointermove", box.left + box.width * 0.85, box.top - 60);
+  pointer(element, "pointerup", box.left + box.width * 0.85, box.top - 60);
+  await settle();
+  expect(element.checked).toBe(true);
+  expect(turns).toEqual([true]);
+  expect(pairs).toEqual(["input", "change"]);
+  expect(element.dataset["formsSide"]).toBeUndefined();
+  expect(element.style.getPropertyValue("--forms-at")).toBe("");
+
+  const text = element.closest("label")?.querySelector('[data-part="label"]');
+  if (!(text instanceof HTMLElement)) {
+    throw new Error("the starter did not render a label");
+  }
+  await userEvent.click(text);
+  expect(element.checked).toBe(false);
+  expect(turns).toEqual([true, false]);
+
+  element.focus();
+  await userEvent.keyboard(" ");
+  expect(element.checked).toBe(true);
+  expect(turns).toEqual([true, false, true]);
 });

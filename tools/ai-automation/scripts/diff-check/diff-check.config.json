@@ -13,6 +13,7 @@
     "packages/icons/test/",
     "packages/mise-en-mode/test/",
     "packages/cssints/src/runtime.ts",
+    "packages/forms/src/attach-switch-drag.ts",
     "packages/cssints/src/parent-vars.ts",
     "packages/cssints/src/scope.ts",
     "packages/cssints/src/scope-engine.ts",
