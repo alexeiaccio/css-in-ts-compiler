@@ -5097,7 +5097,7 @@ is the finding worth keeping.
 - **`@cssints/data`** (from [dCSS](https://github.com/noscripting/dCSS)) is a **member that prints a rig**, because dCSS's
   whole point is values that change _after_ the build: `data()` emits a zero-height measuring list, an auto grid column
   (`max`) or a hug-width flex row (`sum`, `count`), and a query container whose children get `--data-result:
-  round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
+round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
   host's. The DOM contract is `data-data="max|sum|count"`, `<ul><li style="--value: n">`, `<b data-read><output>`. **Two
   limits it cannot design away**: CSS cannot hand a number to a sibling, so the answer only reaches the reader's subtree;
   and the counter's content is not text a screen reader or find-in-page sees, so the host puts the number in a
@@ -5890,7 +5890,7 @@ colleagues with one name told apart by title and department, and the rows that n
 Read against the kit, the article names two gaps, both of them the engine's rather than a component's:
 
 - **The grammar refused the value.** `css.appearance("base-select")` was an error — `expected none | auto | <compat-auto> |
-  <compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
+<compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
   `css.properties.appearance.base-select` (Chrome 135, Safari 27, Firefox 149). Fixed where the other shipped-but-stale
   keywords are fixed (`scripts/extract.mjs`): an `EXTRA` type patch that appends `base-select` to mdn-data's own
   `<compat-auto>`, in every mode, so both twins accept it and the support warning comes from BCD. `display: grid-lanes` is
@@ -7038,3 +7038,20 @@ What is left is the rest of the platform: the native input gives `:user-invalid`
 `<form>` participation that the div cannot, and nothing in the kit reads either yet. The `switch.react-aria.*` scenario
 divergences in `test/switch.browser.test.tsx` are exactly the native-input expectations (`NATIVE_ATTR`); the native primitive is
 the path those four scenarios would close, which is a slice of its own.
+
+### Third pass: the part reads its values at the attribute (2026-12-01)
+
+The recipe the trace pointed at, applied to the seven triggers that render a `Button`: the primitive's props object is
+hoisted once (`const trigger = menu.triggerProps`), the fallback writes each value as an attribute — `id={trigger.id}`,
+`aria-expanded={trigger["aria-expanded"]}`, `onClick={trigger.onClick}` — and `merge` stays only as the props a caller's
+`render` receives (`renderPart(props, merged, …)`). The values are read in JSX, where the compiler wraps each read in an
+effect, instead of being collected by Solid at creation from a view whose getters read state.
+
+Converted: `select`, `date-picker`, `menu`, `tooltip`, `popover`, `command-palette`, `drawer`. Their browser tests pass
+one file at a time (125 tests; the seven in one run take the browser worker down on a loaded machine, the smoke's own
+note), and `bun run test:site` is green.
+
+Sink **22 → 15**, the site **121 → 94**; `UNTRACKED_BUDGET` is 94. The `merge` warnings are gone except the menubar's ref.
+What is left is the `version` cluster (`DatePicker` 3, `Menu` 2, `Select` 1, `Combobox` 1, `Modifiers` 2) — a controllable
+read at creation, not through a part's spread, and the trace for it needs the probe to survive the page's own navigation —
+and the anonymous `<For>`/`<Tabs>`/`<Accordion>` five.

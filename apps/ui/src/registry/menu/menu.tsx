@@ -265,19 +265,33 @@ export const MenuTrigger = (props: MenuTriggerProps): JSX.Element => {
   const { menu } = useContext(MenuContext);
   const rest = omit(props, "render", "class", "children");
   // no `data-part` of its own: the part renders a `Button`, which owns the attribute, as `Dialog.Trigger` does
-  const merged = merge(rest, menu.triggerProps, () => ({
+  const trigger = menu.triggerProps;
+  const styles = (): Record<string, string> =>
+    ANCHORED ? { "anchor-name": `--${trigger.id}` } : { "": "" };
+  const merged = merge(rest, trigger, () => ({
     get class() {
       return css.cn(props.class);
     },
-    // the name the list's `position-anchor` reads; every instance has its own
     get style() {
-      return ANCHORED
-        ? { "anchor-name": `--${menu.triggerProps.id}` as string }
-        : ({ "": "" } as Record<string, string>);
+      return styles();
     },
   }));
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={trigger.id}
+      aria-haspopup={trigger["aria-haspopup"]}
+      aria-expanded={trigger["aria-expanded"]}
+      aria-controls={trigger["aria-controls"]}
+      disabled={trigger.disabled}
+      onClick={trigger.onClick}
+      onKeyDown={trigger.onKeyDown}
+      onFocus={trigger.onFocus}
+      style={styles()}
+      class={css.cn(props.class)}
+    >
+      {props.children}
+    </Button>
   ));
 };
 

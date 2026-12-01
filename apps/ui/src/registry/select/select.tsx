@@ -199,8 +199,8 @@ export const SelectTrigger = (props: SelectTriggerProps): JSX.Element => {
   const rest = omit(props, "render", "class", "children");
   // no `data-part` of its own: the part renders a `Button`, which owns the attribute. `merge` reads these through, so a
   // plain spread here would read the primitive's getters once and freeze `aria-expanded`.
+  const input = combobox.comboboxProps;
   const merged = merge(rest, () => {
-    const input = combobox.comboboxProps;
     return {
       id: input.id,
       role: input.role,
@@ -230,8 +230,25 @@ export const SelectTrigger = (props: SelectTriggerProps): JSX.Element => {
       },
     };
   });
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children ?? chosen() ?? placeholder() ?? ""}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={input.id}
+      role={input.role}
+      aria-haspopup={input["aria-haspopup"]}
+      aria-expanded={input["aria-expanded"]}
+      aria-controls={input["aria-controls"]}
+      aria-activedescendant={input["aria-activedescendant"]}
+      aria-label={label()}
+      aria-disabled={input["aria-disabled"]}
+      onFocus={input.onFocus}
+      onBlur={input.onBlur}
+      onClick={input.onClick}
+      onKeyDown={input.onKeyDown}
+      class={css.cn(props.class)}
+    >
+      {props.children ?? chosen() ?? placeholder() ?? ""}
+    </Button>
   ));
 };
 

@@ -297,7 +297,8 @@ export const DatePicker = (props: DatePickerProps): JSX.Element => {
 export const DatePickerTrigger = (props: DatePickerTriggerProps): JSX.Element => {
   const { picker, format, connect } = useContext(DatePickerContext);
   const rest = omit(props, "render", "class", "children");
-  const merged = merge(rest, picker.triggerProps, () => ({
+  const trigger = picker.triggerProps;
+  const merged = merge(rest, trigger, () => ({
     get class() {
       return css.cn(props.class);
     },
@@ -310,8 +311,23 @@ export const DatePickerTrigger = (props: DatePickerTriggerProps): JSX.Element =>
     const chosen = picker.value();
     return chosen === undefined ? picker.labels.trigger : format(chosen);
   };
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children ?? text()}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={trigger.id}
+      aria-haspopup={trigger["aria-haspopup"]}
+      aria-expanded={trigger["aria-expanded"]}
+      aria-controls={trigger["aria-controls"]}
+      aria-label={trigger["aria-label"]}
+      onClick={trigger.onClick}
+      onKeyDown={trigger.onKeyDown}
+      ref={(element: HTMLElement) => {
+        connect("trigger", element);
+      }}
+      class={css.cn(props.class)}
+    >
+      {props.children ?? text()}
+    </Button>
   ));
 };
 

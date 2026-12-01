@@ -306,8 +306,17 @@ export const CommandPaletteTrigger = (props: CommandPaletteTriggerProps): JSX.El
       return css.cn(props.class);
     },
   }));
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      aria-haspopup="dialog"
+      aria-expanded={palette.open() ? "true" : "false"}
+      aria-controls={palette.dialogProps.id}
+      onClick={() => palette.openPalette()}
+      class={css.cn(props.class)}
+    >
+      {props.children}
+    </Button>
   ));
 };
 

@@ -914,13 +914,25 @@ export const DrawerTrigger = (props: DrawerTriggerProps): JSX.Element => {
   const { drawer } = useContext(DrawerContext);
   const rest = omit(props, "render", "class", "children");
   // no `data-part` of its own: the part renders a `Button` by default, and the button owns the attribute, as `Dialog` does
-  const merged = merge(rest, drawer.triggerProps, () => ({
+  const trigger = drawer.triggerProps;
+  const merged = merge(rest, trigger, () => ({
     get class() {
       return css.cn(props.class);
     },
   }));
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={trigger.id}
+      aria-haspopup={trigger["aria-haspopup"]}
+      aria-expanded={trigger["aria-expanded"]}
+      aria-controls={trigger["aria-controls"]}
+      onClick={trigger.onClick}
+      onKeyDown={trigger.onKeyDown}
+      class={css.cn(props.class)}
+    >
+      {props.children}
+    </Button>
   ));
 };
 

@@ -7,7 +7,7 @@ priority: low
 tags:
     - wayfinder:task
 created_at: 2026-11-20T21:10:00Z
-updated_at: 2026-11-27T22:50:00Z
+updated_at: 2026-12-01T21:50:00Z
 ---
 
 The `#sink` page mounts the whole kit, so Solid's dev build speaks: 343 `STRICT_READ_UNTRACKED` (a read outside any tracking
@@ -95,3 +95,17 @@ The remaining work is therefore a refactor, not an annotation: each of the seven
 tooltip, popover, date-picker, select, command-palette, drawer) and the date picker's own status/grid spreads would read
 their values in JSX at the attribute, where the compiler wraps the read in an effect. Then the 7 `merge` and the 5
 `version` reads go together, and the budget drops by 12.
+
+## Third pass: the recipe, applied (2026-12-01)
+
+The seven triggers that render a `Button` now hoist the primitive's props once and write each value at the attribute in the
+fallback, leaving `merge` only for a caller's `render`: select, date-picker, menu, tooltip, popover, command-palette, drawer.
+The values are read in JSX (the compiler wraps each read in an effect) instead of being collected by Solid at creation from a
+view whose getters read state.
+
+Sink **22 → 15**, the site **121 → 94**, `UNTRACKED_BUDGET = 94`; the seven browser tests pass alone (125 tests; seven files in
+one run take the worker down on a loaded machine) and `test:site` is green.
+
+Left: the `version` cluster (DatePicker 3, Menu 2, Select 1, Combobox 1, Modifiers 2) — a controllable read at creation that
+does not pass through a part's spread, so the next step is the trace probe surviving the page's own navigation — the
+anonymous `<For>`/`<Tabs>`/`<Accordion>` five, and the menubar's ref.

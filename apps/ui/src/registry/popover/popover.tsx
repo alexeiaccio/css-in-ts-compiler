@@ -135,7 +135,8 @@ export const PopoverTrigger = (props: PopoverTriggerProps): JSX.Element => {
   const { popover, connect } = useContext(PopoverContext);
   const rest = omit(props, "render", "class", "children");
   // no `data-part` of its own: the part renders a `Button`, which owns the attribute, as `Dialog.Trigger` does
-  const merged = merge(rest, popover.triggerProps, () => ({
+  const trigger = popover.triggerProps;
+  const merged = merge(rest, trigger, () => ({
     get class() {
       return css.cn(props.class);
     },
@@ -143,8 +144,22 @@ export const PopoverTrigger = (props: PopoverTriggerProps): JSX.Element => {
       connect("trigger", element);
     },
   }));
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={trigger.id}
+      aria-haspopup={trigger["aria-haspopup"]}
+      aria-expanded={trigger["aria-expanded"]}
+      aria-controls={trigger["aria-controls"]}
+      onClick={trigger.onClick}
+      onKeyDown={trigger.onKeyDown}
+      ref={(element: HTMLButtonElement) => {
+        connect("trigger", element);
+      }}
+      class={css.cn(props.class)}
+    >
+      {props.children}
+    </Button>
   ));
 };
 

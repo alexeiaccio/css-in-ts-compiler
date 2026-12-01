@@ -102,7 +102,8 @@ export const TooltipTrigger = (props: TooltipTriggerProps): JSX.Element => {
   const { group, hideLater, cancelHide } = useContext(TooltipContext);
   const rest = omit(props, "render", "class", "children");
   // no `data-part` of its own: the part renders a `Button`, which owns the attribute, as `Dialog.Trigger` does
-  const merged = merge(rest, group.triggerProps(0), () => ({
+  const trigger = group.triggerProps(0);
+  const merged = merge(rest, trigger, () => ({
     get class() {
       return css.cn(props.class);
     },
@@ -117,8 +118,27 @@ export const TooltipTrigger = (props: TooltipTriggerProps): JSX.Element => {
       hideLater();
     },
   }));
-  return renderPart(props, merged, undefined, (part) => (
-    <Button {...part}>{props.children}</Button>
+  return renderPart(props, merged, undefined, () => (
+    <Button
+      {...rest}
+      id={trigger.id}
+      aria-describedby={trigger["aria-describedby"]}
+      onFocus={trigger.onFocus}
+      onPointerEnter={trigger.onPointerEnter}
+      onPointerLeave={() => {
+        group.pointerLeave();
+        hideLater();
+      }}
+      onBlur={() => {
+        cancelHide();
+        group.blur();
+        group.hideTimer();
+      }}
+      onKeyDown={trigger.onKeyDown}
+      class={css.cn(props.class)}
+    >
+      {props.children}
+    </Button>
   ));
 };
 
