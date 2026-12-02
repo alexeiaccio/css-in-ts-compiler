@@ -7159,3 +7159,34 @@ rules) and 38 in the gesture script with ten replayed scenarios; `packages/apg-s
 What is left is the gesture's physical range: one inset shadow paints one region, so the split follows the pointer
 rather than a thumb of its own width travelling ahead of it; touch, a long press, momentum and `prefers-reduced-motion`
 are not modelled; and the native switch's own drag is the platform's, which is the point of the gate.
+
+## The component's anatomy, drawn from the component (2026-12-02)
+
+React Aria's component pages show a picture of the anatomy: a label in a gutter, a leader, a dot on the part it names.
+Theirs is an SVG drawn once. Ours is DOM, measured from the component it is explaining, because the parts already say
+what they are: every starter emits `data-part` (`field`, `label`, `input`, `hint`, `date-picker-grid`), and
+`render.tsx` guarantees a `render` replacement keeps it. So `<Blueprint parts={[...]}>` names parts, not pixels, and an
+anatomy cannot drift from the code it sits beside: `Field`'s `Anatomy` story is the site's page and a story tab from one
+source (`#field--anatomy`).
+
+The geometry is three rules and four constants (4 px inset, 8 px between stacked labels, 6 px leader gap, 2 px edge
+clamp). A side's labels sort by their targets' anchors and are pushed along past the label above, so a side never
+overlaps. The leader leaves the label's inner edge and stops on the part's border, clamped into the part when the label
+had to move. The dot sits on that border. The gutter is the stage's **padding**, so a label never moves the component —
+no measure-pad-remeasure pass, no thrash: the component's box is stable and every offset is one `getBoundingClientRect`.
+A part that holds nothing but text is aimed at its text (a `Range` over its contents, so `Label` points at the word and
+not at the middle of a full-width row); a part that holds parts is aimed at its middle; an `input` has no text node to
+measure and answers with its box. A part with no layout (the field's hidden `error`, a closed panel) gets no label and no
+dot rather than a dot in the corner. The stage is re-measured on its own and its children's resize.
+
+`@cssints/graph-layout` was the first thought and is the wrong tool: it is the layered pipeline, its `label()` wants a
+`Graph`, a `Layout` and a `Placement`, and it returns orthogonal channels between layers. A blueprint's leaders are one
+axis-aligned segment each, and its only crossing problem is 1D — sort the labels by their targets. The rung to climb for
+it is an anatomy whose leaders must route around boxes (nested sub-parts), which no component page has yet.
+
+Numbers: `apps/ui/src/docs/blueprint.tsx` 278 lines / 9 806 B, its sheet 33 lines / 754 B (no new dependency, no new
+package; it is docs chrome, not a registry item), the oracle 218 lines. `apps/ui` 1 069 to 1 073 tests; the site's 94
+untracked reads unchanged, its story walk and the forced-colours pass green. The suite's two reds on this machine
+(`menubar` focusgroup, `tabs` tab order) are the stand-in Chromium build 1200, not the change: no browser is installed
+here and installing one is forbidden, so the browser tests ran against the copy under
+`development/light-work/pw-browsers` with symlinked revision names.

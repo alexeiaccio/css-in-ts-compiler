@@ -2,11 +2,32 @@
 // marks invalid and announces itself, and `required` reaches the control.
 import type { Meta, Story } from "@cssints/stories";
 
+import { Blueprint } from "../../docs/blueprint.tsx";
 import { Input } from "../input/input.tsx";
 import { Field, FieldControl, FieldLabel, FieldMessage } from "./field.tsx";
 
 const meta = { title: "Field" } satisfies Meta;
 export default meta;
+
+/** The parts a field is made of, drawn from this story's own field: the words are the parts it emits. */
+export const Anatomy: Story = {
+  render: () => (
+    <Blueprint
+      parts={[
+        { part: "field", label: "Field", side: "left" },
+        { part: "label", label: "Label", side: "top" },
+        { part: "input", label: "Control", side: "right" },
+        { part: "hint", label: "Hint", side: "bottom" },
+      ]}
+    >
+      <Field id="story-anatomy" hint="We never share it">
+        <FieldLabel>Email</FieldLabel>
+        <FieldControl />
+        <FieldMessage />
+      </Field>
+    </Blueprint>
+  ),
+};
 
 export const Hint: Story = {
   render: () => (

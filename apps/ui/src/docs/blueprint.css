@@ -1,0 +1,33 @@
+/* The anatomy of a component: a label in the stage's padding, a leader along one axis and a dot on the part's border.
+   The gutter is padding, so a label never moves the component it names; the geometry is in `blueprint.tsx`. */
+.blueprint {
+  position: relative;
+  display: inline-block;
+}
+
+.blueprint__content {
+  position: relative;
+}
+
+.blueprint__label {
+  position: absolute;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.blueprint__leader {
+  position: absolute;
+  background: var(--color-muted);
+  opacity: 0.55;
+}
+
+.blueprint__dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  transform: translate(-50%, -50%);
+}

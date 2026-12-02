@@ -39,6 +39,7 @@ export default defineConfig({
       "src/components/ui/**/*.browser.test.tsx",
       "src/registry/**/*.browser.test.tsx",
       "src/docs/**/*.browser.test.ts",
+      "src/docs/**/*.browser.test.tsx",
     ],
     browser: {
       enabled: true,
