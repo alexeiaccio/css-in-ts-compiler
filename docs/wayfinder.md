@@ -7199,3 +7199,33 @@ turns RTL mirrors with it, labels and dots together, without the caller choosing
 move: a vertical `writing-mode` would move it too, and an anatomy of a sideways component is another picture, not a third
 map. One test covers it — an RTL stage puts the `inline-start` label to the right of the part and its dot on the part's
 right border (`apps/ui` 1 073 to 1 074).
+
+## The inspector: a machine as a graph, and the live state on it (cssints-mpi1, 2026-12-02)
+
+`@cssints/machine-inspector` is the 35th package: what XState calls `@statelyai/inspect`, for our machine — the states and
+transitions as a graph laid out by `@cssints/graph-layout`, the live state, the step log and the events the current state
+accepts. No DOM and no styling: `vp pack` does not run Solid's compiler, so a published package cannot ship JSX, and a kit
+draws the frame (that is also why `packages/ds` stays private). `transitionsOf(definition)` is the one reading of the
+definition — `on` entries and `after` timers, the guard flag, in declaration order — and both halves are built from it.
+
+`diagram()` is boxes from `place`, routes from `route`, and one line per pair of states because a drawing shows one. The
+pair is keyed in **model order**, not in the transition's direction, because `route`'s ids are the effective ends after
+`breakCycles` has reversed the backwards edges: bundling by `from>to` would have produced two lines for one pair in two
+directions and lost the bundle. So a line's `source`/`target` are the ends it is _drawn_ between, and the transitions
+behind it are listed on the edge — `edges[].transitions` — each with the state it really leaves and enters. A kit reads
+the arrow from there, which is the only honest answer for a bundle that carries both directions (the fetch machine's
+`loading > loaded` carries `RESOLVE` forward and `FETCH` back).
+
+One trap cost a round: `layout().ranks` is the rank _within_ a layer, not the layer index, so `nodes[].layer` comes from
+`laid.layers` and its position — the first draft read `ranks` and the test's `[0, 0, 0, 1]` was right about the API and
+wrong about the drawing. `inspect()` runs `createMachine` with an `onTransition` hook, keeps the log at 50 steps by
+default, and `frame()` answers `current`, `last`, `log` and `canSend`; `send` notifies once per delivered event, and a
+rejected one (a false guard) is a step with `taken: false` rather than silence.
+
+Numbers: `dist/index.mjs` 5 211 B (1 858 B gzip), the types 4 361 B, 294 lines of source and a 102-line test; the fetch
+machine draws 4 states and 4 lines; `bun run build:packages` 35/35; `bun run release:check` stages all 35 and its one
+problem is the expected one — the package is not on npm yet, and a trusted publisher attaches only to a package that
+already exists, so the first `npm publish --access public` from `.publish` is by hand, before the release pull request.
+
+What is left is the skin (a page that draws `frame()`: the diagram item's SVG pattern, the current node, the last edge,
+`canSend` as buttons, the log beside it) — its own bean.

@@ -21,6 +21,7 @@
       "@cssints/icons",
       "@cssints/layout",
       "@cssints/machine",
+      "@cssints/machine-inspector",
       "@cssints/masonry",
       "@cssints/mcp",
       "@cssints/mise-en-mode",

@@ -479,6 +479,17 @@
         "solid-js",
       ],
     },
+    "packages/machine-inspector": {
+      "name": "@cssints/machine-inspector",
+      "version": "0.48.0",
+      "dependencies": {
+        "@cssints/graph-layout": "workspace:*",
+        "@cssints/machine": "workspace:*",
+      },
+      "devDependencies": {
+        "vite": "catalog:",
+      },
+    },
     "packages/masonry": {
       "name": "@cssints/masonry",
       "version": "0.48.0",
@@ -925,6 +936,8 @@
     "@cssints/layout": ["@cssints/layout@workspace:packages/layout"],
 
     "@cssints/machine": ["@cssints/machine@workspace:packages/machine"],
+
+    "@cssints/machine-inspector": ["@cssints/machine-inspector@workspace:packages/machine-inspector"],
 
     "@cssints/masonry": ["@cssints/masonry@workspace:packages/masonry"],
 
