@@ -22,7 +22,12 @@ export interface MachineInspectorProps<C extends object, St, P extends PayloadMa
 }
 
 const rootClass = css.cn(css.display("grid"), css.gap(t.space._3), css.alignContent("start"));
-const stageClass = css.cn(css.position("relative"), css.display("grid"));
+const stageClass = css.cn(
+  css.position("relative"),
+  css.display("grid"),
+  css.minWidth("0"),
+  css.overflowX("auto"),
+);
 
 const ringClass = css.cn(
   css.position("absolute"),
@@ -80,8 +85,8 @@ export const MachineInspector = <C extends object, St, P extends PayloadMap>(
   const inspector = untrack(() =>
     inspect(props.definition, {
       log: props.log,
-      size: { width: 168, height: 48 },
-      spacing: { nodes: 28, layers: 120 },
+      size: { width: 116, height: 48 },
+      spacing: { nodes: 40, layers: 172 },
     }),
   );
   const [frame, setFrame] = createSignal(inspector.frame());
