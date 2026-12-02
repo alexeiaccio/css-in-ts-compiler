@@ -1,14 +1,14 @@
 ---
 # cssints-mpi1
 title: 'machine-inspector: a machine as a graph, and the live state on it'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 tags:
     - machine
     - layout
 created_at: 2026-12-02T10:42:00Z
-updated_at: 2026-12-02T10:57:49Z
+updated_at: 2026-12-02T11:19:10Z
 ---
 
 The inspector XState has (`@statelyai/inspect`), for `@cssints/machine`: the states and transitions as a graph laid out by
@@ -29,10 +29,8 @@ and a model, not a component — `vp pack` does not run Solid's compiler, so a p
 - [ ] the counts 34 → 35 in `AGENTS.md` and `RELEASING.md` (`s/34 packages/35 packages/g`)
 - [ ] `bun run build:packages` (or `vp pack` in the package) and `bun run release:check`
 - [x] a wayfinder entry, and the bean's own summary
-- [ ] **the first manual npm publish**, before any "Version Packages" merge: a trusted publisher attaches to an existing
-  package only, so `release` stays red until `cd packages/machine-inspector/.publish && npm publish --access public --tag
-  latest`, then `npm trust github @cssints/machine-inspector --file release.yml --repo alexeiaccio/css-in-ts-compiler
-  --allow-publish --yes`
+- [x] **the first manual npm publish**: published (`npm view` answers 0.48.0) and
+  `bun run release:check` is green — 35 packages staged, nothing published by the check itself
 - [ ] (follow-up, its own bean) the skin: a page that draws `frame()` — the diagram item's SVG pattern, the current node
   highlighted, the last edge marked, `canSend` as buttons, the log beside it
 
@@ -63,3 +61,9 @@ npm, and a trusted publisher attaches to an existing package only: `cd packages/
 --access public --tag latest`, then `npm trust github @cssints/machine-inspector --file release.yml --repo
 alexeiaccio/css-in-ts-compiler --allow-publish --yes`. It needs the account's credentials, so it is the host's step, and
 the bean stays in-progress until it is done.
+
+### The publish, and the closed bean
+
+`npm view @cssints/machine-inspector version` answers `0.48.0`, and `bun run release:check` is green for the first time:
+**35 packages staged, release check passed, nothing was published**. The trusted publisher is the host's step and is done,
+so nothing in this bean is open; the skin is `cssints-ziv1` and is closed too.

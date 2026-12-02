@@ -1,11 +1,11 @@
 ---
 # cssints-ziv1
 title: 'the inspector''s skin: a page that draws frame()'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-02T10:57:39Z
-updated_at: 2026-12-02T11:17:29Z
+updated_at: 2026-12-02T11:19:10Z
 ---
 
 The kit's half of `@cssints/machine-inspector` (the package is cssints-mpi1). A page in `apps/ui`'s registry that draws the frames the package returns: `diagram()`'s boxes and routes as the diagram item already draws an SVG pattern, `frame().current` highlighted, the last step's edge marked, `canSend` as buttons that call `send`, and `frame().log` beside the drawing. The anchors: `apps/ui/src/registry/diagram/` (its SVG and its card), `packages/machine-inspector` (the frame), the machine of `packages/forms/src/switch-drag.ts` (a real machine with a timer-free graph) or a fetch machine with an `after`.
