@@ -7229,3 +7229,24 @@ already exists, so the first `npm publish --access public` from `.publish` is by
 
 What is left is the skin (a page that draws `frame()`: the diagram item's SVG pattern, the current node, the last edge,
 `canSend` as buttons, the log beside it) — its own bean.
+
+## The inspector's skin: the state ringed, the events as buttons (cssints-ziv1, 2026-12-02)
+
+The kit's half of `@cssints/machine-inspector` is a starter, `apps/ui/src/registry/machine-inspector/`: the frames the
+package returns drawn by the **diagram starter**, so the keyboard, the live region, the arrowheads and the crossing cutouts
+are its own and the skin adds two things. A ring over the box of `frame().current` (a layer, because a node is the
+starter's own button and a skin cannot repaint one from outside without editing it), and a panel with the current state, the
+events `canSend` accepts as buttons that `send` them, the last step and the log. The edge labels are the bundle's events,
+with `?` on a guarded one — the place where `edges[].transitions` earns its keep, since a bundle that carries both
+directions cannot be read off `source`/`target`.
+
+Two things came out of the picture, not the code. A label without a band is drawn *along* the diagonal line, and this
+machine's short edges put "RESOLVE · FETCH?" across the nodes; the skin now gives every edge a band at the middle of its two
+boxes, above the line. And the boxes are 168×48 with 28/120 gaps, not the package's 144×44 default: the default graph is
+readable as a graph and cramped as a page.
+
+The last edge is marked in the panel, not on the line: the line belongs to the diagram starter, whose route is its own, and
+a kit that wants a recoloured edge reads `edges[].transitions` and draws its own SVG. The starter ships 201 lines of
+component, a 28-line story and a 117-line test; the item is in the catalog (`r/machine-inspector.json`, 76 608 B, with
+`@cssints/button` and `@cssints/diagram` as registry dependencies). `apps/ui` 1 072 to 1 074, the site's 94 untracked reads
+unchanged, and `#machine-inspector--default` renders with the ring on `idle` and moves it to `loading` on the first `FETCH`.

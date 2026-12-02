@@ -23,6 +23,7 @@
     "@cssints/forms": "workspace:*",
     "@cssints/headless": "workspace:*",
     "@cssints/machine": "workspace:*",
+    "@cssints/machine-inspector": "workspace:*",
     "@cssints/mise-en-mode": "workspace:*",
     "@cssints/reset": "workspace:*",
     "@cssints/reveal": "workspace:*",

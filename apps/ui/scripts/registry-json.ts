@@ -133,6 +133,22 @@ const STARTERS: ReadonlyArray<Starter> = [
       "A graph of nodes and edges drawn in SVG: one roving tab stop over the nodes, arrows that follow the layout, Enter for the outgoing edges of a node, and a live region that says where the user is",
   },
   {
+    name: "machine-inspector",
+    with: [
+      "button/button.tsx",
+      "diagram/diagram.tsx",
+      "route.ts",
+      "render.tsx",
+      "theme.ts",
+      "tokens.ts",
+    ],
+    deps: ["@cssints/graph-layout", "@cssints/machine", "@cssints/machine-inspector"],
+    title: "Machine inspector",
+    description:
+      "A `@cssints/machine` definition as a diagram: the state the machine is in ringed, the events that state accepts as buttons that send them, and the log of every step",
+    also: ["@cssints/button", "@cssints/diagram"],
+  },
+  {
     name: "picker",
     tested: true,
     // a native <select>: the browser is the behaviour, so there is no primitive to walk and no spec to replay
