@@ -14,10 +14,10 @@ export const Anatomy: Story = {
   render: () => (
     <Blueprint
       parts={[
-        { part: "field", label: "Field", side: "left" },
-        { part: "label", label: "Label", side: "top" },
-        { part: "input", label: "Control", side: "right" },
-        { part: "hint", label: "Hint", side: "bottom" },
+        { part: "field", label: "Field", side: "inline-start" },
+        { part: "label", label: "Label", side: "block-start" },
+        { part: "input", label: "Control", side: "inline-end" },
+        { part: "hint", label: "Hint", side: "block-end" },
       ]}
     >
       <Field id="story-anatomy" hint="We never share it">

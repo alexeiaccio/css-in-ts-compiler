@@ -7190,3 +7190,12 @@ untracked reads unchanged, its story walk and the forced-colours pass green. The
 (`menubar` focusgroup, `tabs` tab order) are the stand-in Chromium build 1200, not the change: no browser is installed
 here and installing one is forbidden, so the browser tests ran against the copy under
 `development/light-work/pw-browsers` with symlinked revision names.
+
+## The blueprint's sides are logical (2026-12-02)
+
+A blueprint names `inline-start`, `inline-end`, `block-start` or `block-end`, and `relayout` reads the stage's computed
+`direction` once per pass into one of two four-entry maps. The inline axis follows the page, so an anatomy whose page
+turns RTL mirrors with it, labels and dots together, without the caller choosing a side twice. The block axis does not
+move: a vertical `writing-mode` would move it too, and an anatomy of a sideways component is another picture, not a third
+map. One test covers it — an RTL stage puts the `inline-start` label to the right of the part and its dot on the part's
+right border (`apps/ui` 1 073 to 1 074).

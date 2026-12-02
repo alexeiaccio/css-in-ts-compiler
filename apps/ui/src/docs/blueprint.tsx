@@ -3,10 +3,10 @@ import { For, Show, createSignal, onSettled } from "solid-js";
 
 import "./blueprint.css";
 
-/** The gutter a label is read from: outside the component, on one of its four sides. */
-export type BlueprintSide = "top" | "right" | "bottom" | "left";
+/** The gutter a label is read from, in the stage's own direction: `inline-start` is the right in an RTL stage. */
+export type BlueprintSide = "inline-start" | "inline-end" | "block-start" | "block-end";
 
-/** One thing a blueprint names: the `data-part` inside it, the word beside it, and the side that word sits on. */
+/** One thing a blueprint names: the `data-part` inside it, the word beside it, and the logical side that word sits on. */
 export interface BlueprintPart {
   readonly part: string;
   readonly label: string;
@@ -58,6 +58,34 @@ const clamp = (value: number, low: number, high: number): number =>
 
 const SIDES = ["left", "right", "top", "bottom"] as const;
 
+type PhysicalSide = (typeof SIDES)[number];
+
+const PHYSICAL_LTR: Readonly<Record<BlueprintSide, PhysicalSide>> = {
+  "inline-start": "left",
+  "inline-end": "right",
+  "block-start": "top",
+  "block-end": "bottom",
+};
+
+const PHYSICAL_RTL: Readonly<Record<BlueprintSide, PhysicalSide>> = {
+  "inline-start": "right",
+  "inline-end": "left",
+  "block-start": "top",
+  "block-end": "bottom",
+};
+
+/**
+ * The side a logical side lands on in a stage's direction: the inline axis follows `direction`, the block axis does not.
+ * A vertical `writing-mode` would move the block axis too and is not modelled — an anatomy of a sideways component is
+ * another picture.
+ *
+ * @param {BlueprintSide} side the side the caller named
+ * @param {boolean} rtl whether the stage's computed `direction` is `rtl`
+ * @returns {PhysicalSide} the side the geometry works in
+ */
+const physicalSide = (side: BlueprintSide, rtl: boolean): PhysicalSide =>
+  (rtl ? PHYSICAL_RTL : PHYSICAL_LTR)[side];
+
 /**
  * Where a label aims: the middle of the text a part holds, when it holds nothing but text (a label's word, a hint), or
  * the middle of the part's box. An `input` has no text node for a range to measure, so it answers with its box.
@@ -91,7 +119,9 @@ const anchorOf = (
  * stacking axis and pushed along past the label before it, so a side never overlaps. The leader leaves the label's inner
  * edge and stops on the part's border, clamped into the part when the label had to move. The dot sits on that border, so
  * a reader can find the part the word names. A part that holds nothing but text is aimed at its text (a label's word, a
- * hint); a part that holds parts is aimed at its middle.
+ * hint); a part that holds parts is aimed at its middle. The sides are logical — `inline-start`, `inline-end`,
+ * `block-start`, `block-end` — and are read in the stage's own `direction`, so the same anatomy mirrors with the page
+ * instead of keeping its labels on a physical hedge.
  *
  * A part that is absent, or laid out at no size (a hidden hint, a closed panel), gets nothing: an empty box would put a
  * dot in the corner of the stage. The stage is measured after mount and on every resize of it or of its children.
@@ -144,10 +174,11 @@ export const Blueprint = (props: BlueprintProps): JSX.Element => {
     const frame = root.getBoundingClientRect();
     const named = measure(frame, box);
     const next = new Map<BlueprintPart, Spot>();
+    const rtl = getComputedStyle(root).direction === "rtl";
 
     for (const side of SIDES) {
       const vertical = side === "left" || side === "right";
-      const mine = named.filter((entry) => entry.part.side === side);
+      const mine = named.filter((entry) => physicalSide(entry.part.side, rtl) === side);
       mine.sort((a, b) => (vertical ? a.anchor.y - b.anchor.y : a.anchor.x - b.anchor.x));
 
       let cursor = INSET;

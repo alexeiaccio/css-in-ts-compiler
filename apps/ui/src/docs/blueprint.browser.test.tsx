@@ -108,8 +108,8 @@ describe("Blueprint", () => {
     const root = mount(() => (
       <Blueprint
         parts={[
-          { part: "one", label: "One", side: "left" },
-          { part: "two", label: "Two", side: "left" },
+          { part: "one", label: "One", side: "inline-start" },
+          { part: "two", label: "Two", side: "inline-start" },
         ]}
       >
         <Sample />
@@ -142,8 +142,8 @@ describe("Blueprint", () => {
     const root = mount(() => (
       <Blueprint
         parts={[
-          { part: "word", label: "Word", side: "top" },
-          { part: "holder", label: "Holder", side: "bottom" },
+          { part: "word", label: "Word", side: "block-start" },
+          { part: "holder", label: "Holder", side: "block-end" },
         ]}
       >
         <div style={{ display: "grid", width: "220px" }}>
@@ -174,8 +174,8 @@ describe("Blueprint", () => {
     const root = mount(() => (
       <Blueprint
         parts={[
-          { part: "one", label: "One", side: "top" },
-          { part: "ghost", label: "Ghost", side: "bottom" },
+          { part: "one", label: "One", side: "block-start" },
+          { part: "ghost", label: "Ghost", side: "block-end" },
         ]}
       >
         <Sample ghost />
@@ -197,8 +197,8 @@ describe("Blueprint", () => {
     const root = mount(() => (
       <Blueprint
         parts={[
-          { part: "one", label: "One", side: "right" },
-          { part: "two", label: "Two", side: "right" },
+          { part: "one", label: "One", side: "inline-end" },
+          { part: "two", label: "Two", side: "inline-end" },
         ]}
       >
         <Sample height={height()} />
@@ -214,5 +214,27 @@ describe("Blueprint", () => {
     expect(Math.abs(dot.x - part.right)).toBeLessThan(1);
     expect(dot.y).toBeGreaterThan(part.top);
     expect(dot.y).toBeLessThan(part.bottom);
+  });
+
+  it("reads its sides in the stage's direction", () => {
+    const root = mount(() => (
+      <div dir="rtl">
+        <Blueprint
+          parts={[
+            { part: "one", label: "One", side: "inline-start" },
+            { part: "two", label: "Two", side: "inline-end" },
+          ]}
+        >
+          <Sample />
+        </Blueprint>
+      </div>
+    ));
+
+    const one = partOf(root, "one").getBoundingClientRect();
+    const two = partOf(root, "two").getBoundingClientRect();
+    expect(Math.abs(centre(dotFor(root, "One")).x - one.right)).toBeLessThan(1);
+    expect(Math.abs(centre(dotFor(root, "Two")).x - two.left)).toBeLessThan(1);
+    expect(labelFor(root, "One").getBoundingClientRect().left).toBeGreaterThan(one.right);
+    expect(labelFor(root, "Two").getBoundingClientRect().right).toBeLessThan(two.left);
   });
 });
