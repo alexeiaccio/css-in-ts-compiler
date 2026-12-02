@@ -7250,3 +7250,24 @@ a kit that wants a recoloured edge reads `edges[].transitions` and draws its own
 component, a 28-line story and a 117-line test; the item is in the catalog (`r/machine-inspector.json`, 76 608 B, with
 `@cssints/button` and `@cssints/diagram` as registry dependencies). `apps/ui` 1 072 to 1 074, the site's 94 untracked reads
 unchanged, and `#machine-inspector--default` renders with the ring on `idle` and moves it to `loading` on the first `FETCH`.
+
+## The tablist's polyfill was one stop late (2026-12-02)
+
+The two reds in `apps/ui`'s suite were not the stand-in browser after all. **`menubar`** asserted a native-only fact — "the
+engine writes no `tabindex`" — and failed where the `focusgroup` polyfill decorates the items instead; the test now branches
+on `supportsFocusGroup()` and checks each provider's own contract (none on the native path; exactly one `0` and the rest
+`-1` on the polyfill's). **`tabs`** was two things at once: its Tab walk started by *forcing* focus on the first `<button>`,
+which under the polyfill is a `tabindex="-1"` item, so a programmatic focus was counted as a Tab stop — the walk now starts
+before the component and follows Tab in, and a Tab stop is what the engine says is tabbable.
+
+Behind that second one was a real defect. The polyfill decorates the item collection it was constructed with, and the
+owner's ref can run **before its items' refs**: a tablist that a mode switch mounted (the wide panel after the narrow
+accordion) stayed undecorated, so four plain buttons were four Tab stops until the first focus arrived and the polyfill
+caught up. One microtask reconcile in `focusGroupPolyfill` — `group.update({})` when the render that filled the collection
+is done — fixes it for every widget on a browser without the feature, not just the tablist. Measured on the mounted page:
+before the fix the walk from `body` was `tab-0` (undecorated, `tabindex` absent), then `tab-1` (`0`), then the panel; after
+it, `tab-1`, then the panel.
+
+Numbers: `apps/ui` 77 files and 1 076 tests, **0 failed** (1 074 before these two); `packages/headless` 1 508 passed and
+1 260 skipped on the same browser; the comment budget unchanged at 6 876 after the two explanations moved into block
+comments; `@cssints/headless` takes a patch changeset for the reconcile.

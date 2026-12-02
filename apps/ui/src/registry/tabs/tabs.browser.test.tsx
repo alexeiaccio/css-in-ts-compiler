@@ -139,20 +139,26 @@ const controlledPanel = (root: HTMLElement, control: HTMLElement): HTMLElement |
  * A duplicated control (the tablist and the accordion for the same section) shows up here twice.
  */
 const tabStopsIn = async (root: HTMLElement): Promise<HTMLElement[]> => {
-  const first = root.querySelector<HTMLElement>('button, [tabindex="0"]');
+  /**
+   * The walk starts before the component, not on a chosen element inside it: a Tab stop is what the engine says is
+   * tabbable, and with `focusgroup` the group's items carry no `tabindex` where a polyfill decorates them.
+   */
+  await settle();
   const stops: HTMLElement[] = [];
-  if (first === null) {
-    return stops;
-  }
-  first.focus();
-  stops.push(first);
-  for (let step = 0; step < 12; step += 1) {
+  (document.activeElement as HTMLElement | null)?.blur();
+  for (let step = 0; step < 40; step += 1) {
     await userEvent.tab();
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || !root.contains(active)) {
+    if (!(active instanceof HTMLElement)) {
       break;
     }
-    stops.push(active);
+    if (root.contains(active)) {
+      stops.push(active);
+      continue;
+    }
+    if (stops.length > 0) {
+      break;
+    }
   }
   return stops;
 };

@@ -168,6 +168,15 @@ export const focusGroupPolyfill = (
   owner.removeAttribute("focusgroup");
   const group = construct(owner, options);
   let destroyed = false;
+  /**
+   * The owner's ref can run before its items' refs (a mode switch mounts a fresh tablist), and this provider decorates the
+   * collection it was built with: reconcile once more when the render that filled it is done.
+   */
+  queueMicrotask(() => {
+    if (!destroyed) {
+      group.update({});
+    }
+  });
   return {
     attribute: focusGroupAttribute(definition),
     update: (next) => {

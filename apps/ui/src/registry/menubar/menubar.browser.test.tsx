@@ -16,6 +16,7 @@ import { decodeDefinition, makeReferenceModel } from "@quint-machine/core";
 import { flush } from "solid-js";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { supportsFocusGroup } from "@cssints/headless";
 import ariakit from "@cssints/apg-specs/scenarios/apg/menubar.ariakit.json";
 import baseUi from "@cssints/apg-specs/scenarios/apg/menubar.base-ui.json";
 import definitionJson from "@cssints/apg-specs/apg/menu-menubar.model.json";
@@ -154,8 +155,8 @@ describe("Menubar (the kit's DOM)", () => {
     const bar = parts(root, "menubar")[0]!;
     expect(bar.getAttribute("role")).toBe("menubar");
     expect(bar.getAttribute("aria-orientation")).toBe("horizontal");
-    // the bar is one `focusgroup` segment (`menubar`, the inline axis, wrap): the provider owns the tab stop, so the
-    // markup carries none — the native engine writes no `tabindex` at all
+    // the bar is one `focusgroup` segment (`menubar`, the inline axis, wrap): the provider owns the tab stop — measured
+    // per provider, since a polyfill decorates the items where the engine would write no `tabindex` at all
     expect(bar.getAttribute("focusgroup")).toBe("menubar inline wrap");
     const triggers = parts(root, "menubar-trigger");
     expect(triggers.map((trigger) => trigger.getAttribute("role"))).toEqual([
@@ -163,13 +164,22 @@ describe("Menubar (the kit's DOM)", () => {
       "menuitem",
       "menuitem",
     ]);
-    // every bar item is a button (focusable) and the same attribute object: no tabindex of its own
+    // every bar item is a button, and the group is one Tab stop under either provider
     expect(triggers.map((trigger) => trigger.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
-    expect(triggers.map((trigger) => trigger.hasAttribute("tabindex"))).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    if (supportsFocusGroup()) {
+      expect(triggers.map((trigger) => trigger.hasAttribute("tabindex"))).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    } else {
+      expect(triggers.filter((trigger) => trigger.getAttribute("tabindex") === "0")).toHaveLength(
+        1,
+      );
+      expect(triggers.filter((trigger) => trigger.getAttribute("tabindex") === "-1")).toHaveLength(
+        2,
+      );
+    }
     expect(triggers.map((trigger) => trigger.getAttribute("aria-haspopup"))).toEqual([
       "menu",
       "menu",
