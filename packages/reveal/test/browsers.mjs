@@ -233,6 +233,27 @@ const appearPlayed = async (page) => {
   return out.filter(Boolean);
 };
 
+const kept = async (page) => {
+  const out = [];
+  const check = (ok, what, s) => out.push(ok ? null : `${what}: ${JSON.stringify(s)}`);
+  await frames(page, 400);
+  let s = await state(page);
+  check(s.opacity === 0 && s.polyReveal && !s.in, "below the fold, held", s);
+  // paper has no scroll to wait for: the content is there, not the first frame
+  await page.emulateMedia({ media: "print" });
+  s = await state(page);
+  check(s.opacity === 1, "printed: the content, not the first frame", s);
+  await page.emulateMedia({ media: "screen" });
+  s = await state(page);
+  check(s.opacity === 0, "back on screen: still held", s);
+  // a keyboard user tabbing into the box, before any scroll
+  await page.evaluate(() => document.getElementById("inside").focus());
+  const shown = await waitOpacity(page, 1);
+  s = await state(page);
+  check(shown && s.opacity === 1, "focused from inside: revealed", s);
+  return out.filter(Boolean);
+};
+
 const scrubbedByPointer = async (page) => {
   const out = [];
   const check = (ok, what, s) => out.push(ok ? null : `${what}: ${JSON.stringify(s)}`);
@@ -289,10 +310,12 @@ for (const name of (process.env.BROWSERS ?? "chrome,firefox,webkit").split(","))
         ["native build", native, {}, scrubbed],
         ["fallback build", withFallback, {}, scrubbed],
         ["forced fallback", forced, { noSupport: true }, played],
+        ["held for print and focus", forced, { noSupport: true }, kept],
       ]
     : [
         ["fallback build", withFallback, {}, played],
         ["forced fallback", forced, { noSupport: true }, played],
+        ["held for print and focus", forced, { noSupport: true }, kept],
       ];
   if (hasTrigger) runs.unshift(["appear native", appearNative, {}, triggered]);
   runs.push(

@@ -36,6 +36,12 @@ const barX = keyframes({ from: scale("0 1"), to: scale("1 1") });
 const barY = keyframes({ from: scale("1 0"), to: scale("1 1") });
 const triggers = "animation-trigger:none";
 
+const held = [
+  "[data-reveal] &:not([data-reveal-in]){animation-play-state:paused}",
+  "@media print{[data-reveal] &:not([data-reveal-in]){animation:none}}",
+  "[data-reveal] &:not([data-reveal-in]):focus-within{animation-play-state:running}",
+].join("");
+
 /** The scope of `reveal()` and `appear()`, for a scope that embeds it (their kernels `core` and `enter`). */
 export const revealScope = scope("reveal", {
   // motion's keyframes, fade-in by default, on the view timeline (after the `animation` shorthand, which resets it: the
@@ -116,7 +122,7 @@ export const revealScope = scope("reveal", {
   "#io": {
     polyfills: ["css.properties.animation-timeline", "css.properties.animation-range"],
     script: "@cssints/reveal/runtime",
-    css: `@supports not (${supported}){[data-reveal] &:not([data-reveal-in]){animation-play-state:paused}}`,
+    css: `@supports not (${supported}){${held}}`,
   },
   // without animation triggers the animation is time-based too: the same fallback, on its own feature
   "#io-appear": {
@@ -126,7 +132,7 @@ export const revealScope = scope("reveal", {
       "css.properties.trigger-scope",
     ],
     script: "@cssints/reveal/runtime",
-    css: `@supports not (${triggers}){[data-reveal] &:not([data-reveal-in]){animation-play-state:paused}}`,
+    css: `@supports not (${triggers}){${held}}`,
   },
   reveal: {
     uses: ["core", "io"],

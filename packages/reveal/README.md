@@ -262,6 +262,10 @@ transform-origin (this style also sets transform-origin)`).
 - **The fallback equals `appear()`'s default.** Playing once on entry is exactly `play-once none`, so on Firefox and
   Safari `appear()` needs no extra behaviour; it cannot play back out (`inOut()`), follow the range, or react to the
   scroll.
+- **Paper and the keyboard.** The held first frame is not a trap. `@media print` drops the animation, because the reader
+  of a printed page cannot scroll and an entrance below the fold would print as an empty block; `:focus-within` runs it,
+  because a keyboard user tabbing into a held element would otherwise land in a box at opacity 0. Both live in the same
+  `@supports not` block, so a target that has the feature carries neither.
 - **Why not a polyfill.** [flackr's scroll-timeline polyfill](https://github.com/flackr/scroll-timeline) scrubs the
   animation as the native timeline does, but it is about 61 kB minified (17 kB gzip), rewrites stylesheets and runs on
   every scroll. An entrance is a one-shot: playing it once on entry is what most sites want, costs 1/50 of the bytes and

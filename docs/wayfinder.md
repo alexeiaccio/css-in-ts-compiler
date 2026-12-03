@@ -5097,7 +5097,7 @@ is the finding worth keeping.
 - **`@cssints/data`** (from [dCSS](https://github.com/noscripting/dCSS)) is a **member that prints a rig**, because dCSS's
   whole point is values that change _after_ the build: `data()` emits a zero-height measuring list, an auto grid column
   (`max`) or a hug-width flex row (`sum`, `count`), and a query container whose children get `--data-result:
-  round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
+round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
   host's. The DOM contract is `data-data="max|sum|count"`, `<ul><li style="--value: n">`, `<b data-read><output>`. **Two
   limits it cannot design away**: CSS cannot hand a number to a sibling, so the answer only reaches the reader's subtree;
   and the counter's content is not text a screen reader or find-in-page sees, so the host puts the number in a
@@ -5890,7 +5890,7 @@ colleagues with one name told apart by title and department, and the rows that n
 Read against the kit, the article names two gaps, both of them the engine's rather than a component's:
 
 - **The grammar refused the value.** `css.appearance("base-select")` was an error — `expected none | auto | <compat-auto> |
-  <compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
+<compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
   `css.properties.appearance.base-select` (Chrome 135, Safari 27, Firefox 149). Fixed where the other shipped-but-stale
   keywords are fixed (`scripts/extract.mjs`): an `EXTRA` type patch that appends `base-select` to mdn-data's own
   `<compat-auto>`, in every mode, so both twins accept it and the support warning comes from BCD. `display: grid-lanes` is
@@ -7240,7 +7240,7 @@ events `canSend` accepts as buttons that `send` them, the last step and the log.
 with `?` on a guarded one — the place where `edges[].transitions` earns its keep, since a bundle that carries both
 directions cannot be read off `source`/`target`.
 
-Two things came out of the picture, not the code. A label without a band is drawn *along* the diagonal line, and this
+Two things came out of the picture, not the code. A label without a band is drawn _along_ the diagonal line, and this
 machine's short edges put "RESOLVE · FETCH?" across the nodes; the skin now gives every edge a band at the middle of its two
 boxes, above the line. And the boxes are 168×48 with 28/120 gaps, not the package's 144×44 default: the default graph is
 readable as a graph and cramped as a page.
@@ -7256,7 +7256,7 @@ unchanged, and `#machine-inspector--default` renders with the ring on `idle` and
 The two reds in `apps/ui`'s suite were not the stand-in browser after all. **`menubar`** asserted a native-only fact — "the
 engine writes no `tabindex`" — and failed where the `focusgroup` polyfill decorates the items instead; the test now branches
 on `supportsFocusGroup()` and checks each provider's own contract (none on the native path; exactly one `0` and the rest
-`-1` on the polyfill's). **`tabs`** was two things at once: its Tab walk started by *forcing* focus on the first `<button>`,
+`-1` on the polyfill's). **`tabs`** was two things at once: its Tab walk started by _forcing_ focus on the first `<button>`,
 which under the polyfill is a `tabindex="-1"` item, so a programmatic focus was counted as a Tab stop — the walk now starts
 before the component and follows Tab in, and a Tab stop is what the engine says is tabbable.
 
@@ -7271,3 +7271,24 @@ it, `tab-1`, then the panel.
 Numbers: `apps/ui` 77 files and 1 076 tests, **0 failed** (1 074 before these two); `packages/headless` 1 508 passed and
 1 260 skipped on the same browser; the comment budget unchanged at 6 876 after the two explanations moved into block
 comments; `@cssints/headless` takes a patch changeset for the reconcile.
+
+### `@cssints/reveal`: the held frame, on paper and under the keyboard (2026-12-03)
+
+The article (<https://morello.dev/blog/rewriting-awesome-reveal>) is a rewrite of react-awesome-reveal into a
+zero-dependency core over IntersectionObserver and the Web Animations API, and most of it has no consumer here. Our
+hiding is opt-in by the script (`data-reveal` on `<html>`), so unattached server markup is never held and the pure-CSS
+hold the article needed for it has nothing to do; a framework package per framework is not a shape this repository has,
+because the CSS is the feature. Two details were real gaps, and both now sit in the same `@supports not` block:
+
+- `@media print` drops the animation (`animation: none`). A reader of paper cannot scroll, so an entrance held below the
+  fold printed as an empty block.
+- `:focus-within` runs it. A keyboard user tabbing into a held element landed in a box at opacity 0.
+
+`test/reveal.mjs` asserts both rules in the emitted sheet, per target set, so a target that has the feature carries
+neither. The behaviour — opacity 1 under `emulateMedia({ media: "print" })`, and 1 after `focus()` from inside — is in
+`test/browsers.mjs`, which needs an installed browser.
+
+What the article argues for that we do not have, recorded rather than ported: `cascade` (a stagger) needs
+`sibling-index()` in the value grammar, and the twin answers today with `sibling-index() is not a math function`
+(Baseline 2026-08-18: Chrome 138, Firefox 154, Safari 26.2); and a gzip budget for a runtime beside `test/perf.mjs`,
+which measures per-module cost and not bytes.

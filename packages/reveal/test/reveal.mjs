@@ -35,10 +35,12 @@ const transformed = await code("use.ts");
 const out = flat(plugins[0].api.sheet([`${root}/use.ts`]));
 const appearTransformed = await code("appear.ts");
 const appearOut = flat(plugins[0].api.sheet([`${root}/appear.ts`]));
-const fallback =
-  "@supports not (animation-timeline:view()){[data-reveal] ._reveal-core:not([data-reveal-in]){animation-play-state:paused}}";
-const appearFallback =
-  "@supports not (animation-trigger:none){[data-reveal] ._reveal-enter:not([data-reveal-in]){animation-play-state:paused}}";
+const held = (kernel) =>
+  `[data-reveal] .${kernel}:not([data-reveal-in]){animation-play-state:paused}` +
+  `@media print{[data-reveal] .${kernel}:not([data-reveal-in]){animation:none}}` +
+  `[data-reveal] .${kernel}:not([data-reveal-in]):focus-within{animation-play-state:running}`;
+const fallback = `@supports not (animation-timeline:view()){${held("_reveal-core")}}`;
+const appearFallback = `@supports not (animation-trigger:none){${held("_reveal-enter")}}`;
 // the runtime modules import the script when a target lacks the feature (the default targets have Firefox), else nothing
 const runtime = (await client.transformRequest("virtual:cssints/runtime/reveal.io")).code;
 const appearRuntime = (await client.transformRequest("virtual:cssints/runtime/reveal.io-appear"))
