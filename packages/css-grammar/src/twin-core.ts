@@ -591,7 +591,7 @@ const fits = (t: CT, [k, pct]: [string, boolean]) =>
       : plain(t) && (t.e[k] === 1 || (pct && t.e.percent === 1)));
 
 const MATH = new Set(
-  "calc min max clamp round mod rem sin cos tan asin acos atan atan2 pow sqrt hypot log exp abs sign".split(
+  "calc min max clamp round mod rem sin cos tan asin acos atan atan2 pow sqrt hypot log exp abs sign sibling-index sibling-count".split(
     " ",
   ),
 );
@@ -702,6 +702,12 @@ function mathScan(
         : no("not a var()");
     }
     if (!MATH.has(name)) return no(`${name}() is not a math function`);
+    if (name === "sibling-index" || name === "sibling-count") {
+      ws();
+      if (s[i] !== ")") return no(`${name}() takes no arguments`);
+      i++;
+      return NUMBER;
+    }
     const ts: (CT | "none")[] = [];
     for (let mode = name === "round"; ; ) {
       ws();

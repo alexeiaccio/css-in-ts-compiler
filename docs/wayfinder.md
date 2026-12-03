@@ -7292,3 +7292,22 @@ What the article argues for that we do not have, recorded rather than ported: `c
 `sibling-index()` in the value grammar, and the twin answers today with `sibling-index() is not a math function`
 (Baseline 2026-08-18: Chrome 138, Firefox 154, Safari 26.2); and a gzip budget for a runtime beside `test/perf.mjs`,
 which measures per-module cost and not bytes.
+
+### `cascade()`, and css-values-5's sibling functions in the value grammar (2026-12-03)
+
+The stagger the article calls `cascade` is the one shape of it we could not draw: a list's children enter one after
+another, and CSS has no index without a script. `sibling-index()` and `sibling-count()` (css-values-5, Baseline
+2026-08-18: Chrome 138, Firefox 154, Safari 26.2) are that index, and the engine answered
+`sibling-index() is not a math function` — the math functions are a closed set in `twin-core.ts` (`MATH`), not a table
+from mdn-data, so a value the grammar did not know was unrepresentable.
+
+Both functions are in the set now, typed as numbers (they are integers, and a calc type has no integer), and the call
+site answers `takes no arguments` for anything but `)`. `css.ts`'s `MathFn` union carries the names for the type-level
+twin; the shared case table (`test/cases.ts`) holds four accepted values and one runtime-only rejection, because the
+type-level path reads a call's arguments as balanced tokens and cannot count them.
+
+`reveal()` and `appear()` gained `cascade(<time>)`. The delay could not be a method's own declaration: the kernel prints
+the `animation` shorthand, which sets `animation-delay` too, and a member may not set a property its kernel sets. So the
+kernel reads `--_c` into `animation-delay` (after the shorthand, as every longhand there) and the method writes
+`calc((sibling-index() - 1) * <time>)` into it — the same var idiom as `--_d`, `--_e` and `--_g`. An engine without the
+sibling functions drops the declaration as invalid at computed-value time, and the entrance plays unstagged.

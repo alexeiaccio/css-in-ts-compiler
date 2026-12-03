@@ -199,7 +199,7 @@ export type Consume<N, S extends string, P extends boolean = false> =
 // The math functions (css-values-4 §10) stand wherever a numeric primitive does; types read the arguments as balanced
 // tokens (the twin checks the syntax and the calc type of the expression, and not the numeric range: `[0,∞]`).
 type Numeric = "length" | "percentage" | "length-percentage" | "number" | "integer" | "angle" | "time" | "resolution" | "x" | "y";
-type MathFn = "calc" | "min" | "max" | "clamp" | "round" | "mod" | "rem" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan" | "atan2" | "pow" | "sqrt" | "hypot" | "log" | "exp" | "abs" | "sign";
+type MathFn = "calc" | "min" | "max" | "clamp" | "round" | "mod" | "rem" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan" | "atan2" | "pow" | "sqrt" | "hypot" | "log" | "exp" | "abs" | "sign" | "sibling-index" | "sibling-count";
 type MathCall<S extends string> = S extends `${MathFn}(${infer R}` ? Close<Declaration<Trim<R>, Trim<R>, []>> : never;
 
 // The colour functions that take `from <color>` (relative colour): what follows `from` is the origin colour and channel

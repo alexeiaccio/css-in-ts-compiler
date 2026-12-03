@@ -47,6 +47,11 @@ export const cases = [
   ["flex-grow", "007", true],
   ["column-count", "1", true],
   ["width", "calc(-1px)", true],
+  // sibling-index() and sibling-count() (css-values-5, "Calculating with sibling counts"): integers, no arguments
+  ["z-index", "calc(sibling-index() - 1)", true],
+  ["animation-delay", "calc((sibling-index() - 1) * 50ms)", true],
+  ["animation-delay", "calc(sibling-count() * 50ms)", true],
+  ["width", "calc((sibling-count() - sibling-index()) * 10px)", true],
   // a `#` list longer than 9 items (Open Props' easeBounce3)
   [
     "transition-timing-function",
@@ -387,6 +392,7 @@ export const runtimeOnly = [
   ["font-weight", "1e4"], // an exponent is not read by the types
   ["color", "#ggg"],
   ["animation-duration", "-1s"],
+  ["animation-delay", "calc(sibling-index(1) * 50ms)"], // takes no arguments
   ["font-style", "oblique 100deg"],
   ["font-style", "oblique 2rad"],
   // shape(): types take the body as balanced tokens, the twin checks the commands (src/shape.ts)

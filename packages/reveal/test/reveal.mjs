@@ -82,6 +82,10 @@ assert.match(transformed, /export const slide = "_reveal-core _\w+ _\w+ _\w+ _\w
 assert.match(transformed, /^import "[^"]*virtual:cssints\/runtime\/reveal\.io[^"]*";/);
 assert.ok(!transformed.includes("@cssints/reveal"), transformed);
 assert.match(appearTransformed, /export const fade = "_reveal-enter";/);
+assert.match(transformed, /export const list = "_reveal-core _\w+";/);
+assert.match(out, /--reveal-c:calc\(\(sibling-index\(\) - 1\) \* 60ms\)/, out);
+assert.match(appearTransformed, /export const list = "_reveal-enter _\w+";/);
+assert.match(appearOut, /--reveal-enter-c:calc\(\(sibling-index\(\) - 1\) \* 60ms\)/, appearOut);
 assert.match(
   appearTransformed,
   /export const slide = "_reveal-enter _\w+ _\w+ _\w+ _\w+ _\w+ _\w+ _\w+";/,
@@ -104,11 +108,13 @@ assert.deepEqual(
     "--motion-s:1",
     "--motion-x:0",
     "--motion-y:0",
+    "--reveal-c:0s",
     "--reveal-d:300ms",
     "--reveal-e:ease-out",
     "--reveal-g:entry 0% cover 40%",
     `--reveal-k:${enter}`,
     `--reveal-rk:${reduced}`,
+    "animation-delay:var(--reveal-c)",
     "animation-range:var(--reveal-g)",
     "animation-timeline:view()",
   ],
@@ -151,6 +157,7 @@ assert.deepEqual(
     "--motion-s:1",
     "--motion-x:0",
     "--motion-y:0",
+    "--reveal-enter-c:0s",
     "--reveal-enter-d:300ms",
     "--reveal-enter-e:ease-out",
     "--reveal-enter-g:entry 100% exit 0%",
@@ -158,6 +165,7 @@ assert.deepEqual(
     `--reveal-enter-rk:${reducedPlayed}`,
     "--reveal-enter:play-once",
     "--reveal-leave:none",
+    "animation-delay:var(--reveal-enter-c)",
     "animation-trigger:--reveal-t var(--reveal-enter) var(--reveal-leave)",
     "timeline-trigger:--reveal-t view() var(--reveal-enter-g)",
     "trigger-scope:--reveal-t",
@@ -212,13 +220,13 @@ assert.match(appearOut, /@layer _\.b \{ \._\w+:hover\{--reveal-enter-d:1s\}/);
 let e = await failure("conflict.ts");
 assert.equal(
   e.message,
-  "cssints: reveal: kernel core sets animation, animation-timeline, animation-range, animation-name (this style also sets animation-duration)",
+  "cssints: reveal: kernel core sets animation, animation-delay, animation-timeline, animation-range, animation-name (this style also sets animation-duration)",
 );
 assert.equal(e.loc?.line, 4);
 e = await failure("appear-conflict.ts");
 assert.match(
   e.message,
-  /^cssints: reveal: kernel enter sets animation, timeline-trigger, animation-trigger, trigger-scope, animation-name \(this style also sets animation-duration\)$/,
+  /^cssints: reveal: kernel enter sets animation, animation-delay, timeline-trigger, animation-trigger, trigger-scope, animation-name \(this style also sets animation-duration\)$/,
 );
 assert.equal(e.loc?.line, 4);
 

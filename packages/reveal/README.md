@@ -163,9 +163,13 @@ The CSS of `appear()` (`lede` and `band` above):
 ## Rules
 
 - **Methods**, each once, in any order, all optional: `preset(name)` (`fade-in`), `range(<'animation-range'>)`
-  (`entry 0% cover 40%` for `reveal()`, `entry 100% exit 0%` for `appear()`), `duration(<time [0s,∞]>)` (300ms) and
-  `easing(<easing-function>)` (`ease-out`). Each is one class that sets a custom property, so a method works under a
-  condition.
+  (`entry 0% cover 40%` for `reveal()`, `entry 100% exit 0%` for `appear()`), `duration(<time [0s,∞]>)` (300ms),
+  `easing(<easing-function>)` (`ease-out`) and `cascade(<time [0s,∞]>)` (none). Each is one class that sets a custom
+  property, so a method works under a condition.
+- **`cascade()`.** A stagger over a list's siblings with no script: each element's `animation-delay` is its
+  `sibling-index() - 1` times the time, so the first starts at once and each later one follows. It needs css-values-5's
+  sibling functions (Baseline 2026: Chrome 138, Firefox 154, Safari 26.2); an older engine drops the declaration and the
+  entrance plays unstagged, which is the same animation without the order.
 - **`reveal()`.** Where the timeline is native, the range decides when the animation runs and the scroll drives it (back
   and forth); the duration and the easing shape the fallback's one play (the easing applies to the scrubbed progress too).
 - **`appear()`.** The range is the _activation_ range of the trigger: the element is fully in at `entry 100%`, so the

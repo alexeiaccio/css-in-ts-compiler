@@ -54,6 +54,7 @@ export const revealScope = scope("reveal", {
         "--_rk": motionKeyframes.reducedIn,
         "--_d": "300ms",
         "--_e": "ease-out",
+        "--_c": "0s",
         "--_g": "entry 0% cover 40%",
         [motionVars.opacity]: 0,
         [motionVars.x]: 0,
@@ -62,6 +63,7 @@ export const revealScope = scope("reveal", {
         [motionVars.blur]: 0,
       }),
       css.animation("var(--_k) var(--_d) var(--_e) both"),
+      css.animationDelay("var(--_c)"),
       css.animationTimeline("view()"),
       css.animationRange("var(--_g)"),
       css.media("(prefers-reduced-motion: reduce)")(css.animationName("var(--_rk)")),
@@ -80,6 +82,7 @@ export const revealScope = scope("reveal", {
         "--_enter-rk": motionKeyframes.reducedIn,
         "--_enter-d": "300ms",
         "--_enter-e": "ease-out",
+        "--_enter-c": "0s",
         "--_enter-g": "entry 100% exit 0%",
         "--_enter": "play-once",
         "--_leave": "none",
@@ -90,6 +93,7 @@ export const revealScope = scope("reveal", {
         [motionVars.blur]: 0,
       }),
       css.animation("var(--_enter-k) var(--_enter-d) var(--_enter-e) both"),
+      css.animationDelay("var(--_enter-c)"),
       css.timelineTrigger("--_t view() var(--_enter-g)"),
       css.animationTrigger("--_t var(--_enter) var(--_leave)"),
       css.triggerScope("--_t"),
@@ -141,6 +145,10 @@ export const revealScope = scope("reveal", {
       range: { args: "<'animation-range'>", emit: (v) => [["--_g", v]] },
       duration: { args: "<time [0s,∞]>", emit: (v) => [["--_d", v]] },
       easing: { args: "<easing-function>", emit: (v) => [["--_e", v]] },
+      cascade: {
+        args: "<time [0s,∞]>",
+        emit: (v) => [["--_c", `calc((sibling-index() - 1) * ${v})`]],
+      },
     },
   },
   progress: {
@@ -204,6 +212,10 @@ export const revealScope = scope("reveal", {
       range: { args: "<'animation-range'>", emit: (v) => [["--_enter-g", v]] },
       duration: { args: "<time [0s,∞]>", emit: (v) => [["--_enter-d", v]] },
       easing: { args: "<easing-function>", emit: (v) => [["--_enter-e", v]] },
+      cascade: {
+        args: "<time [0s,∞]>",
+        emit: (v) => [["--_enter-c", `calc((sibling-index() - 1) * ${v})`]],
+      },
       inOut: {
         args: "",
         emit: () => [
@@ -218,14 +230,15 @@ export const revealScope = scope("reveal", {
 /**
  * `reveal().preset("slide-in-up").range("entry 0% entry 100%").duration("500ms").easing("linear")`: motion's entrance
  * preset driven by the element's scroll into view, each method once and optional (`fade-in`, `entry 0% cover 40%`,
- * 300ms and `ease-out` for the fallback, which plays once on entry). Under `prefers-reduced-motion: reduce` only the
- * opacity moves. It sets the animation, so an `animation*` property in the same `cn()` is a build error.
+ * 300ms and `ease-out` for the fallback, which plays once on entry). `cascade("60ms")` staggers a list's siblings with
+ * no script: each element's delay is its `sibling-index() - 1` times the time. Under `prefers-reduced-motion: reduce`
+ * only the opacity moves. It sets the animation, so an `animation*` property in the same `cn()` is a build error.
  *
  * `appear().preset("slide-in-up").duration("600ms").easing("linear")`: motion's entrance preset triggered by the
  * element's scroll into view, each method once and optional (`fade-in`, `entry 100% exit 0%`, 300ms and `ease-out`).
  * The scroll only starts the animation: it keeps its own duration and easing. `inOut()` plays it forwards on entry and
- * backwards on exit, where the triggers are native; the default plays it once and stays. Under
- * `prefers-reduced-motion: reduce` only the opacity moves. It sets the animation, so an `animation*` property in the
+ * backwards on exit, where the triggers are native; the default plays it once and stays. `cascade("60ms")` staggers a
+ * list's siblings, as `reveal()`'s does. Under `prefers-reduced-motion: reduce` only the opacity moves. It sets the animation, so an `animation*` property in the
  * same `cn()` is a build error.
  *
  * `progress().axis("y").timeline("scroll(nearest)").range("normal")`: a bar whose fill is the scroll's position — the
