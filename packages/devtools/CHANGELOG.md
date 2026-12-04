@@ -1,5 +1,14 @@
 # @cssints/devtools
 
+## 0.49.0
+
+### Patch Changes
+
+- Updated dependencies [4e4ca21]
+- Updated dependencies [430d484]
+  - @cssints/css-grammar@0.49.0
+  - cssints@0.49.0
+
 ## 0.48.0
 
 ### Patch Changes

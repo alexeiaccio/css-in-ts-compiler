@@ -2,6 +2,250 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.49.0 (2026-12-04)
+
+### Minor changes
+
+- A third graph-layout spec: edge labels as slots. `specs/patterns/graph-layout-labels.qnt` runs the six graphs through the same
+  phases as `graph-layout-slots.qnt`, then `place_labels` gives each present edge's label a boundary and a track: the boundary is
+  the middle of the ones the edge crosses, and the track is the label's order at that boundary — the edge's right-side slot in the
+  next layer, ties in the pairs' model order. `LabelOnSpan`, `MiddleBoundary`, `DistinctTracks` and `TrackOrder` are the four
+  invariants. `src/patterns/graph-layout-labels.bridge.ts` projects the state as the pair ids per boundary in track order, and
+  `scenarios/patterns/graph-layout-labels.spec.json` pins the six graphs' labels. The engine's `labelsDriver` replays the same
+  eight scenarios under Bun and agrees with the model on all of them. The two earlier specs are untouched and regenerate
+  byte-identically.
+- `@cssints/forms`: the fallback rail drags. `attachSwitchDrag(input, { threshold?, onChange? })` on `@cssints/forms/runtime`
+  is one pointer's gesture over the machine `createSwitchDrag()` (also exported there, on `@cssints/machine`): a press, the
+  4 px threshold, the rail's midpoint, and the release that commits `!from` across it and suppresses the platform's click —
+  the double toggle as state. The rail reads `--forms-at` and `data-forms-side` while it drags, and the static rules are
+  unchanged.
+  
+  `@cssints/apg-specs`: `specs/patterns/switch-drag.qnt` and its ten scenarios — a fallback switch rail's drag phase, the
+  value at the press, the threshold, the midpoint and the swallowed click. The bridge replays against
+  `@cssints/forms`' machine or against a DOM through the same vocabulary.
+- `@cssints/forms`: the native form controls drawn from a theme — `forms({ accent, surface, line, ink, radius?, size? })`
+  with `checkbox()`, `radio()`, `switch()` (a rail only where the engine draws no `<input switch>`, told by
+  `hasNativeSwitch()` from `./runtime`), and `range()`/`progress()` as `accent-color`; the tick, the dash, the dot
+  and the state of each control, and `appearance: auto` under forced colours.
+- A second placement behind the same `place`: `place(graph, layout, spacing, { placement: "brandes-kopf" })` runs Brandes and
+  Köpf's horizontal coordinate assignment on the y coordinate — four vertical alignments (layers down and up, each resolved
+  leftmost and rightmost) with type-1 conflict marking, a block-graph longest path per alignment, and the balancing step that
+  anchors the narrowest assignment and takes the mean of the middle two coordinates — while `"median"` stays the default and
+  byte-identical. Dummies are put on the straight line between their edge's ends and clamped into their slot's gap exactly as
+  before. The option lowers the edge deviation over the 120-graph corpus from 15 805 px to 13 772.5 (−12.9%, better on 14
+  graphs, worse on 16) and raises it on the specs' six graphs from 80 to 140, at 120.46 µs a graph against 33.68; elk-rs with
+  `nodePlacement.strategy: BRANDES_KOEPF` totals 113.3 on the six and 2 726.5 over 60 seeded graphs against 3 192.5 here, on
+  its own slot order. `test/brandes-kopf.mjs` holds both strategies to the placement invariants and prints the comparison;
+  `test/bench.mjs` has the row. Since the change only adds an option and leaves the default untouched, the change is a minor.
+- A graph can name clusters: `graph.clusters` is `{ id, members }`, one level deep, and the layering stays hierarchy-agnostic —
+  every node keeps the longest-path layer it had without the clusters (ELK's `INCLUDE_CHILDREN` reading, not a cluster as a node
+  of its own layer). A cluster buys four things: its members sit in one contiguous block of every layer's slots (the sweep orders
+  blocks by the mean barycentre and never swaps across a block), `clusterBoxes` reports a box that holds its members and no
+  stranger (`place` pushes one away until it finds none, or throws), and an edge with one end inside crosses the border once, at a
+  port of its own that `route` reports as `borders`. Two new suites hold it: `test/clusters.mjs` over 5 shapes and 120 random
+  two-level graphs, and `test/elk-compound.mjs` against elk-rs with `INCLUDE_CHILDREN`. A graph with no clusters lays out,
+  places and routes byte-identically to before.
+- Edge labels as slots. `label(graph, layout, boxes, routes, requests, spacing)` gives every requested route one box: the x band
+  is the channel of the layer boundary the label sits at (a wider request is clamped to it, so a label cannot reach a node's box),
+  the boundary is the middle of the ones the edge crosses, and the ideal y is the middle of the route's own segment in that
+  channel. At one boundary the labels are ordered by that y, ties by route id, and stacked top-down — a label is only ever pushed
+  down, so one pass places them with no search and no two overlap. A loop gets `boundary: -1` and a column beside its bracket.
+  
+  `route`'s channel arithmetic moved into `channels(graph, layout, boxes)`, which both phases read; the router's output is
+  byte-identical. Over 120 random graphs at the swept layouts all 379 labels are placed, 351 at their ideal band, 0.68 px mean and
+  19.50 px worst drift, 79 of 119 boundaries carrying two or more labels and the deepest stack 12; a greedy first-fit places all
+  379 too but only 342 at the ideal band (1.94 px mean, 48.00 px worst), so the search is not worth its cost. The phase costs
+  10.36 µs a graph against `route`'s 30.58 and `place`'s 32.74 over 1 000 graphs.
+- A second router behind the same `route`: `route(graph, layout, boxes, { router: "lattice" })`, with `"channels"` the default
+  and byte-identical. The lattice is the channel of one layer boundary — columns at a 6 px pitch with the strip's edges kept, rows
+  the height of every slot on both sides plus a uniform grid the drawing shares — and an A\* minimises
+  `length + bends·wBend + reused·wReuse + crossings·wCross` over right, up, down and (with `directions: 8`) the two 45° diagonals,
+  never left, with the edges routed shortest port-to-port first. Ends are the same ports and band heights as today, cluster edges
+  keep the channel path, loops are unchanged, and the weights are exposed as `RouteOptions.lattice`. Over the 120-graph corpus the
+  four-direction lattice draws 2 crossings, 170 bundled corridor pairs and 624 bends in the same 37 682 px where the channel router
+  draws 168, 5 and 730; eight directions draw 16 crossings and 654 bends in 35 599 px (−5.5%), and the six spec graphs go from 8
+  bends to 4, 5 and 5 on picks 2, 4 and 6. The weight sweep (`wReuse` 0, 2, 5, 10 against `wCross` 0, 5, 20) shows the per-line
+  inflation separates lines rather than bundling them — 2 crossings at 0, 97 at 2, 114 at 10 — so the pair (0, 20) is the default
+  and the bundles are the shortest-first order's. It costs `route` 506 µs a graph against 9.2 and the whole pipeline 546 against
+  58: an option, not the default. `test/lattice.mjs` holds the invariants over 8 shapes, 120 seeded graphs and 120 two-level graphs,
+  the label case, the sweep and the comparison; `test/geometry.mjs` is the shared drawing geometry the suites now read.
+- A second layering strategy. `assignLayers(graph, "minimize-length")` and `layout(graph, { layering: "minimize-length" })`
+  run the same phases over layers chosen for the total length of the edges — `Σ (layer(target) − layer(source))` over the
+  dummy-expanded graph — instead of the earliest layer every node can take; the default is `longest-path` and byte-identical.
+  Longest path is not always the shortest drawing: `a→b` beside `x1→x2→b`, in the model order `a, x1, x2, b`, spans 4 at
+  `a=0` and 3 at `a=1`.
+  
+  The solver is a relaxation, not the exact min-cost flow: from the longest path it raises a node with more out-edges than
+  in-edges into the highest layer its successors leave free, in reverse model order, until no single node can move. Each move
+  shortens the sum by at least one and keeps every edge forward, so it terminates at a fixpoint — not necessarily the optimum.
+  Brute force over every feasible layering of 411 graphs of up to 7 nodes finds it optimal on all 411; elk-rs with
+  `elk.layered.layering.strategy: NETWORK_SIMPLEX` agrees on the specs' six graphs in layers and span, and over 60 seeded
+  graphs of up to 40 nodes agrees in layers with a span of 153 against 149 (two graphs are 2 longer).
+  
+  Over the 120-graph corpus the layer count stays 239, while dummies fall from 80 to 59, span from 459 to 438 and crossings
+  from 65 to 55 after the sweep, with 12 graphs laid out shorter than the default. `assignLayers` costs 11.98 µs a graph
+  against 2.11 and `layout` 19.57 against 8.75, while the whole pipeline is 375.34 µs against 432.25 against the sweep's fewer
+  dummies. `test/layering.mjs` holds the invariants for both strategies and both oracles.
+- Octilinear routing as an option: `route(graph, layout, boxes, { directions: 8 })` turns a channel's vertical jog into one 45°
+  segment when the height it changes fits before the next layer's boxes. The bands stay horizontal at the slots' heights (a long
+  edge still passes through its dummy), the ports and stems are the orthogonal router's, and `directions: 4` — the default — is
+  byte-identical to the previous drawing. Over 120 random graphs 96 of 365 jogs become diagonals with no bend removed: length
+  falls 1.3% and drawn crossings move from 168 to 174, which is the measured reason the A\* over a lattice with per-line weights
+  is a separate slice.
+- A layered graph layout spec, replayed against elk-rs. `specs/patterns/graph-layout.qnt` models the discrete part of Eclipse
+  Layout Kernel's pipeline — cycle breaking, layer assignment, ordering — over four nodes and six pair slots, and
+  `src/patterns/graph-layout.bridge.ts` maps the scenario vocabulary (`set_graph` with one of six graphs, the three phases,
+  or `layout` for all of them) onto it, with `layersOf` as the projection both sides answer: one array of node ids per layer,
+  ids sorted. `test/patterns/graph-layout.test.ts` replays the eight scenarios of
+  `scenarios/patterns/graph-layout.spec.json` against the generated reference model and against `@openedges/elk-layout`
+  0.12.2 with the portable strategies pinned (model-order cycle breaking, longest-path layering, no crossing minimization),
+  and walks both with the same seeded steps. Node placement, routing, ports, labels, compound graphs and the strategy knobs
+  are not modelled, with the reasons in the spec's header.
+- A layered graph layout engine: `@cssints/graph-layout`, a new package of three pure functions named after the spec's
+  actions — `breakCycles` (reverse every edge that points backwards in model order), `assignLayers` (the longest path from a
+  source over the broken graph) and `orderNodes` (group by layer, rank by model order) — plus `layout`, which composes them
+  and returns `{ layers, ranks }` for a graph of `{ nodes, edges }` whose node array order is the model order.
+  
+  The contract is `specs/patterns/graph-layout.qnt` of `@cssints/apg-specs`, and the package tests itself against it: the
+  spec's eight scenarios replay against the engine, and a seeded differential walk drives the engine and the generated
+  reference model with the same random steps, comparing the layers after every one. `@cssints/apg-specs` is a dev
+  dependency and no published code imports it. No DOM, no reactivity, no dependencies.
+- Placement: `place(graph, layout, spacing?)` turns a layout into boxes. A layer is a column at its own x, its slots stack with
+  `spacing.nodes`, the columns are `spacing.layers` apart, and the sizes come from `graph.sizes` — a node without one is a point,
+  and so is every dummy. The boxes then move toward the median of their neighbours' centres and each layer settles onto its
+  neighbours as one piece; a dummy is put on the straight line between the two nodes its edge joins and clamped into the gap of
+  the layer it crosses, which is where the router will pass.
+  
+  Over the specs' six graphs the placement is at least as straight as elk-rs with `nodePlacement.strategy: SIMPLE` — 80 px of
+  total edge deviation against 102, five of the six graphs perfectly straight — with the same columns and no overlapping boxes.
+  `test/placement.mjs` checks the invariants over 7 shapes and 120 seeded graphs, and `test/elk-placement.mjs` is the
+  comparison, which fails if the columns differ, a box overlaps, or the placement is less straight than ELK's. A placement over
+  the 1000-graph corpus costs 31 µs.
+- Ports on the border, one per edge: `route` no longer starts every edge at its source's midpoint. A node's outgoing edges get
+  evenly spaced anchors along its right border, ordered by the height each leaves with; its incoming edges the same along the
+  left, ordered by the height each arrives with. Two edges from one node therefore never share their stem, and the smallest graph
+  shows it: the diamond's `a>b` leaves at a third of the border and `a>c` at two thirds.
+  
+  Over 120 random graphs the shared corridors fell from 262 bundled segment pairs to 5 — only the ones inside a channel remain,
+  which is the bundling a subway map draws once — and the routes still cut the drawn crossings to 168 against 539 at the model
+  order. Against elk-rs with `elk.portConstraints: FIXED_SIDE` every route leaves and arrives on the modelled side; the port order
+  agrees on 13 of 24 outgoing lists and 10 of 24 incoming, because ELK orders a target's ports by the edge order and this engine
+  orders them by the height each arrives with.
+- Orthogonal routing: `route(graph, layout, boxes)` returns one polyline per edge, from the source's right border to the
+  target's left. Every layer boundary is a channel; each edge crossing it gets a track of its own there, ordered by the height it
+  leaves with, so two verticals never run on one line. The horizontals run at the slots' heights — which is how a long edge
+  passes through its dummy — and a node's ports are the midpoints of its borders. The routes are monotone in x, touch each
+  boundary between their ends once, and never enter a box.
+  
+  Two routes can share a line only at a port they share or inside a channel, where lines bundling is what a subway map does: over
+  120 random graphs that is 262 bundled corridor pairs, and per-edge lanes inside a channel are the next refinement. Drawn over
+  the swept layouts the routes cut the crossings to 140 against 481 at the model order (71% fewer), which is the sweep's win
+  surviving the drawing. A route costs 21 µs over the 1000-graph corpus, and the browser test draws one as an SVG path and lets
+  the DOM measure it.
+- A second graph-layout spec, with the junction points made explicit. `specs/patterns/graph-layout-slots.qnt` runs the same six
+  graphs through the same three phases, but phase 3 becomes slots: two per layer, holding the layer's nodes and the dummies of
+  the long edges that pass through it. `src/patterns/graph-layout-slots.bridge.ts` maps the same scenario vocabulary onto it and
+  projects the state as `{ slots }` — per layer, the node ids and the dummy ids (`ad@1`), sorted.
+  
+  `test/patterns/graph-layout-slots.test.ts` replays its eight scenarios against the generated model and against elk-rs 0.12.2
+  with the portable strategies pinned, and walks both with the same seeded steps. The dummies are read back from elk's routes:
+  at each intermediate layer's x the edge has to be drawn in the gap between the boxes, which is what `slotsOfLayout` in
+  `test/patterns/elk.ts` checks, so a route that skips the layer it spans or crosses it inside a node fails. `NoCrowdedLayer`
+  and `AtMostOneLongEdgePerLayer` state the model's bound — two slots cannot hold two nodes and a dummy — as a property of
+  these six graphs rather than a silent drop.
+- Slots, long edges as dummies, and crossing minimization. `orderSlots` (the renamed `orderNodes`) makes phase 3 the spec's:
+  per layer, its nodes in model order and a dummy for each long edge crossing it, named `a>d@1`; `layout` now returns `slots`
+  beside `layers` and `ranks`, and parallel edges are one line. `minimizeCrossings` runs barycentre sweeps and a greedy switch
+  over those slots and returns the result only if it has fewer crossings, so composing it never costs one; `crossings` counts
+  crossing pairs per layer boundary.
+  
+  Over 1000 random graphs of up to 80 nodes the model order crosses 85 388 times and the sweep leaves 23 681 (72% fewer, 585
+  graphs improved); a layout costs 7.6 µs and the sweep 329 µs on average, 6 ms at p99. The engine also replays the slots spec's
+  scenarios and walks its generated model in Chromium, which is where the dummies are compared against elk-rs' own drawing.
+- `route(graph, layout, boxes, { shape: "spline" })` adds `Route.curve`, the same route as an SVG path with every bend rounded
+  by a cubic whose tangent reach is capped at half of each adjacent segment and whose radius at 8 px; `points`, ports and
+  `borders` stay the polyline's and the default drawing is byte-identical. Over the 8 shapes and 120 seeded graphs the drawing
+  is 3.70% shorter (71 229 to 68 591 px), at most 2.34 px from the polyline, and drawn crossings fall from 249 to 237; against
+  elk-rs with `elk.edgeRouting: "SPLINES"` on the six spec graphs, 24 fillets and 0 crossings against ELK's 25 cubics and 3.
+- `createCardBoard`: a card board whose drops are declared states. `statesOf(card)` returns every reachable state — each
+  column `canDrop` allows, every insertion index in it, and the whole board after the move, with the card's own slot as the
+  no-move state — and `landing()` picks one from the frame, column and card boxes measured once per gesture: the column whose
+  x-range holds the pointer (else the nearest centre) and the number of that column's other cards whose centre is above it.
+  `commit()` hands that state to `onMove` and returns whether it moved; a release outside the frame, on a column the
+  declaration refuses, on `pointercancel` or a lost capture moves nothing, and the click after a drag is swallowed once. A
+  press under 4 px is still a click. The keyboard walks the same list (Space lifts, Left / Right the neighbouring column at
+  the same index, Up / Down an index in the column, Enter drops, Escape cancels) and a polite live region names the target.
+  While a state is held the declaration is on the DOM: `data-drop-column="source | target | blocked"` per column,
+  `data-drop-target="true"` on the dragged card and `data-drop-index` on the cards in the target column.
+- The diagram's link drag is the primitive's, not each skin's. `frameProps` carries the moves, the release, the cancel and the
+  lost capture; `nodeProps.onPointerDown` starts a press; a press that travels less than `dragThreshold` (default 4 px, the
+  pointer machine's `DRAG_PX`) is still a click, past it the link is pending, and the release commits on a node or cancels. The
+  pointer capture is taken and released by the primitive, and the click a browser sends after a drag activates nothing.
+  
+  `linking()` is the declarative half: while a drag runs it reports `{ from, point, to?, allowed }`, so a skin draws the one
+  line a release would make without hit-testing; while a link is pending every other node carries
+  `data-link-target="allowed" | "blocked"` — the reachable set as attributes. `apps/ui`'s diagram drops its own 6 px threshold
+  and its forty lines of pointer plumbing.
+- `createNativeSwitch` is the platform's own switch: the state of `createSwitch` (`value` — a boolean or a getter —,
+  `defaultValue`, `disabled`, `readOnly`, `onValueChange`, `feedback`, `setChecked`, `toggle`) spread on a real
+  `<input type=checkbox switch role=switch>`. Space, the click, the label association, the form value and the autofill are the
+  browser's, so the primitive returns no key handlers and no `checked` attribute that would fight the DOM property; `readOnly`
+  undoes the platform's turn, since a checkbox has no read-only attribute. `role="switch"` is always set, so a browser without
+  the `switch` attribute still announces a switch.
+  
+  `apps/ui`'s `native-switch` starter is the consumer: it vendors `input-switch-polyfill` (Apache-2.0) into `public/` and loads
+  it as a module script, because the polyfill resolves its own stylesheet with `import.meta.resolve` and a bundler moves that
+  away from the file.
+- `@cssints/machine-inspector`: a machine as an inspector sees it — the states and transitions as a graph laid out by
+  `@cssints/graph-layout`, the live state, the step log and the events a state accepts.
+- Two tools over the starter kit. `list_starters` answers from the registry behind ui.cssints.dev — each item's name,
+  title, what it is, its npm dependencies, the starters its files import, the files it writes and the conformance test it
+  brings — and `add_starter` writes one into a project: its files, the starters they need, and their shared theme,
+  tokens, sheet and browser-test config, then the `npm install` commands and the tests to run. The files, paths and
+  contents are the ones `npx shadcn add @cssints/<name>` writes from the same registry; the tool needs no npx and no
+  prompt. A file that exists with a different content is refused unless `force`, so an edited `theme.ts` survives, and in a
+  checkout the answer warns when the project's `cssints` is not the one the items were generated from.
+- `sibling-index()` and `sibling-count()` (css-values-5) are math functions now — integers, no arguments — so
+  `calc((sibling-index() - 1) * 60ms)` is a `<time>` like any other. `reveal()` and `appear()` gain `cascade(<time>):` a
+  stagger over a list's siblings with no script.
+- `starting(styles)` is `@starting-style`: the at-rule a browser reads once, before an element's first style, so an entry
+  transition has a state to come from. It takes no query, so it is a wrapper like `hover` rather than a member like
+  `media()`: `starting(opacity(0))` prints `@starting-style{._x{opacity:0}}`, it nests with the query conditions and the
+  states, it counts as one condition (layer `_.b`), and `createGlobalTheme` does not take it, since a theme is not an entry
+  state. A browser that does not know the at-rule ignores it and the element starts at its final style, so a component
+  needs no fallback for it.
+  
+  The devtools' sheet reader already parsed `@starting-style`; the engine could not print it, so a tooltip's entry scale had
+  to be hand-written. `starting()` makes it a member, and the type test holds it out of `QueryWrap`.
+
+### Patch changes
+
+- The `popover` spec's comment pointed at `docs/research/apg-platform-features.md`, which does not exist; the note it means is
+  `packages/headless/docs/apg-platform-features.md`.
+- Self loops are laid out and drawn. A loop is not a way to another layer: `assignLayers` no longer counts it as an edge into its
+  own node (before, a graph with a loop on a source put that node on layer 1 and left layer 0 empty), and the slots and crossings
+  never see it. `layout` of a graph with loops now equals the layout of the same graph without them, and `route` draws each loop
+  as a bracket on its node's right border.
+- `@cssints/headless`: the `focusgroup` polyfill reconciles its item collection once after the render that filled it, so a
+  tablist a mode switch mounted is one Tab stop from the first keystroke instead of two — the owner's ref can run before its
+  items' refs, and the polyfill decorates the collection it was built with.
+- A deliberate one-time snapshot in `createDatePicker` says so: `cellProps(iso)` computed a cell's row and column through a
+  direct read of the shown month, which Solid's dev build reports as a read outside a tracking scope for every one of the 42
+  cells the grid draws. The read is a snapshot on purpose (a cell's coordinates belong to the month its row was built for,
+  and `monthDays()` rebuilds the rows when the month pages), so it is `untrack`ed instead of tracked: same values, and the
+  grid no longer trips `STRICT_READ_UNTRACKED`.
+  
+  The same annotation in the other primitives whose handlers, refs and effect callbacks read their own state once:
+  `createMenu` (a ref's focus-group definition and shown state, and the controlled check a transition makes), `createRadioGroup`
+  (which provider a ref builds), `createAccordion` (a toggle, both setters and the initial normalize) and `createFeed` (its
+  API's paging, the load finish and fail, and the effect that settles an arriving batch). Reads that must follow stay tracked;
+  only the deliberate snapshots say so. The kit's dev page counts 27 warnings where it counted 39.
+  
+  `createVirtualizer`'s `sync`, which a ref calls first and the scrollport's own listener calls after, reads the scrollport
+  through `untrack`: the element is the caller's, and the read is the signal's current value.
+- `reveal()` and `appear()`: the fallback's held first frame is not a trap — print drops the animation, and focus inside
+  the element runs it.
+
 ## 0.48.0 (2026-11-27)
 
 ### Minor changes

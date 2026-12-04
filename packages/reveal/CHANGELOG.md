@@ -1,5 +1,21 @@
 # @cssints/reveal
 
+## 0.49.0
+
+### Minor Changes
+
+- 4e4ca21: `sibling-index()` and `sibling-count()` (css-values-5) are math functions now — integers, no arguments — so
+  `calc((sibling-index() - 1) * 60ms)` is a `<time>` like any other. `reveal()` and `appear()` gain `cascade(<time>):` a
+  stagger over a list's siblings with no script.
+
+### Patch Changes
+
+- af3045e: `reveal()` and `appear()`: the fallback's held first frame is not a trap — print drops the animation, and focus inside
+  the element runs it.
+- Updated dependencies [430d484]
+  - cssints@0.49.0
+  - @cssints/motion@0.49.0
+
 ## 0.48.0
 
 ### Patch Changes
