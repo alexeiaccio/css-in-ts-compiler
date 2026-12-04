@@ -130,6 +130,7 @@ const grid = css.supports("(display: grid)");
 export const styles = css.cn(
   css.p(2),
   md(css.pl("8ch"), css.pt(4)),
+  css.starting(css.opacity(0)),
   css.hover(css.bg("#eee")),
   md(css.hover(css.bg("#ddd"))),
   prop && lg(css.p(8)),
@@ -145,8 +146,9 @@ export const forms = css.cn(
 ```
 
 - **Pseudo-classes** are ready-made wrappers named after the selector: `hover`, `focus`, `focusVisible`, `active`, `disabled`, and so on: from mdn-data `selectors.json`, every standard pseudo-class without arguments. Functional ones (`:nth-child()`) are not wrappers. **Pseudo-elements** are wrappers too — `before`, `after`, `placeholder`, `selection`, `markerElement`, the standard set without arguments — and they join the element itself, so they are the innermost condition (see below).
+- **`starting(styles)`** is `@starting-style`, the at-rule a browser reads once, before an element's first style, so an entry transition has a state to come from: `starting(opacity(0))` prints `@starting-style{._x{opacity:0}}`. It takes no query, so unlike `media()` it is a wrapper like `hover`: it nests (`md(starting(...))` prints `@media (width >= 40rem){@starting-style{...}}`), it counts as one condition, and `createGlobalTheme` does not take it, since a theme is not an entry state. A browser that does not know the at-rule ignores it, and the element starts at its final style.
 - **Query strings are checked** against the mdn-data grammar (`<media-query-list>`, `<container-condition>`, `<supports-condition>`), in types and at build time, like property values. A range needs parentheses: `(width > 40rem)`, not `min-width > 40rem`. `supports()` takes property declarations; a typo in the property (`(display: grdi)`) is a build error, not a type error.
-- **Layer = number of conditions.** A style with no condition goes to `_.a`, one condition to `_.b`, two to `_.c`, and so on up to `_.e`. A fifth condition is a build error. A media query, a container query, `supports` and a pseudo-class each count as one. `_.k` comes first and holds kernels, global rules, token and theme rules. A theme or a plugin rule may name a **top-level** layer instead (`createGlobalTheme(t, selector, overrides, { layer: "app" })`, a plugin's `globals: [{ css, layer: "app" }]`): the layers you declare with `layers()` (see "Themes") come after the class layers, so a look beats the engine's `:root` fallbacks (Mise en Mode's `@layer app, author, viewer`), and those declared with `{ before: true }` come before `_.k`, so every style beats them (`@cssints/reset`'s `@layer reset`).
+- **Layer = number of conditions.** A style with no condition goes to `_.a`, one condition to `_.b`, two to `_.c`, and so on up to `_.e`. A fifth condition is a build error. A media query, a container query, `supports`, `starting` and a pseudo-class each count as one. `_.k` comes first and holds kernels, global rules, token and theme rules. A theme or a plugin rule may name a **top-level** layer instead (`createGlobalTheme(t, selector, overrides, { layer: "app" })`, a plugin's `globals: [{ css, layer: "app" }]`): the layers you declare with `layers()` (see "Themes") come after the class layers, so a look beats the engine's `:root` fallbacks (Mise en Mode's `@layer app, author, viewer`), and those declared with `{ before: true }` come before `_.k`, so every style beats them (`@cssints/reset`'s `@layer reset`).
 - **Order inside a layer** comes from the sorted stylesheet. Each condition has a rank: a pseudo-class by its place in the list (`link`, `visited`, `any-link`, `focus-within`, `hover`, `focus`, `focus-visible`, `active` first), a media or container query by its min-width in px (`(min-width: X)` or `(width >= X)` in px, rem or em; 0 when none can be read). Rules sort by the ranks of their chain. With equal layers, `hover(...)` beats `md(...)` by specificity.
 - **Class names** hash the declaration together with its condition chain.
 - **Bindings.** `const md = media(...)`, and its tuple and object forms, are build-time only: the client has `null` in their place, so keep them in the module that uses them or import them from a module with the attribute.
@@ -162,6 +164,11 @@ Output of `styles`; each form in `forms` gives one more rule in `_.b` (`dark`, `
   }
 }
 @layer _.b {
+  @starting-style {
+    ._ygjwb2 {
+      opacity: 0;
+    }
+  }
   ._16f8jrr:hover {
     background-color: #eee;
   }

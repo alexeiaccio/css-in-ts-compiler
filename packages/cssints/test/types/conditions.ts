@@ -1,6 +1,6 @@
 // What user code sees of the condition wrappers: `tsgo -p tsconfig.json` checks this file (`bun run typecheck`).
 import * as css from "cssints" with { type: "cssints" };
-import { hover, media, p, supports } from "cssints" with { type: "cssints" };
+import { hover, media, p, starting, supports } from "cssints" with { type: "cssints" };
 
 const md = css.media("(width >= 40rem)");
 const [tablet, wide] = css.media("(width >= 40rem)", "(width >= 60rem)");
@@ -39,3 +39,10 @@ media(md);
 md(p("nope"));
 // @ts-expect-error a plain string is no style
 md("padding: 1rem");
+
+// @starting-style takes no query: a wrapper like hover, and not a theme condition.
+export const enter: string = css.cn(starting(css.opacity(0)), md(starting(css.translate("0 8px"))));
+// @ts-expect-error starting takes styles, not values
+starting(0);
+// @ts-expect-error @starting-style is not a theme condition
+export const theme: css.QueryWrap = starting;

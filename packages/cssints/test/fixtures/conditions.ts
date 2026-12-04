@@ -15,3 +15,5 @@ export const nested = css.cn(
   lg(css.p(8)),
 );
 export const forms = css.cn(tablet(css.p(1)), wide(css.p(3)), narrow(css.m(0)), grid(css.display("grid")));
+export const enter = css.starting(css.opacity(0));
+export const enterWide = wide(css.starting(css.translate("0 8px")));

@@ -84,6 +84,14 @@ assert.ok(pos(":hover{background-color:#eee}") < pos("@media (width >= 40rem)"))
 assert.ok(pos("@media (width >= 40rem)") < pos("@media (width >= 60rem)"));
 assert.ok(pos("@layer _.c {") < pos(":hover{background-color:#ddd}"));
 assert.equal(css.match(/@media \(width >= 40rem\) \{/g).length, 2); // one block per chain per layer
+assert.ok(css.includes("@starting-style {"));
+assert.ok(pos("@layer _.b {") < pos("@starting-style {"));
+assert.ok(css.includes("@media (width >= 60rem) { @starting-style {"));
+assert.notEqual(under("@starting-style"), plain);
+
+const { code } = await client.transformRequest("/fixtures/conditions.ts");
+assert.ok(!code.includes("starting"));
+assert.match(code, /const enter = "_/);
 console.log("conditions: names, order, hash, cap and query errors ok");
 
 await server.close();
