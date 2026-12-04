@@ -34,6 +34,7 @@ export default defineConfig({
       fixedExtension: true,
       dts: true,
       clean: true,
+      external: ["cssints/plugin"],
     },
     // The parts that ship to browsers: _cx and _cv (runtime), and the engine that plugin runtimes configure
     // (parent-vars) and derived tokens (derived), only ever imported by `virtual:cssints/runtime/<name>`. No imports.
