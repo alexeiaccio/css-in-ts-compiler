@@ -526,6 +526,7 @@ const conditions = {
   media: condition("media"),
   container: condition("container"),
   supports: condition("supports"),
+  starting: wrapper({ text: "@starting-style", rank: 0 }),
   attr,
   within,
   ...Object.fromEntries(Object.entries(PSEUDOS).map(([n, c]) => [n, wrapper(c)])),

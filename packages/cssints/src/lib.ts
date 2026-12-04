@@ -148,6 +148,7 @@ export const BUILDERS = new Set([
   "media",
   "container",
   "supports",
+  "starting",
   "attr",
   "group",
   "within",

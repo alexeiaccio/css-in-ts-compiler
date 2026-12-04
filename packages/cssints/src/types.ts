@@ -132,6 +132,12 @@ export declare const firstThatWorks: <const V extends readonly [Alt, Alt, ...Alt
 export declare const media: Condition<"media", QueryWrap>;
 export declare const container: Condition<"container", QueryWrap>;
 export declare const supports: Condition<"supports", Wrap>;
+/**
+ * `starting(opacity(0))`: the style the browser takes the first transition from, inside `@starting-style`. It takes no
+ * query, so it is a wrapper like `hover`: it nests with `media`, `container`, `supports` and the states, and
+ * `createGlobalTheme` does not take it, since a theme is not an entry state.
+ */
+export declare const starting: Wrap;
 /** An attribute or a group name: no space, brackets, quotes, `=`, `.` or `#` (the build checks the rest). */
 type Name<N extends string> = N extends
   | ""
