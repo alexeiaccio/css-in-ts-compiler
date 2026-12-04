@@ -1,5 +1,13 @@
 # @cssints/css-grammar
 
+## 0.49.0
+
+### Minor Changes
+
+- 4e4ca21: `sibling-index()` and `sibling-count()` (css-values-5) are math functions now — integers, no arguments — so
+  `calc((sibling-index() - 1) * 60ms)` is a `<time>` like any other. `reveal()` and `appear()` gain `cascade(<time>):` a
+  stagger over a list's siblings with no script.
+
 ## 0.48.0
 
 No changes in this release.

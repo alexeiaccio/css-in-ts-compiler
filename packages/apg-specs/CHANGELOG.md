@@ -1,5 +1,52 @@
 # @cssints/apg-specs
 
+## 0.49.0
+
+### Minor Changes
+
+- 0351ca3: A third graph-layout spec: edge labels as slots. `specs/patterns/graph-layout-labels.qnt` runs the six graphs through the same
+  phases as `graph-layout-slots.qnt`, then `place_labels` gives each present edge's label a boundary and a track: the boundary is
+  the middle of the ones the edge crosses, and the track is the label's order at that boundary — the edge's right-side slot in the
+  next layer, ties in the pairs' model order. `LabelOnSpan`, `MiddleBoundary`, `DistinctTracks` and `TrackOrder` are the four
+  invariants. `src/patterns/graph-layout-labels.bridge.ts` projects the state as the pair ids per boundary in track order, and
+  `scenarios/patterns/graph-layout-labels.spec.json` pins the six graphs' labels. The engine's `labelsDriver` replays the same
+  eight scenarios under Bun and agrees with the model on all of them. The two earlier specs are untouched and regenerate
+  byte-identically.
+- 47b7995: `@cssints/forms`: the fallback rail drags. `attachSwitchDrag(input, { threshold?, onChange? })` on `@cssints/forms/runtime`
+  is one pointer's gesture over the machine `createSwitchDrag()` (also exported there, on `@cssints/machine`): a press, the
+  4 px threshold, the rail's midpoint, and the release that commits `!from` across it and suppresses the platform's click —
+  the double toggle as state. The rail reads `--forms-at` and `data-forms-side` while it drags, and the static rules are
+  unchanged.
+  
+  `@cssints/apg-specs`: `specs/patterns/switch-drag.qnt` and its ten scenarios — a fallback switch rail's drag phase, the
+  value at the press, the threshold, the midpoint and the swallowed click. The bridge replays against
+  `@cssints/forms`' machine or against a DOM through the same vocabulary.
+- 0a08866: A layered graph layout spec, replayed against elk-rs. `specs/patterns/graph-layout.qnt` models the discrete part of Eclipse
+  Layout Kernel's pipeline — cycle breaking, layer assignment, ordering — over four nodes and six pair slots, and
+  `src/patterns/graph-layout.bridge.ts` maps the scenario vocabulary (`set_graph` with one of six graphs, the three phases,
+  or `layout` for all of them) onto it, with `layersOf` as the projection both sides answer: one array of node ids per layer,
+  ids sorted. `test/patterns/graph-layout.test.ts` replays the eight scenarios of
+  `scenarios/patterns/graph-layout.spec.json` against the generated reference model and against `@openedges/elk-layout`
+  0.12.2 with the portable strategies pinned (model-order cycle breaking, longest-path layering, no crossing minimization),
+  and walks both with the same seeded steps. Node placement, routing, ports, labels, compound graphs and the strategy knobs
+  are not modelled, with the reasons in the spec's header.
+- 3493598: A second graph-layout spec, with the junction points made explicit. `specs/patterns/graph-layout-slots.qnt` runs the same six
+  graphs through the same three phases, but phase 3 becomes slots: two per layer, holding the layer's nodes and the dummies of
+  the long edges that pass through it. `src/patterns/graph-layout-slots.bridge.ts` maps the same scenario vocabulary onto it and
+  projects the state as `{ slots }` — per layer, the node ids and the dummy ids (`ad@1`), sorted.
+  
+  `test/patterns/graph-layout-slots.test.ts` replays its eight scenarios against the generated model and against elk-rs 0.12.2
+  with the portable strategies pinned, and walks both with the same seeded steps. The dummies are read back from elk's routes:
+  at each intermediate layer's x the edge has to be drawn in the gap between the boxes, which is what `slotsOfLayout` in
+  `test/patterns/elk.ts` checks, so a route that skips the layer it spans or crosses it inside a node fails. `NoCrowdedLayer`
+  and `AtMostOneLongEdgePerLayer` state the model's bound — two slots cannot hold two nodes and a dummy — as a property of
+  these six graphs rather than a silent drop.
+
+### Patch Changes
+
+- dd80c43: The `popover` spec's comment pointed at `docs/research/apg-platform-features.md`, which does not exist; the note it means is
+  `packages/headless/docs/apg-platform-features.md`.
+
 ## 0.48.0
 
 No changes in this release.

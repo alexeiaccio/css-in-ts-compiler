@@ -1,5 +1,60 @@
 # @cssints/headless
 
+## 0.49.0
+
+### Minor Changes
+
+- 974edb4: `createCardBoard`: a card board whose drops are declared states. `statesOf(card)` returns every reachable state — each
+  column `canDrop` allows, every insertion index in it, and the whole board after the move, with the card's own slot as the
+  no-move state — and `landing()` picks one from the frame, column and card boxes measured once per gesture: the column whose
+  x-range holds the pointer (else the nearest centre) and the number of that column's other cards whose centre is above it.
+  `commit()` hands that state to `onMove` and returns whether it moved; a release outside the frame, on a column the
+  declaration refuses, on `pointercancel` or a lost capture moves nothing, and the click after a drag is swallowed once. A
+  press under 4 px is still a click. The keyboard walks the same list (Space lifts, Left / Right the neighbouring column at
+  the same index, Up / Down an index in the column, Enter drops, Escape cancels) and a polite live region names the target.
+  While a state is held the declaration is on the DOM: `data-drop-column="source | target | blocked"` per column,
+  `data-drop-target="true"` on the dragged card and `data-drop-index` on the cards in the target column.
+- 1668b8e: The diagram's link drag is the primitive's, not each skin's. `frameProps` carries the moves, the release, the cancel and the
+  lost capture; `nodeProps.onPointerDown` starts a press; a press that travels less than `dragThreshold` (default 4 px, the
+  pointer machine's `DRAG_PX`) is still a click, past it the link is pending, and the release commits on a node or cancels. The
+  pointer capture is taken and released by the primitive, and the click a browser sends after a drag activates nothing.
+  
+  `linking()` is the declarative half: while a drag runs it reports `{ from, point, to?, allowed }`, so a skin draws the one
+  line a release would make without hit-testing; while a link is pending every other node carries
+  `data-link-target="allowed" | "blocked"` — the reachable set as attributes. `apps/ui`'s diagram drops its own 6 px threshold
+  and its forty lines of pointer plumbing.
+- eca2d20: `createNativeSwitch` is the platform's own switch: the state of `createSwitch` (`value` — a boolean or a getter —,
+  `defaultValue`, `disabled`, `readOnly`, `onValueChange`, `feedback`, `setChecked`, `toggle`) spread on a real
+  `<input type=checkbox switch role=switch>`. Space, the click, the label association, the form value and the autofill are the
+  browser's, so the primitive returns no key handlers and no `checked` attribute that would fight the DOM property; `readOnly`
+  undoes the platform's turn, since a checkbox has no read-only attribute. `role="switch"` is always set, so a browser without
+  the `switch` attribute still announces a switch.
+  
+  `apps/ui`'s `native-switch` starter is the consumer: it vendors `input-switch-polyfill` (Apache-2.0) into `public/` and loads
+  it as a module script, because the polyfill resolves its own stylesheet with `import.meta.resolve` and a bundler moves that
+  away from the file.
+
+### Patch Changes
+
+- 2b15600: `@cssints/headless`: the `focusgroup` polyfill reconciles its item collection once after the render that filled it, so a
+  tablist a mode switch mounted is one Tab stop from the first keystroke instead of two — the owner's ref can run before its
+  items' refs, and the polyfill decorates the collection it was built with.
+- a71f073: A deliberate one-time snapshot in `createDatePicker` says so: `cellProps(iso)` computed a cell's row and column through a
+  direct read of the shown month, which Solid's dev build reports as a read outside a tracking scope for every one of the 42
+  cells the grid draws. The read is a snapshot on purpose (a cell's coordinates belong to the month its row was built for,
+  and `monthDays()` rebuilds the rows when the month pages), so it is `untrack`ed instead of tracked: same values, and the
+  grid no longer trips `STRICT_READ_UNTRACKED`.
+  
+  The same annotation in the other primitives whose handlers, refs and effect callbacks read their own state once:
+  `createMenu` (a ref's focus-group definition and shown state, and the controlled check a transition makes), `createRadioGroup`
+  (which provider a ref builds), `createAccordion` (a toggle, both setters and the initial normalize) and `createFeed` (its
+  API's paging, the load finish and fail, and the effect that settles an arriving batch). Reads that must follow stay tracked;
+  only the deliberate snapshots say so. The kit's dev page counts 27 warnings where it counted 39.
+  
+  `createVirtualizer`'s `sync`, which a ref calls first and the scrollport's own listener calls after, reads the scrollport
+  through `untrack`: the element is the caller's, and the read is the signal's current value.
+- @cssints/machine@0.49.0
+
 ## 0.48.0
 
 ### Minor Changes
