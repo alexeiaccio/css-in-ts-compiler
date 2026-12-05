@@ -7595,3 +7595,20 @@ harness passes neither `--types node` nor a target, so tsc 5.9 answers **15** `T
 browserslist of the Vite root); there is no CI job running `bench`, which is why it stayed unseen. Filed
 for its own pass — the flags change what the budget measures, so the two `budget.json` files need a
 deliberate rebaseline rather than a quiet one.
+
+## TypeScript 7.1.1-rc, before the entry above goes stale (2026-12-05)
+
+The paragraph above says `typescript@7.0.2`; a day later 7.1 is at **`7.1.1-rc`** (published
+2026-12-05T08:13Z, `latest` still 7.0.2), so the alias moved: `@typescript/native` is
+`npm:typescript@7.1.1-rc`. `@effect/tsgo` 0.76.0 patched it — "Patched typescript at
+…/@typescript/typescript-darwin-arm64@7.1.1-rc/…/lib/tsc" — so `node_modules/.bin/tsc` answers
+**`7.1.1-rc+effect-tsgo.0.76.0`**, and 51/51 typecheck, lint 0/0.
+
+The preview stays where it was: 7.1.1-rc still has no `--lsp` (`--help --all` knows
+`--ignoreConfig`, nothing else), so the LSP benches remain on `@typescript/native-preview`
+7.0.0-dev.20260707.2.
+
+Measured on the budgets, which now read the compiler we ship: `typed.ts` 155 222 (155 283 on
+7.0.2) and `wide.ts` 974 106 (974 112) — a hundredth of a percent, the css-grammar budget passes
+untouched. That is the point of the move: the gate is tsrs on `7.1.0-beta.tsrs2`, and a reference
+compiler one minor behind it can only report what the gate already knows.

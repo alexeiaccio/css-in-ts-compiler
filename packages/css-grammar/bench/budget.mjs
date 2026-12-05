@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 const dir = resolve(process.argv.slice(2).find((a) => !a.startsWith("--")) ?? import.meta.dirname);
 const root = `${import.meta.dirname}/../../../node_modules`;
 // tsc is TypeScript 5.9 by path: node_modules/.bin/tsc may be the native TypeScript 7 that effect-tsgo patches
-// (@typescript/native, see the root package.json). `tsgo` is that same native 7.0.2 by path, not
+// (@typescript/native, see the root package.json). `tsgo` is that same native 7.1.1-rc by path, not
 // @typescript/native-preview: the preview line stopped at 7.0.0-dev.20260707.2, and only its `--lsp` is still used
 // (bench/lsp.mjs, bench/complete.mjs).
 const compilers = {
