@@ -1,5 +1,12 @@
 # @cssints/machine-inspector
 
+## 0.49.1
+
+### Patch Changes
+
+- @cssints/graph-layout@0.49.1
+  - @cssints/machine@0.49.1
+
 ## 0.49.0
 
 ### Minor Changes
