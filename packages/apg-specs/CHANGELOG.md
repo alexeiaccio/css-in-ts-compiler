@@ -1,5 +1,13 @@
 # @cssints/apg-specs
 
+## 0.49.1
+
+### Patch Changes
+
+- 9bc43ae: `@cssints/mcp`: `@effect/platform-node-shared` follows the Effect 4.2 line (4.0.0 → 4.2.0).
+  
+  `@cssints/apg-specs`: the `effect` peer range is `^4.2.0`; the specs themselves are unchanged.
+
 ## 0.49.0
 
 ### Minor Changes

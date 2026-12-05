@@ -2,6 +2,14 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.49.1 (2026-12-05)
+
+### Patch changes
+
+- `@cssints/mcp`: `@effect/platform-node-shared` follows the Effect 4.2 line (4.0.0 → 4.2.0).
+  
+  `@cssints/apg-specs`: the `effect` peer range is `^4.2.0`; the specs themselves are unchanged.
+
 ## 0.49.0 (2026-12-04)
 
 ### Minor changes
