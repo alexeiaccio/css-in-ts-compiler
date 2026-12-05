@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T11:07:42Z
+updated_at: 2026-12-05T12:10:14Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -21,3 +21,11 @@ Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes eff
 Both routes ran against one runner (happy-dom DOM, solid-js 2.0.4 dev build): explicit accessors and plain reads compiled by an oxc transform. Same DOM at mount and through three clicks; 3 text writes per click each (count, parity, the child's doubled prop); same text nodes; views built once per component, 0 re-runs; `show` appears at the threshold. Uncompiled plain view: the click dispatches, the model changes, the text stays `count: 0`, 0 writes — the silent bug class the compiler removes.
 
 Compiler facts for the design: it must be API-aware, not syntactic — `h.el` children (after the tag), `h.show` condition, `h.child` property values, builder `.attr` value and `.children` are lazy; `.on`'s message and a nested `h.el` are not. 337 chars to 369, 0.3 ms steady per view. The accessor route needs no build step but 4 of the example's 5 arrows were hand-written; a missed one is silent. The wayfinder entry carries the numbers.
+
+## Third route: the model proxy (2026-12-05)
+
+No build step: a Proxy over the model returns the value when Solid's `getObserver()` reports an active computation and an accessor otherwise; the view body runs under `untrack`, so bare reads become computations and explicit thunks still read values. The accessor throws on `Symbol.toPrimitive`, so string/arithmetic use fails at the read. Same app and same numbers as the other two routes, plus a keyed list: `add` writes 1 (the new row only) and the old `li` keeps its node; `rename` writes 1. Arrows: 7 hand-written, 1 compiled, 4 with the proxy.
+
+The gap: a function is truthy, so a bare read in a boolean context (`?:`, `!`, `&&`, `||`) is silently wrong; everything else throws. Types close it (an `Accessor<T>` is not a `boolean`), at the cost of `model.count()` in expressions. The route depends on `getObserver()` being exported.
+
+Compiler caveat found: a helper returning a builder (`buttons(h)`) is wrapped as a value and becomes a text node — the rule is syntactic, so it needs a convention or types.

@@ -7538,3 +7538,28 @@ Green after: `build` 42/42, `build:packages` 35/35, `typecheck` 51/51, `lint` 0/
 byte-identical on 54 specs with Quint 0.35, `typecheck:quint` clean), `apps/csssky`, `apps/csssky-tui`,
 `@cssints/tui` (bomb 0.12 + OpenTUI 0.5.17), `apps/docs` build with its five unit suites, `icons`,
 `color-names` (32 004), `graph-layout`, `css-grammar`, `tools/ai-automation` 257, `cssints`.
+
+### A third route: the model proxy, and the one line the compiler still owns (2026-12-05)
+
+The runner can remove most hand-written thunks with no build step. A Proxy over the model returns the raw value when
+Solid's `getObserver()` says a computation is reading — an effect, a memo, a list row — and an accessor otherwise. The
+view body runs under `untrack`, so a bare read (`h.el("span", model.count)`, `h.each(model.items, …)`,
+`h.child(Double, { count: model.count })`) becomes a computation, while an explicit thunk still reads a value inside
+`() => model.count % 2`. The accessor throws on `Symbol.toPrimitive`, so a template string or arithmetic use fails at
+the read instead of rendering `() => target[key]`.
+
+Measured on the same app as the other two routes (counter, parity, child, `show`, and now a keyed list): identical DOM
+at mount and through five steps; 3 text writes per increment each; `add` writes 1 — only the new row — and the old row's
+`li` keeps its node at index 1; `rename` writes 1; views built once per component, 0 re-runs. Arrows in the view: 7
+hand-written, 1 compiled, 4 with the proxy.
+
+The line it cannot cross is a boolean context: a function is truthy, so `model.open ? a : b`, `!model.open`, `&&`, `||`
+are silently wrong — the coercion trap never runs. Everything else (strings, arithmetic, comparisons) throws. Types can
+close even that: the proxy's value is an `Accessor<T>`, so a bare accessor in a boolean position is a type error, and
+`model.count()` in an expression is the honest spelling. What types cannot do is let `model.count % 2` work inside a
+thunk while staying a value outside — the context switch is invisible to the checker, so the accessor stays callable
+and expressions say `()`. The route also leans on `getObserver()`, which is exported but not a documented contract.
+
+The compiler caveats from the same run: it is syntactic, so a helper that returns a builder (`buttons(h)`) looks like a
+value expression and was wrapped into a text node — it needs a convention or types; and `h.each` takes a lazy list but
+a row function that must not be wrapped, which the rule already distinguishes.
