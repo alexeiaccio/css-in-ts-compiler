@@ -7819,3 +7819,16 @@ the builder takes the returned accessor directly. Measured with the real package
 So the state edge is covered by the package and the hand-written bridge is not needed. The renderer and the view
 language are unchanged: values still mean re-run-and-patch, accessors or a compiler mean no re-run. SSR goes through
 `RegistryProvider`'s `initialValues` or `Hydration.hydrate` into the registry the provider uses.
+
+### The TEA runtime stays inside `@cssints/ds` (2026-12-05)
+
+`define`/`make`, the log with replay and rewind, the DOM patch and adopt host, `renderServer`, and the devtools panel
+live in `packages/ds/src/runtime` and `src/devtools.tsx`, not in a package of their own. The boundary is a consumer
+count: `@cssints/ds` is private and the only user, so extraction buys nothing yet and costs a name, a release and a
+second API to keep. The trigger to extract is a second consumer — an app or another design system — and the map in the
+bean `cssints-s7uf` is what the package would carry out.
+
+The Dialog slice is the proof the runtime carries a real APG component: model `{ open }`, messages for open, close,
+escape and the backdrop, focus commands after the render, `replay` over the log and `rewind` back through it, SSR to
+HTML, seroval over the model, and adoption with zero created nodes. Not covered: the Tab focus trap and nested dialog
+stacks of `dialog-modal.qnt` (the headless primitive leaves the trap to its fixture too).

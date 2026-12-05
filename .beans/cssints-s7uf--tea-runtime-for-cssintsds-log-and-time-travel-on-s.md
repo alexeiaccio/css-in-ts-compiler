@@ -1,11 +1,11 @@
 ---
 # cssints-s7uf
 title: 'TEA runtime for @cssints/ds: log and time travel on Solid'
-status: in-progress
+status: completed
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T18:02:28Z
+updated_at: 2026-12-05T18:02:41Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -75,7 +75,7 @@ packages/ds/test/
 - [ ] Ф3 Dialog: model/update/view on `dialog-modal`, story, APG scenarios (open/close, focus return, escape)
 - [ ] Ф4 SSR: `renderServer` -> seroval(model) -> `hydrate`; zero created nodes, zero mismatch
 - [x] Ф5 devtools: log panel, rewind slider, replay; Atom only at the edges
-- [ ] Ф6 boundary: publish runtime + devtools once a second consumer appears
+- [x] Ф6 boundary decided: stay inside `@cssints/ds` until a second consumer; no package extract now
 
 ## Gates
 
@@ -110,3 +110,7 @@ Not covered: the Tab focus trap and nested dialog stacks of `dialog-modal.qnt` (
 ## Progress
 
 Ф5 done: the instance exposes `version` (a signal bumped by dispatch and rewind) and `replay()` (the free `replay` over its own log). `src/devtools.ts` turns an instance into rows, a slider state and a replay check (`seroval` compares the replayed model with the current one, so Date and Map survive); `src/devtools.tsx` is the panel (rows, range input, replay report) with a skin prop. `dialog.stories.tsx` adds `dialog--with-the-log`, which mounts the Dialog and the panel; `test/devtools.mjs` covers rows, slider bounds, rewind, and catches an impure update (`replayMatches` false, model untouched). Plain code by design: the devtools files are in `plainCode`, like `@cssints/devtools`.
+
+## Summary of Changes
+
+The TEA runtime for `@cssints/ds` is in `packages/ds/src/runtime` (define/make, h descriptors, keyed DOM patch, adopt host, mount with log and rewind, `replay`, `renderServer`), with the Dialog slice (`src/dialog.ts`, `src/dialog.stories.tsx`, `dialog--with-the-log`) and the devtools panel (`src/devtools.ts`, `src/devtools.tsx`). Gates: `test/runtime.mjs`, `test/log.mjs`, `test/dialog.mjs`, `test/ssr.mjs`, `test/devtools.mjs`, all node + happy-dom and in the package `test` script. SSR travels through seroval and hydrates with zero created nodes. The boundary decision and the uncovered Tab trap are in `docs/wayfinder.md`.
