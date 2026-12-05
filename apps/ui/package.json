@@ -19,8 +19,8 @@
   },
   "dependencies": {
     "@cssints/css-grammar": "workspace:*",
-    "@cssints/graph-layout": "workspace:*",
     "@cssints/forms": "workspace:*",
+    "@cssints/graph-layout": "workspace:*",
     "@cssints/headless": "workspace:*",
     "@cssints/machine": "workspace:*",
     "@cssints/machine-inspector": "workspace:*",

@@ -6,7 +6,7 @@
 import { fileURLToPath } from "node:url";
 
 import cssints from "cssints/vite";
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
 
 const tui = (file: string) =>

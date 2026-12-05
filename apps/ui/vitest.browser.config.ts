@@ -1,5 +1,6 @@
 import solid from "@solidjs/vite-plugin";
 import cssints, { targets } from "cssints/vite";
+import type { PluginOption } from "vite-plus";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -11,7 +12,7 @@ export default defineConfig({
   plugins: [
     cssints({ evaluation: { inline: ["solid-js", "@solidjs/web", "@solidjs/signals"] } }),
     solid(),
-  ],
+  ] as PluginOption[],
   css: { transformer: "lightningcss", lightningcss: { targets } },
   // One Solid for the test and for the packages it exercises. The registry resolves `@cssints/*` from source
   // (`development`), and a second copy of Solid gives that copy its own "inside an effect callback" state: the
@@ -45,9 +46,6 @@ export default defineConfig({
       enabled: true,
       provider: playwright(),
       headless: true,
-      // A page per test file: the sheet a file imports is the CSS of the modules transformed by then, so a shared page keeps
-      // the first file's sheet and every later file reads classes it never got.
-      isolate: true,
       viewport: { width: 1280, height: 1024 },
       instances: [{ browser: "chromium" }],
       // The default waits 60 s for a worker's iframe to come up, which a busy machine (or a CI runner with a dozen other

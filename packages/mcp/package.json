@@ -52,7 +52,7 @@
     "@cssints/css-grammar": "workspace:*",
     "@cssints/devtools": "workspace:*",
     "@effect/platform-node": "catalog:",
-    "@effect/platform-node-shared": "4.0.0",
+    "@effect/platform-node-shared": "4.2.0",
     "cssints": "workspace:*",
     "effect": "catalog:",
     "playwright-core": "catalog:",

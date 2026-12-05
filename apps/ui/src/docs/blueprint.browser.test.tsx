@@ -10,20 +10,14 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Blueprint } from "./blueprint.tsx";
 
-const frame = (): Promise<void> => {
+const untilResized = (element: Element): Promise<void> => {
   const shown = Promise.withResolvers<void>();
-  requestAnimationFrame(() => requestAnimationFrame(() => shown.resolve()));
+  const watcher = new ResizeObserver(() => {
+    watcher.disconnect();
+    shown.resolve();
+  });
+  watcher.observe(element);
   return shown.promise;
-};
-
-const waitFor = async (done: () => boolean, limit = 2000): Promise<void> => {
-  const start = performance.now();
-  while (!done()) {
-    if (performance.now() - start > limit) {
-      throw new Error("waitFor timed out");
-    }
-    await frame();
-  }
 };
 
 const live: Array<() => void> = [];
@@ -206,9 +200,11 @@ describe("Blueprint", () => {
     ));
 
     const before = centre(dotFor(root, "Two")).y;
+    const resized = untilResized(root.querySelector(".blueprint__content")!);
     setHeight(96);
     flush();
-    await waitFor(() => centre(dotFor(root, "Two")).y > before + 20);
+    await resized;
+    expect(centre(dotFor(root, "Two")).y).toBeGreaterThan(before + 20);
     const part = partOf(root, "two").getBoundingClientRect();
     const dot = centre(dotFor(root, "Two"));
     expect(Math.abs(dot.x - part.right)).toBeLessThan(1);

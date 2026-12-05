@@ -18,18 +18,19 @@
   lost capture; `nodeProps.onPointerDown` starts a press; a press that travels less than `dragThreshold` (default 4 px, the
   pointer machine's `DRAG_PX`) is still a click, past it the link is pending, and the release commits on a node or cancels. The
   pointer capture is taken and released by the primitive, and the click a browser sends after a drag activates nothing.
-  
+
   `linking()` is the declarative half: while a drag runs it reports `{ from, point, to?, allowed }`, so a skin draws the one
   line a release would make without hit-testing; while a link is pending every other node carries
   `data-link-target="allowed" | "blocked"` — the reachable set as attributes. `apps/ui`'s diagram drops its own 6 px threshold
   and its forty lines of pointer plumbing.
+
 - eca2d20: `createNativeSwitch` is the platform's own switch: the state of `createSwitch` (`value` — a boolean or a getter —,
   `defaultValue`, `disabled`, `readOnly`, `onValueChange`, `feedback`, `setChecked`, `toggle`) spread on a real
   `<input type=checkbox switch role=switch>`. Space, the click, the label association, the form value and the autofill are the
   browser's, so the primitive returns no key handlers and no `checked` attribute that would fight the DOM property; `readOnly`
   undoes the platform's turn, since a checkbox has no read-only attribute. `role="switch"` is always set, so a browser without
   the `switch` attribute still announces a switch.
-  
+
   `apps/ui`'s `native-switch` starter is the consumer: it vendors `input-switch-polyfill` (Apache-2.0) into `public/` and loads
   it as a module script, because the polyfill resolves its own stylesheet with `import.meta.resolve` and a bundler moves that
   away from the file.
@@ -44,15 +45,16 @@
   cells the grid draws. The read is a snapshot on purpose (a cell's coordinates belong to the month its row was built for,
   and `monthDays()` rebuilds the rows when the month pages), so it is `untrack`ed instead of tracked: same values, and the
   grid no longer trips `STRICT_READ_UNTRACKED`.
-  
+
   The same annotation in the other primitives whose handlers, refs and effect callbacks read their own state once:
   `createMenu` (a ref's focus-group definition and shown state, and the controlled check a transition makes), `createRadioGroup`
   (which provider a ref builds), `createAccordion` (a toggle, both setters and the initial normalize) and `createFeed` (its
   API's paging, the load finish and fail, and the effect that settles an arriving batch). Reads that must follow stay tracked;
   only the deliberate snapshots say so. The kit's dev page counts 27 warnings where it counted 39.
-  
+
   `createVirtualizer`'s `sync`, which a ref calls first and the scrollport's own listener calls after, reads the scrollport
   through `untrack`: the element is the caller's, and the read is the signal's current value.
+
 - @cssints/machine@0.49.0
 
 ## 0.48.0
@@ -64,12 +66,13 @@
   ARIA included), and `snapshot()` is the group's observable state as JSON — the checked and focused radios by index, the
   disabled ones, the flavor and `aria-orientation`. A test, a demo script or an agent can move the widget without dispatching
   DOM events; read the snapshot after a flush.
-  
+
   `createListbox` carries the same pair: `act({ type: "next" | "previous" | "first" | "last" | "activate" })`,
   `act({ type: "type", text })`, `act({ type: "focus" | "click", index })` and `snapshot()` with the selection, the active
   option, focus, the count, the disabled options and the selection mode. A list moves by DOM focus, so its `act` focuses the
   option's element. Its two controlled props are memos now, not signals written by effects (the same relay a controlled value
   is not allowed to be).
+
 - 83085ff: `createToast` takes a `clock` (`systemClock` from `@cssints/machine` by default). The countdown reads it for the deadline
   and both timers, so a test passes `createFakeClock()` and advances the countdown deterministically: hovering 800 ms into a
   1200 ms toast, holding it past the deadline, and leaving is proven to resume with the 400 ms that were left rather than
@@ -84,10 +87,11 @@
   primitive's body and the ref only names the element it landed on. They used to be created inside the
   ref callback through `runWithOwner`, which 2.0.3 rejects — `onCleanup` in a ref callback is
   `CLEANUP_IN_FORBIDDEN_SCOPE`, and it threw on mount, halting the whole reactive graph of the host.
-  
+
   Found by the dev console in `effects-of-atmosphere`, which goes blank on 2.0.3 because its mode and
   pane controls are radio groups. The behaviour is unchanged: the roving group still attaches,
   reconciles and detaches on the same transitions, and the primitive's own suite (37 tests) is green.
+
 - @cssints/machine@0.48.0
 
 ## 0.47.0
@@ -105,11 +109,11 @@
 ### Patch Changes
 
 - 4a32347: `createWorkspace`'s panels actually hide: the inner tab list's controlled `value` now reads the workspace's own version signal, so `tabpanelProps(...).hidden` changes with the active tab — in 0.46.0 it never did, and every panel of a tabset stayed visible (a host had to derive `hidden` from `active()` itself).
-  
+
   Two options the first real host asked for:
-  
   - `initial`: where each tab starts. The dealt layout puts `ceil(n / 2)` tabs in the left tabset, which is a guess; a host that knows its layout (both tabs in the right one, a tab detached) says so instead of replaying `pick`/`drop` after mount — which also announced a move and asked for focus at load.
   - `labels`: the spoken name of a tabset. The defaults name the position in the row ("Left tabset"), which is wrong for a pane whose only tabset is not on the left.
+
 - @cssints/machine@0.46.1
 
 ## 0.46.0
@@ -117,15 +121,15 @@
 ### Minor Changes
 
 - 07e4957: `workspace`: tabs in tabsets, tabsets in a row with a floating and an edge group. The tabset half is APG Tabs (one tab list per tabset, roving focus, arrows inside a list, automatic activation); the workspace adds the delta `specs/patterns/workspace.qnt` models — a tab lives in exactly one home, a drop names its target as data (`tabset0` | `tabset1` | `tabsetF` | `float` | `edge-*`), an emptied tabset disappears unless `keepWhenEmpty`, a move is destructive, a copy names its destination (`copy(id, target)`) and keeps its source, and a refused drop changes nothing and keeps the tab in hand (`reason = "none"`).
-  
+
   A tab leaves the window as a serialisable value (`detach` → `{ id, data }`) and comes back (`attach`); the transport is the host's. Tear-off is deliberately absent — the platform reports no release position for a drag that ends outside the window — so "open in a window" is a button, not a gesture.
-  
+
   The keyboard move is not a drag: `Ctrl+Alt+ArrowLeft/Right` moves the focused tab along the row, `Ctrl+Alt+ArrowUp` floats it, `Ctrl+Alt+ArrowDown` docks the floating tabset, `Delete` closes a focused tab (VS Code's Move Editor to Next/Previous Group; `Ctrl+Cmd` on macOS). Plain arrows stay the tab list's.
-  
+
   `canDrop(change)` is the host's veto, the `onBeforeModelChange` seam: a change it refuses lands nowhere, keeps the tab in hand and says so in the live region. Every landed change is announced in words ("Logs moved to the right tabset", "Runs closed", "Files detached").
-  
+
   Verified by a differential walk over `workspaceSteps` against the generated model through the bridge, and by the ported scenarios in `scenarios/patterns/workspace.spec.json` on the real DOM.
-  
+
   `tabs`: the focusgroup item collection now drops elements that are no longer connected, so a host that removes an item from the start of its list leaves no detached entry for the provider to focus.
 
 ### Patch Changes
@@ -188,7 +192,7 @@
   topmost unit covering the column — so the order means what it means; a unit's `parts` carry its coverage
   by position, so a joined unit is a reusable sequence and retargeting it moves every step. `locked` says
   which column is the input, as a table's sort is a descriptor the host computes with.
-  
+
   The rail is a `toolbar` of menu buttons: arrows move focus, `Alt`+arrow reorders (the drag's keyboard
   route, where dragging is the pointer's), `Enter`/`Space`/`Shift+F10` opens the unit's menu (its span as
   checkboxes, the lock as radios, join with above, split, remove), and `Delete` removes. A unit's
@@ -213,8 +217,9 @@
 ### Patch Changes
 
 - 08b3264: The workspace's `typecheck` now checks the types it claims to. `scripts/typecheck.mjs` runs `effect-tsrs diagnostics` with `--type-check`, so ordinary TypeScript diagnostics are reported instead of only the Effect rules — no package passed the flag, so none of them was ever type-checked.
-  
+
   The fallout was one interface and two assertions: `DialogModalOptions`' optional members accept `undefined` explicitly (a host forwarding a value now compiles under `exactOptionalPropertyTypes`), and two tooltip assertions compare `hidden` to `true` instead of handing `string | boolean` to `waitFor`.
+
 - @cssints/machine@0.41.1
 
 ## 0.41.0
@@ -225,7 +230,7 @@
   vocabulary (`trigger`, `panel`, `option`, `menuitem`, `thumb`, `track`, `cell`, `row`, `header`, …). It is additive: no
   behaviour, no new option, no ARIA, no id or focus change — the value is a styling hook, typed `string` rather than a
   literal so a host or a `render` may still replace it.
-  
+
   The values are the de-facto vocabulary the fixtures already used (`test/*.fixture.tsx`), so a skin can attach to
   `[data-part="option"]` without the host inventing class names; the fixtures' own literals are now redundant and are
   gone, except where a fixture addresses one instance (`node${id}`, `cell:r,c`) and renames the part after the spread.
@@ -251,12 +256,13 @@
   `showModal()` for a modal drawer and `show()` for a non-modal one. A modal drawer hands the top layer, the focus
   containment and return, Escape, the outside press and the scroll lock to the platform; a non-modal one keeps the shell's
   Escape and outside press (a non-modal `dialog` has neither) and takes only the top layer.
-  
+
   On the native path the primitive keeps two contracts the platform does not give: the focus `showModal()` misses when the
   panel's controls are not laid out yet (a microtask after the flush, with `autofocus` on the least destructive control in
   the kit), and the APG's Tab wrap at the panel's ends — a native modal makes the rest of the page inert but lets Tab leave
   to the browser's chrome. `attachDialog` sets `tabIndex = -1` on the panel for the focus fallback (Solid's JSX forbids `tabindex` on a dialog), and no `aria-modal` (`showModal()`
   is the modal state).
+
 - 789a1b0: `createMenu` gains `overlay: "popover"` (the default stays `"inline"`): the list is a `popover` in the top layer, placed
   by the host's CSS anchor positioning (`position-anchor`, `top: anchor(bottom)`), and the platform's light dismiss and
   Escape arrive as a `toggle` — the primitive treats that as the same close a pointer outside the widget asks for, so a

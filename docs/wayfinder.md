@@ -7311,3 +7311,39 @@ the `animation` shorthand, which sets `animation-delay` too, and a member may no
 kernel reads `--_c` into `animation-delay` (after the shorthand, as every longhand there) and the method writes
 `calc((sibling-index() - 1) * <time>)` into it — the same var idiom as `--_d`, `--_e` and `--_g`. An engine without the
 sibling functions drops the declaration as invalid at computed-value time, and the entrance plays unstagged.
+
+## Dependency update: Effect 4.2, Vite+ 1.9, and the four things that broke (2026-12-05)
+
+Effect **4.1.5 → 4.2.0** (with `@effect/platform-node` and `-bun`), `@effect/tsgo` **0.57.0 → 0.76.0** (the
+patched compiler answers `tsc --version` = `7.0.2+effect-tsgo.0.76.0`), `vite-plus` **1.8.0 → 1.9.0** with its core
+`8.3.8001 → 8.4.0` and vitest **5.1.1 → 5.1.2**, `solid-js`/`@solidjs/web` **2.0.3 → 2.0.4** (with
+`@solidjs/compiler`/`babel-plugin` 2.0.3), `playwright` 1.65.2, `oxlint` **1.94 → 1.96**, `@interfere/landmines`
+**0.3.1 → 0.4.0**, `@changesets/cli` 3.1.0, `@types/node` 25.9.12. The Effect bump needed no code change: `typecheck`
+(51/51, every Effect diagnostic as an error) and the mcp/apg-specs/cssints suites passed on the first try.
+
+Four things came out of it, and each is a lesson rather than a version number:
+
+**`defineConfig` from `vite-plus` sees another copy of Vite.** The core is installed twice, peer-resolved — the app's
+`vite` alias and the one `vite-plus` depends on — same 8.4.0, different module identity, so the plugins (typed by one
+copy) are not `PluginOption` of the other. tsc 5.9 reports it as `TS2321 Excessive stack depth comparing types` (the
+comparison explodes before the real message). Six app configs now import `defineConfig` **from `vite`** (the alias,
+which is the core), and the one config that needs a `test` block — `apps/ui/vitest.browser.config.ts` — keeps
+`vite-plus` and asserts its plugin array to `PluginOption[]`. The docs' own guidance: "an unrewritten `vite` import still
+resolves through the alias".
+
+**`browser.isolate` left vitest 5.1.2's types** (the top-level `isolate: true` already did the job), so its two comment
+lines went with it and the `apps/ui` comment-budget ratchet is 2 852.
+
+**oxfmt now aligns markdown tables.** Ten files — the release `CHANGELOG`s and three `packages/headless/docs` pages —
+reflowed, 117 lines added and 87 removed, and `fmt:check` is the gate that says so.
+
+**landmines 0.4's `no-unsignaled-poll` caught the blueprint's test.** That file's bounded `waitFor` (an rAF loop with a
+deadline) had never been looked at: the slice that wrote it ran `lint`, not `lint:flakes`. It is now a
+`ResizeObserver` promise — the test waits on the signal that announces the change, exactly what the rule asks for.
+
+Green: `build` 42/42, `build:packages` 35/35, `typecheck` 51/51, `lint` 0/0, `lint:flakes` 0/0, `lint:comments` 6 874,
+`fmt:check`, `apps/ui` 1 076, `@cssints/apg-specs` 1 116, `@cssints/headless` 1 508, `@cssints/mcp`, `cssints`.
+
+Two reds are not this change: `apps/docs`' playground test wants a project per page and the tree has 126 pages against
+36 examples plus ~35 skips (a docs-content gap that predates the update; `docs.yml` deploys without running it), and a
+`bun run test` over all 88 tasks killed `apps/ui` with SIGKILL (137) under the load — alone it is 1 076 green.

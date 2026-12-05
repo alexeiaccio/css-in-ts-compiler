@@ -2,19 +2,6 @@
   "version": 1,
   "items": [
     {
-      "name": "machine-inspector",
-      "title": "Machine inspector",
-      "description": "A `@cssints/machine` definition as a diagram: the state the machine is in ringed, the events that state accepts as buttons that send them, and the log of every step",
-      "stories": [
-        {
-          "id": "machine-inspector--default",
-          "name": "Default",
-          "args": {},
-          "declares": []
-        }
-      ]
-    },
-    {
       "name": "card",
       "title": "Card",
       "description": "A surface and a frame with parts: `Card.Header`, `Card.Body`, `Card.Footer`",
@@ -307,6 +294,19 @@
         {
           "id": "diagram--smooth-step",
           "name": "Smooth step",
+          "args": {},
+          "declares": []
+        }
+      ]
+    },
+    {
+      "name": "machine-inspector",
+      "title": "Machine inspector",
+      "description": "A `@cssints/machine` definition as a diagram: the state the machine is in ringed, the events that state accepts as buttons that send them, and the log of every step",
+      "stories": [
+        {
+          "id": "machine-inspector--default",
+          "name": "Default",
           "args": {},
           "declares": []
         }

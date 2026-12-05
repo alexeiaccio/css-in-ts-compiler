@@ -19,10 +19,11 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   4 px threshold, the rail's midpoint, and the release that commits `!from` across it and suppresses the platform's click —
   the double toggle as state. The rail reads `--forms-at` and `data-forms-side` while it drags, and the static rules are
   unchanged.
-  
+
   `@cssints/apg-specs`: `specs/patterns/switch-drag.qnt` and its ten scenarios — a fallback switch rail's drag phase, the
   value at the press, the threshold, the midpoint and the swallowed click. The bridge replays against
   `@cssints/forms`' machine or against a DOM through the same vocabulary.
+
 - `@cssints/forms`: the native form controls drawn from a theme — `forms({ accent, surface, line, ink, radius?, size? })`
   with `checkbox()`, `radio()`, `switch()` (a rail only where the engine draws no `<input switch>`, told by
   `hasNativeSwitch()` from `./runtime`), and `range()`/`progress()` as `accent-color`; the tick, the dash, the dot
@@ -50,12 +51,13 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   the boundary is the middle of the ones the edge crosses, and the ideal y is the middle of the route's own segment in that
   channel. At one boundary the labels are ordered by that y, ties by route id, and stacked top-down — a label is only ever pushed
   down, so one pass places them with no search and no two overlap. A loop gets `boundary: -1` and a column beside its bracket.
-  
+
   `route`'s channel arithmetic moved into `channels(graph, layout, boxes)`, which both phases read; the router's output is
   byte-identical. Over 120 random graphs at the swept layouts all 379 labels are placed, 351 at their ideal band, 0.68 px mean and
   19.50 px worst drift, 79 of 119 boundaries carrying two or more labels and the deepest stack 12; a greedy first-fit places all
   379 too but only 342 at the ideal band (1.94 px mean, 48.00 px worst), so the search is not worth its cost. The phase costs
   10.36 µs a graph against `route`'s 30.58 and `place`'s 32.74 over 1 000 graphs.
+
 - A second router behind the same `route`: `route(graph, layout, boxes, { router: "lattice" })`, with `"channels"` the default
   and byte-identical. The lattice is the channel of one layer boundary — columns at a 6 px pitch with the strip's edges kept, rows
   the height of every slot on both sides plus a uniform grid the drawing shares — and an A\* minimises
@@ -74,18 +76,19 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   dummy-expanded graph — instead of the earliest layer every node can take; the default is `longest-path` and byte-identical.
   Longest path is not always the shortest drawing: `a→b` beside `x1→x2→b`, in the model order `a, x1, x2, b`, spans 4 at
   `a=0` and 3 at `a=1`.
-  
+
   The solver is a relaxation, not the exact min-cost flow: from the longest path it raises a node with more out-edges than
   in-edges into the highest layer its successors leave free, in reverse model order, until no single node can move. Each move
   shortens the sum by at least one and keeps every edge forward, so it terminates at a fixpoint — not necessarily the optimum.
   Brute force over every feasible layering of 411 graphs of up to 7 nodes finds it optimal on all 411; elk-rs with
   `elk.layered.layering.strategy: NETWORK_SIMPLEX` agrees on the specs' six graphs in layers and span, and over 60 seeded
   graphs of up to 40 nodes agrees in layers with a span of 153 against 149 (two graphs are 2 longer).
-  
+
   Over the 120-graph corpus the layer count stays 239, while dummies fall from 80 to 59, span from 459 to 438 and crossings
   from 65 to 55 after the sweep, with 12 graphs laid out shorter than the default. `assignLayers` costs 11.98 µs a graph
   against 2.11 and `layout` 19.57 against 8.75, while the whole pipeline is 375.34 µs against 432.25 against the sweep's fewer
   dummies. `test/layering.mjs` holds the invariants for both strategies and both oracles.
+
 - Octilinear routing as an option: `route(graph, layout, boxes, { directions: 8 })` turns a channel's vertical jog into one 45°
   segment when the height it changes fits before the next layer's boxes. The bands stay horizontal at the slots' heights (a long
   edge still passes through its dummy), the ports and stems are the orthogonal router's, and `directions: 4` — the default — is
@@ -105,63 +108,69 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   actions — `breakCycles` (reverse every edge that points backwards in model order), `assignLayers` (the longest path from a
   source over the broken graph) and `orderNodes` (group by layer, rank by model order) — plus `layout`, which composes them
   and returns `{ layers, ranks }` for a graph of `{ nodes, edges }` whose node array order is the model order.
-  
+
   The contract is `specs/patterns/graph-layout.qnt` of `@cssints/apg-specs`, and the package tests itself against it: the
   spec's eight scenarios replay against the engine, and a seeded differential walk drives the engine and the generated
   reference model with the same random steps, comparing the layers after every one. `@cssints/apg-specs` is a dev
   dependency and no published code imports it. No DOM, no reactivity, no dependencies.
+
 - Placement: `place(graph, layout, spacing?)` turns a layout into boxes. A layer is a column at its own x, its slots stack with
   `spacing.nodes`, the columns are `spacing.layers` apart, and the sizes come from `graph.sizes` — a node without one is a point,
   and so is every dummy. The boxes then move toward the median of their neighbours' centres and each layer settles onto its
   neighbours as one piece; a dummy is put on the straight line between the two nodes its edge joins and clamped into the gap of
   the layer it crosses, which is where the router will pass.
-  
+
   Over the specs' six graphs the placement is at least as straight as elk-rs with `nodePlacement.strategy: SIMPLE` — 80 px of
   total edge deviation against 102, five of the six graphs perfectly straight — with the same columns and no overlapping boxes.
   `test/placement.mjs` checks the invariants over 7 shapes and 120 seeded graphs, and `test/elk-placement.mjs` is the
   comparison, which fails if the columns differ, a box overlaps, or the placement is less straight than ELK's. A placement over
   the 1000-graph corpus costs 31 µs.
+
 - Ports on the border, one per edge: `route` no longer starts every edge at its source's midpoint. A node's outgoing edges get
   evenly spaced anchors along its right border, ordered by the height each leaves with; its incoming edges the same along the
   left, ordered by the height each arrives with. Two edges from one node therefore never share their stem, and the smallest graph
   shows it: the diamond's `a>b` leaves at a third of the border and `a>c` at two thirds.
-  
+
   Over 120 random graphs the shared corridors fell from 262 bundled segment pairs to 5 — only the ones inside a channel remain,
   which is the bundling a subway map draws once — and the routes still cut the drawn crossings to 168 against 539 at the model
   order. Against elk-rs with `elk.portConstraints: FIXED_SIDE` every route leaves and arrives on the modelled side; the port order
   agrees on 13 of 24 outgoing lists and 10 of 24 incoming, because ELK orders a target's ports by the edge order and this engine
   orders them by the height each arrives with.
+
 - Orthogonal routing: `route(graph, layout, boxes)` returns one polyline per edge, from the source's right border to the
   target's left. Every layer boundary is a channel; each edge crossing it gets a track of its own there, ordered by the height it
   leaves with, so two verticals never run on one line. The horizontals run at the slots' heights — which is how a long edge
   passes through its dummy — and a node's ports are the midpoints of its borders. The routes are monotone in x, touch each
   boundary between their ends once, and never enter a box.
-  
+
   Two routes can share a line only at a port they share or inside a channel, where lines bundling is what a subway map does: over
   120 random graphs that is 262 bundled corridor pairs, and per-edge lanes inside a channel are the next refinement. Drawn over
   the swept layouts the routes cut the crossings to 140 against 481 at the model order (71% fewer), which is the sweep's win
   surviving the drawing. A route costs 21 µs over the 1000-graph corpus, and the browser test draws one as an SVG path and lets
   the DOM measure it.
+
 - A second graph-layout spec, with the junction points made explicit. `specs/patterns/graph-layout-slots.qnt` runs the same six
   graphs through the same three phases, but phase 3 becomes slots: two per layer, holding the layer's nodes and the dummies of
   the long edges that pass through it. `src/patterns/graph-layout-slots.bridge.ts` maps the same scenario vocabulary onto it and
   projects the state as `{ slots }` — per layer, the node ids and the dummy ids (`ad@1`), sorted.
-  
+
   `test/patterns/graph-layout-slots.test.ts` replays its eight scenarios against the generated model and against elk-rs 0.12.2
   with the portable strategies pinned, and walks both with the same seeded steps. The dummies are read back from elk's routes:
   at each intermediate layer's x the edge has to be drawn in the gap between the boxes, which is what `slotsOfLayout` in
   `test/patterns/elk.ts` checks, so a route that skips the layer it spans or crosses it inside a node fails. `NoCrowdedLayer`
   and `AtMostOneLongEdgePerLayer` state the model's bound — two slots cannot hold two nodes and a dummy — as a property of
   these six graphs rather than a silent drop.
+
 - Slots, long edges as dummies, and crossing minimization. `orderSlots` (the renamed `orderNodes`) makes phase 3 the spec's:
   per layer, its nodes in model order and a dummy for each long edge crossing it, named `a>d@1`; `layout` now returns `slots`
   beside `layers` and `ranks`, and parallel edges are one line. `minimizeCrossings` runs barycentre sweeps and a greedy switch
   over those slots and returns the result only if it has fewer crossings, so composing it never costs one; `crossings` counts
   crossing pairs per layer boundary.
-  
+
   Over 1000 random graphs of up to 80 nodes the model order crosses 85 388 times and the sweep leaves 23 681 (72% fewer, 585
   graphs improved); a layout costs 7.6 µs and the sweep 329 µs on average, 6 ms at p99. The engine also replays the slots spec's
   scenarios and walks its generated model in Chromium, which is where the dummies are compared against elk-rs' own drawing.
+
 - `route(graph, layout, boxes, { shape: "spline" })` adds `Route.curve`, the same route as an SVG path with every bend rounded
   by a cubic whose tangent reach is capped at half of each adjacent segment and whose radius at 8 px; `points`, ports and
   `borders` stay the polyline's and the default drawing is byte-identical. Over the 8 shapes and 120 seeded graphs the drawing
@@ -181,21 +190,23 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   lost capture; `nodeProps.onPointerDown` starts a press; a press that travels less than `dragThreshold` (default 4 px, the
   pointer machine's `DRAG_PX`) is still a click, past it the link is pending, and the release commits on a node or cancels. The
   pointer capture is taken and released by the primitive, and the click a browser sends after a drag activates nothing.
-  
+
   `linking()` is the declarative half: while a drag runs it reports `{ from, point, to?, allowed }`, so a skin draws the one
   line a release would make without hit-testing; while a link is pending every other node carries
   `data-link-target="allowed" | "blocked"` — the reachable set as attributes. `apps/ui`'s diagram drops its own 6 px threshold
   and its forty lines of pointer plumbing.
+
 - `createNativeSwitch` is the platform's own switch: the state of `createSwitch` (`value` — a boolean or a getter —,
   `defaultValue`, `disabled`, `readOnly`, `onValueChange`, `feedback`, `setChecked`, `toggle`) spread on a real
   `<input type=checkbox switch role=switch>`. Space, the click, the label association, the form value and the autofill are the
   browser's, so the primitive returns no key handlers and no `checked` attribute that would fight the DOM property; `readOnly`
   undoes the platform's turn, since a checkbox has no read-only attribute. `role="switch"` is always set, so a browser without
   the `switch` attribute still announces a switch.
-  
+
   `apps/ui`'s `native-switch` starter is the consumer: it vendors `input-switch-polyfill` (Apache-2.0) into `public/` and loads
   it as a module script, because the polyfill resolves its own stylesheet with `import.meta.resolve` and a bundler moves that
   away from the file.
+
 - `@cssints/machine-inspector`: a machine as an inspector sees it — the states and transitions as a graph laid out by
   `@cssints/graph-layout`, the live state, the step log and the events a state accepts.
 - Two tools over the starter kit. `list_starters` answers from the registry behind ui.cssints.dev — each item's name,
@@ -214,7 +225,7 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   states, it counts as one condition (layer `_.b`), and `createGlobalTheme` does not take it, since a theme is not an entry
   state. A browser that does not know the at-rule ignores it and the element starts at its final style, so a component
   needs no fallback for it.
-  
+
   The devtools' sheet reader already parsed `@starting-style`; the engine could not print it, so a tooltip's entry scale had
   to be hand-written. `starting()` makes it a member, and the type test holds it out of `QueryWrap`.
 
@@ -234,15 +245,16 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   cells the grid draws. The read is a snapshot on purpose (a cell's coordinates belong to the month its row was built for,
   and `monthDays()` rebuilds the rows when the month pages), so it is `untrack`ed instead of tracked: same values, and the
   grid no longer trips `STRICT_READ_UNTRACKED`.
-  
+
   The same annotation in the other primitives whose handlers, refs and effect callbacks read their own state once:
   `createMenu` (a ref's focus-group definition and shown state, and the controlled check a transition makes), `createRadioGroup`
   (which provider a ref builds), `createAccordion` (a toggle, both setters and the initial normalize) and `createFeed` (its
   API's paging, the load finish and fail, and the effect that settles an arriving batch). Reads that must follow stay tracked;
   only the deliberate snapshots say so. The kit's dev page counts 27 warnings where it counted 39.
-  
+
   `createVirtualizer`'s `sync`, which a ref calls first and the scrollport's own listener calls after, reads the scrollport
   through `untrack`: the element is the caller's, and the read is the signal's current value.
+
 - `reveal()` and `appear()`: the fallback's held first frame is not a trap — print drops the animation, and focus inside
   the element runs it.
 
@@ -255,12 +267,13 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   ARIA included), and `snapshot()` is the group's observable state as JSON — the checked and focused radios by index, the
   disabled ones, the flavor and `aria-orientation`. A test, a demo script or an agent can move the widget without dispatching
   DOM events; read the snapshot after a flush.
-  
+
   `createListbox` carries the same pair: `act({ type: "next" | "previous" | "first" | "last" | "activate" })`,
   `act({ type: "type", text })`, `act({ type: "focus" | "click", index })` and `snapshot()` with the selection, the active
   option, focus, the count, the disabled options and the selection mode. A list moves by DOM focus, so its `act` focuses the
   option's element. Its two controlled props are memos now, not signals written by effects (the same relay a controlled value
   is not allowed to be).
+
 - `createToast` takes a `clock` (`systemClock` from `@cssints/machine` by default). The countdown reads it for the deadline
   and both timers, so a test passes `createFakeClock()` and advances the countdown deterministically: hovering 800 ms into a
   1200 ms toast, holding it past the deadline, and leaving is proven to resume with the 400 ms that were left rather than
@@ -275,7 +288,7 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   primitive's body and the ref only names the element it landed on. They used to be created inside the
   ref callback through `runWithOwner`, which 2.0.3 rejects — `onCleanup` in a ref callback is
   `CLEANUP_IN_FORBIDDEN_SCOPE`, and it threw on mount, halting the whole reactive graph of the host.
-  
+
   Found by the dev console in `effects-of-atmosphere`, which goes blank on 2.0.3 because its mode and
   pane controls are radio groups. The behaviour is unchanged: the roving group still attaches,
   reconciles and detaches on the same transitions, and the primitive's own suite (37 tests) is green.
@@ -301,9 +314,8 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
 ### Patch changes
 
 - `createWorkspace`'s panels actually hide: the inner tab list's controlled `value` now reads the workspace's own version signal, so `tabpanelProps(...).hidden` changes with the active tab — in 0.46.0 it never did, and every panel of a tabset stayed visible (a host had to derive `hidden` from `active()` itself).
-  
+
   Two options the first real host asked for:
-  
   - `initial`: where each tab starts. The dealt layout puts `ceil(n / 2)` tabs in the left tabset, which is a guess; a host that knows its layout (both tabs in the right one, a tab detached) says so instead of replaying `pick`/`drop` after mount — which also announced a move and asked for focus at load.
   - `labels`: the spoken name of a tabset. The defaults name the position in the row ("Left tabset"), which is wrong for a pane whose only tabset is not on the left.
 
@@ -312,21 +324,21 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
 ### Minor changes
 
 - `workspace`: tabs in tabsets, tabsets in a row with a floating and an edge group. The tabset half is APG Tabs (one tab list per tabset, roving focus, arrows inside a list, automatic activation); the workspace adds the delta `specs/patterns/workspace.qnt` models — a tab lives in exactly one home, a drop names its target as data (`tabset0` | `tabset1` | `tabsetF` | `float` | `edge-*`), an emptied tabset disappears unless `keepWhenEmpty`, a move is destructive, a copy names its destination (`copy(id, target)`) and keeps its source, and a refused drop changes nothing and keeps the tab in hand (`reason = "none"`).
-  
+
   A tab leaves the window as a serialisable value (`detach` → `{ id, data }`) and comes back (`attach`); the transport is the host's. Tear-off is deliberately absent — the platform reports no release position for a drag that ends outside the window — so "open in a window" is a button, not a gesture.
-  
+
   The keyboard move is not a drag: `Ctrl+Alt+ArrowLeft/Right` moves the focused tab along the row, `Ctrl+Alt+ArrowUp` floats it, `Ctrl+Alt+ArrowDown` docks the floating tabset, `Delete` closes a focused tab (VS Code's Move Editor to Next/Previous Group; `Ctrl+Cmd` on macOS). Plain arrows stay the tab list's.
-  
+
   `canDrop(change)` is the host's veto, the `onBeforeModelChange` seam: a change it refuses lands nowhere, keeps the tab in hand and says so in the live region. Every landed change is announced in words ("Logs moved to the right tabset", "Runs closed", "Files detached").
-  
+
   Verified by a differential walk over `workspaceSteps` against the generated model through the bridge, and by the ported scenarios in `scenarios/patterns/workspace.spec.json` on the real DOM.
-  
+
   `tabs`: the focusgroup item collection now drops elements that are no longer connected, so a host that removes an item from the start of its list leaves no detached entry for the provider to focus.
 
 ### Patch changes
 
 - `specs/patterns/workspace.qnt`: a copy names its destination, like a drop does. `copyTab` was pinned to `tab1`, which made "duplicate" mean "put the duplicate in the right tabset" for every host; it now takes one nondet `dest` over the drop targets, records it in `copyTo`, and refuses (reason `"none"`, nothing changed) when there is no tab in hand, the tab is out of the window, or the destination is the container the tab is already in. `CopyKeepsSource` still holds for every target, and `CopyNamesItsTarget` says a landed copy recorded where it was asked to go. The copy's duplicate and the existence of a container it alone would create stay the host's (see NOT MODELLED).
-  
+
   The bridge's `copy` step carries the target, and `onCopy`'s payload is the recorded destination in the host's vocabulary (`tabset0`, `tabsetF`, `edge-left`, …) instead of the literal `"tabset1"`. The scenario set gains a copy into an edge target (and a refused copy onto the tab's own container).
 
 ## 0.45.1 (2026-11-19)
@@ -387,13 +399,14 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   topmost unit covering the column — so the order means what it means; a unit's `parts` carry its coverage
   by position, so a joined unit is a reusable sequence and retargeting it moves every step. `locked` says
   which column is the input, as a table's sort is a descriptor the host computes with.
-  
+
   The rail is a `toolbar` of menu buttons: arrows move focus, `Alt`+arrow reorders (the drag's keyboard
   route, where dragging is the pointer's), `Enter`/`Space`/`Shift+F10` opens the unit's menu (its span as
   checkboxes, the lock as radios, join with above, split, remove), and `Delete` removes. A unit's
   `aria-label` is its span and its lock; every structural change is announced through a `createStatus`
   region, and only once the host's stack says it happened — a controlled host that refuses a request gets
   no message. Encodings stay decoration: the values remain text, `mark` being a smaller rendering of them.
+
 - The panel has a Motion section: what the page is running, read from `document.getAnimations()` (CSS transitions included) —
   the properties each keyframe sets, the duration and easing, the `animation-name` or transitioned property, the
   pseudo-element and the play state. Two controls beside it: **slow motion ×0.25**, which puts every running animation at a
@@ -417,7 +430,7 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
 ### Patch changes
 
 - The workspace's `typecheck` now checks the types it claims to. `scripts/typecheck.mjs` runs `effect-tsrs diagnostics` with `--type-check`, so ordinary TypeScript diagnostics are reported instead of only the Effect rules — no package passed the flag, so none of them was ever type-checked.
-  
+
   The fallout was one interface and two assertions: `DialogModalOptions`' optional members accept `undefined` explicitly (a host forwarding a value now compiles under `exactOptionalPropertyTypes`), and two tooltip assertions compare `hidden` to `true` instead of handing `string | boolean` to `waitFor`.
 
 ## 0.41.0 (2026-11-15)
@@ -428,7 +441,7 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   vocabulary (`trigger`, `panel`, `option`, `menuitem`, `thumb`, `track`, `cell`, `row`, `header`, …). It is additive: no
   behaviour, no new option, no ARIA, no id or focus change — the value is a styling hook, typed `string` rather than a
   literal so a host or a `render` may still replace it.
-  
+
   The values are the de-facto vocabulary the fixtures already used (`test/*.fixture.tsx`), so a skin can attach to
   `[data-part="option"]` without the host inventing class names; the fixtures' own literals are now redundant and are
   gone, except where a fixture addresses one instance (`node${id}`, `cell:r,c`) and renames the part after the spread.
@@ -450,12 +463,13 @@ All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is
   `showModal()` for a modal drawer and `show()` for a non-modal one. A modal drawer hands the top layer, the focus
   containment and return, Escape, the outside press and the scroll lock to the platform; a non-modal one keeps the shell's
   Escape and outside press (a non-modal `dialog` has neither) and takes only the top layer.
-  
+
   On the native path the primitive keeps two contracts the platform does not give: the focus `showModal()` misses when the
   panel's controls are not laid out yet (a microtask after the flush, with `autofocus` on the least destructive control in
   the kit), and the APG's Tab wrap at the panel's ends — a native modal makes the rest of the page inert but lets Tab leave
   to the browser's chrome. `attachDialog` sets `tabIndex = -1` on the panel for the focus fallback (Solid's JSX forbids `tabindex` on a dialog), and no `aria-modal` (`showModal()`
   is the modal state).
+
 - `createMenu` gains `overlay: "popover"` (the default stays `"inline"`): the list is a `popover` in the top layer, placed
   by the host's CSS anchor positioning (`position-anchor`, `top: anchor(bottom)`), and the platform's light dismiss and
   Escape arrive as a `toggle` — the primitive treats that as the same close a pointer outside the widget asks for, so a

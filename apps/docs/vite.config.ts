@@ -1,6 +1,6 @@
 import solid from "@solidjs/vite-plugin";
 import cssints, { cssTarget, targets } from "cssints/vite";
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "vite";
 
 import docs from "./plugin/docs.ts";
 import playground from "./plugin/playground.ts";

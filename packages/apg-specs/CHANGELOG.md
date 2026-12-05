@@ -17,10 +17,11 @@
   4 px threshold, the rail's midpoint, and the release that commits `!from` across it and suppresses the platform's click —
   the double toggle as state. The rail reads `--forms-at` and `data-forms-side` while it drags, and the static rules are
   unchanged.
-  
+
   `@cssints/apg-specs`: `specs/patterns/switch-drag.qnt` and its ten scenarios — a fallback switch rail's drag phase, the
   value at the press, the threshold, the midpoint and the swallowed click. The bridge replays against
   `@cssints/forms`' machine or against a DOM through the same vocabulary.
+
 - 0a08866: A layered graph layout spec, replayed against elk-rs. `specs/patterns/graph-layout.qnt` models the discrete part of Eclipse
   Layout Kernel's pipeline — cycle breaking, layer assignment, ordering — over four nodes and six pair slots, and
   `src/patterns/graph-layout.bridge.ts` maps the scenario vocabulary (`set_graph` with one of six graphs, the three phases,
@@ -34,7 +35,7 @@
   graphs through the same three phases, but phase 3 becomes slots: two per layer, holding the layer's nodes and the dummies of
   the long edges that pass through it. `src/patterns/graph-layout-slots.bridge.ts` maps the same scenario vocabulary onto it and
   projects the state as `{ slots }` — per layer, the node ids and the dummy ids (`ad@1`), sorted.
-  
+
   `test/patterns/graph-layout-slots.test.ts` replays its eight scenarios against the generated model and against elk-rs 0.12.2
   with the portable strategies pinned, and walks both with the same seeded steps. The dummies are read back from elk's routes:
   at each intermediate layer's x the edge has to be drawn in the gap between the boxes, which is what `slotsOfLayout` in
@@ -64,7 +65,7 @@ No changes in this release.
 ### Patch Changes
 
 - 5ebf482: `specs/patterns/workspace.qnt`: a copy names its destination, like a drop does. `copyTab` was pinned to `tab1`, which made "duplicate" mean "put the duplicate in the right tabset" for every host; it now takes one nondet `dest` over the drop targets, records it in `copyTo`, and refuses (reason `"none"`, nothing changed) when there is no tab in hand, the tab is out of the window, or the destination is the container the tab is already in. `CopyKeepsSource` still holds for every target, and `CopyNamesItsTarget` says a landed copy recorded where it was asked to go. The copy's duplicate and the existence of a container it alone would create stay the host's (see NOT MODELLED).
-  
+
   The bridge's `copy` step carries the target, and `onCopy`'s payload is the recorded destination in the host's vocabulary (`tabset0`, `tabsetF`, `edge-left`, …) instead of the literal `"tabset1"`. The scenario set gains a copy into an edge target (and a refused copy onto the tab's own container).
 
 ## 0.45.1
