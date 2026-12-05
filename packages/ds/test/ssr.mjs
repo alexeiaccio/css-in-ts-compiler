@@ -40,7 +40,10 @@ const App = define({
       h.el("span", `tags: ${model.tags.size}`),
       h.el("button").on("click", { tag: "Inc" }).children("+"),
       h.el("button").on("click", { tag: "Add" }).children("add"),
-      h.el("ul", h.for(model.items, (item) => h.el("li", item.title))),
+      h.el(
+        "ul",
+        h.for(model.items, (item) => h.el("li", item.title)),
+      ),
     ),
 }).make();
 
