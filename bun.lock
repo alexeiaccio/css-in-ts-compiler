@@ -303,6 +303,7 @@
         "@cssints/reset": "workspace:*",
         "@cssints/stories": "workspace:*",
         "cssints": "workspace:*",
+        "seroval": "^1.8.2",
       },
       "devDependencies": {
         "@solidjs/vite-plugin": "catalog:",
