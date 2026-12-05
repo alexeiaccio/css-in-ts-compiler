@@ -19,7 +19,7 @@
     "./view": "./src/view.ts"
   },
   "scripts": {
-    "test": "vp test run",
+    "test": "node test/contrast.mjs && vp test run",
     "typecheck": "node ../../scripts/typecheck.mjs",
     "dev": "vp dev --config vite.dev.config.ts"
   },

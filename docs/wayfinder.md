@@ -7661,3 +7661,26 @@ turns them into a string and `{}`.
 
 Not covered: the keyed list (`each` needs a per-row hydration protocol, the hard part), an empty dynamic text (no node
 to adopt), and Solid's server build (the server evaluates once, so there is no reactivity to run).
+
+## Argot's token pairs, and the dark theme nobody was measuring (2026-12-05)
+
+Argot (`argot-css` 0.1.0: 63 files, 5 083 lines, 350 tests in 11 s) pairs its semantic tokens as data
+(`pairsWith`) and lints WCAG 2.1 contrast on each pair it finds in a stylesheet. The layout-blind part is
+weaker than it sounds — it compares two declarations, not what a component painted — but the data model
+pointed at a real hole of ours.
+
+`packages/ds/src/theme.ts` called `check.contrast` six times on `t`, the **light** theme's handles.
+`createGlobalTheme(t, media("(prefers-color-scheme: dark)"), darkTokens)` defines the dark theme, but
+handles carry the default values, so **the dark pairs were never measured** — a token could drift to an
+unreadable colour and every gate stayed green.
+
+The pairs are `contrastPairs` in `packages/ds/src/tokens.ts` now (seven, each with its floor, `satisfies`
+the light theme's colour names so a typo is a type error), the build loops over them for the light theme,
+and `packages/ds/test/contrast.mjs` measures **light and dark** with the engine's own maths
+(`src/color.ts`). Proof it can fail: `dark: muted on page is 1.35:1, under 4.5:1` — the number a `muted`
+of `oklch(0.30 0 0)` produces. The one pair the list adds, `muted` on `surface` at 4.5, holds in both
+modes; had it not, the token would have been the problem.
+
+The research note is `docs/research/argot-comparison.md`. Not taken: the postcss processor and stylelint
+(our sheet is emitted, not written), and the fixed 85-slot vocabulary (a product's list lives in the
+product — `apps/docs/src/tokens.json` — not in the engine).

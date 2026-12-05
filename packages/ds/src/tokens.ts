@@ -39,6 +39,25 @@ export const lightTokens = {
 };
 
 /**
+ * The pairs a reader meets on a page, and the ratio each must reach: the same list drives the build-time check of the
+ * light theme in `theme.ts` and the node test that checks every mode of the data, so the dark tokens cannot drift
+ * unchecked.
+ */
+export const contrastPairs = [
+  { fg: "text", bg: "page", min: 7 },
+  { fg: "text", bg: "surface", min: 7 },
+  { fg: "muted", bg: "page", min: 4.5 },
+  { fg: "muted", bg: "surface", min: 4.5 },
+  { fg: "onAccent", bg: "accent", min: 4.5 },
+  { fg: "danger", bg: "surface", min: 4.5 },
+  { fg: "focusRing", bg: "page", min: 3 },
+] as const satisfies ReadonlyArray<{
+  fg: Exclude<keyof typeof lightTokens.color, "$type">;
+  bg: Exclude<keyof typeof lightTokens.color, "$type">;
+  min: number;
+}>;
+
+/**
  * The dark mode: the same names with the text light and the page dark, and the accent one step lighter, so a component that
  * reads a token follows `prefers-color-scheme` with no prop and no second skin.
  */
