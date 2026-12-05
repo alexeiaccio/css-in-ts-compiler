@@ -24,6 +24,7 @@
     "lint": "vp lint",
     "lint:flakes": "oxlint -c tools/flakes.oxlintrc.jsonc packages apps tools",
     "lint:comments": "node scripts/comment-budget.mjs",
+    "oracle:gaps": "node scripts/oracle-gaps.mjs",
     "lint:fix": "vp lint --fix",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check"

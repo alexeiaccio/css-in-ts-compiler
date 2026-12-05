@@ -139,6 +139,32 @@ printer, a certificate that the printer means what the core means, and a build t
 when a layer is crossed. We have the first three in places (`cssints/clay`, the C emitter;
 the twin's grammar; `projection.ts` in `@cssints/devtools`) and none of the fourth.
 
+## Quint in Lean: our own specs can now be proven
+
+<https://quint.sh/posts/quint-and-lean>, 2026-11-27, Quint 0.35.0.
+
+This one changes the arithmetic for us, because our oracle is written in Quint. Quint now
+**embeds** its specs in Lean through Veil — `quint_module "spec.qnt"` reads the spec every
+time the Lean file is checked, so there is no second copy to drift — and the CLI drives it:
+
+- `quint verify --backend veil` model-checks the spec with Veil's compiled checker (verified
+  in Lean, as TLC is not);
+- `--proofs` checks a Lean file's theorem for each invariant, and **refuses a proof whose
+  statement differs from the one the spec states**, or that rests on `sorry` or an axiom
+  beyond `propext`, `Classical.choice`, `Quot.sound`;
+- `--synthesize-invariant` searches for the clauses that make an invariant inductive;
+- `--symbolic` runs the SMT encoding for bounded executions, and `--trust-smt` is an explicit
+  opt-in because Lean's kernel does not check the solver's answers.
+
+For a spec, this is the step from "400 seeded traces agree" to "holds in every reachable
+state". It is not the step we need for a widget: the theorem is about the Quint model, and
+the model ↔ Chromium bridge is still our replay. But it removes the weakest part of our
+current story — that the specs themselves are only ever _executed_.
+
+Nothing here has been run in this repository yet: we pin `@informalsystems/quint` 0.32.0,
+the backend arrives in 0.35, and `quint veil status` reports Veil not installed (it builds
+Lean plus Veil on first use). It is a measured decision, not a switch.
+
 ## TanStack Oracles: the cheap 80 %
 
 <https://tanstack.com/blog/introducing-tanstack-oracles>, 2026-12-03.
@@ -169,9 +195,16 @@ is a hole in the spec, and it is cheaper to find than the bug it would have let 
 
 ## What we take
 
-1. **An oracle-gaps pass for the two suites we trust.** A table of `{file, find, replace,
-suite}` and a runner that applies one textual mutant at a time and reports which tests
-   stayed green. No dependency, one script; a survivor is a spec bug until proven lawful.
+1. **An oracle-gaps pass for the two suites we trust.** Built: `scripts/oracle-gaps.mjs`
+   (`bun run oracle:gaps`) — a table of `{file, find, replace, suite, expected, why}`, a
+   calibration run of each suite on the clean tree, one textual mutant at a time, the file
+   restored in a `finally`, and the survivors reported. The first run found the hole this
+   note argues for: replacing `roving()` with `selected()` in
+   `packages/headless/src/tabs.ts` — so a _controlled_ selection pointing at a disabled tab
+   takes the tab stop — left all 45 tests in `tabs.browser.test.tsx` green. One test now
+   covers it. Three mutants died; two survive for stated reasons: the sweep's depth is a
+   quality choice the contract does not pin (four rounds 23 681 crossings, one round
+   26 367, over 1000 graphs), and the stable sort makes the position tie-break equivalent.
 2. **A rule for any future "verified" claim:** name the bridge. Model ↔ implementation is
    checked by replay (we do that) or by a certificate (we do not have one); a proof about the
    model alone is a statement about the model alone. LeanUI is what that costs at scale:
@@ -180,7 +213,9 @@ suite}` and a runner that applies one textual mutant at a time and reports which
 3. **Nothing else.** Lean plus Mathlib buys us no confidence our replay does not: our unit of
    correctness is a widget's behaviour in Chromium, and a kernel cannot see Chromium. The
    proof-shaped work we already have — Quint as the oracle, the scenario replay, the
-   differential walks — is the right size for the question.
+   differential walks — is the right size for the question. The one Lean path worth measuring
+   is Quint's own backend, because it proves the spec we already write rather than a second
+   copy of it; it is a bean, not a dependency.
 
 ## Sources
 
@@ -194,3 +229,5 @@ suite}` and a runner that applies one textual mutant at a time and reports which
 - Falkara: <https://github.com/falkara/workspace> — `README.md`, `theory/README.md`,
   `theory/lakefile.toml`, `theory/Certificate/`, `theory/FalkaraTest/Axioms.lean`.
 - Oracles: <https://tanstack.com/blog/introducing-tanstack-oracles>.
+- Quint in Lean: <https://quint.sh/posts/quint-and-lean>, `quint-co/quint`'s `lean/` and
+  `CHANGELOG.md` (v0.35.0); `quint veil status` on this machine: not installed.

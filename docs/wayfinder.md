@@ -7393,3 +7393,33 @@ Our side, for comparison: 54 Quint specs, 87 scenario files, 531 lines of replay
 `packages/apg-specs/src/scenario.ts`, seeded walks over 400 + 120 + 120 graphs. What we lack is
 the second loop: nothing asks whether a mutated widget would still pass. One script, no
 dependency, and a survivor is a spec bug.
+
+## The second loop: a mutant that survives is a blind check (2026-12-05)
+
+TanStack's Oracles post names the loop we never closed: a passing suite says the checks were
+satisfied, not that they could ever fail. `scripts/oracle-gaps.mjs` (5 mutants, two suites)
+closes it for the two places we trust most. Calibration runs first — a suite that is red on
+the clean tree cannot judge a mutant — then one textual mutant at a time, restored in a
+`finally`, and a mutant either dies or carries `expected: "survived"` and the reason it is
+lawful.
+
+The first run: **3 killed, 1 hole, 1 equivalence**.
+
+- `tabs/roving` — `roving()` returning `selected()` instead of falling back to the first
+  enabled tab **survived** `test/tabs.browser.test.tsx` (45 tests). The rule ("a disabled tab
+  never takes the tab stop", base-ui's) was written in the source and checked only for arrow
+  navigation, never for a _controlled_ value pointing at a disabled tab. One test now covers
+  it (`value: 1, disabled: [1]` → `focusgroupstart` on tab 0), and the mutant dies.
+- `tabs/tabindex` (drop the `-1` opt-out) — killed.
+- `graph-layout/no-guard` (return the swept layout even when it is worse) — killed.
+- `graph-layout/single-sweep` — lawful: the published contract is "no more crossings", and
+  one round still honours it. The depth is a quality choice nothing pins: `bench` measures
+  **23 681** crossings in four rounds and **26 367** in one on 1000 graphs, and no test
+  asserts either number, on purpose (the file's header says a check is a property, not a
+  recorded output).
+- `graph-layout/no-tie-break` — lawful: `Array.prototype.sort` is stable and the blocks
+  arrive in model order, so the position tie-break restates the order the array already has.
+
+The cost is the suites themselves: `tabs.browser.test.tsx` is 37 s per run, so the two tabs
+mutants plus calibration are 1 m 51 s; the graph-layout mutants are 0.7 s in total.
+`--self-check` (byte-exact apply/restore, every `find` occurring once) needs no browser.

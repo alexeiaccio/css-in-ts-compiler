@@ -312,6 +312,17 @@ describe("createTabs x native focusgroup (real keys)", () => {
       }
     },
   );
+
+  it("moves the tab stop off a controlled selection that points at a disabled tab", () => {
+    const mounted = mountNative({ value: 1, disabled: [1] });
+    try {
+      expect(mounted.tab(1).getAttribute("aria-selected")).toBe("true");
+      expect(mounted.tab(1).hasAttribute("focusgroupstart")).toBe(false);
+      expect(mounted.tab(0).hasAttribute("focusgroupstart")).toBe(true);
+    } finally {
+      mounted.dispose();
+    }
+  });
 });
 
 describe("createTabs x spec (differential walk)", () => {
