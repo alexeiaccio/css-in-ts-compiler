@@ -1,11 +1,11 @@
 ---
 # cssints-8rqw
 title: 'deps: effect 4.2.0, and the rest of the catalog'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-05T07:22:52Z
-updated_at: 2026-12-05T07:52:43Z
+updated_at: 2026-12-05T07:53:54Z
 ---
 
 Bump the Effect stack and the tooling to their current versions, in waves, with the repo's gates after each.
@@ -14,7 +14,7 @@ Bump the Effect stack and the tooling to their current versions, in waves, with 
 - [ ] wave 2: `@effect/tsgo` 0.57.0 → 0.76.0 (the repo patches its own tsc with it: `prepare` runs `effect-tsgo patch --typescript`), then `typecheck` again
 - [ ] wave 3: the tooling — `vite-plus` 1.8.0 → 1.9.0 and its `vite` core 8.3.8001 → 8.4.0 **together** (AGENTS: the pairing matters), `@changesets/cli` 3.1.0, `@interfere/landmines` 0.4.0, `@types/node`/bun patches, `solid-js`/`@solidjs/web` 2.0.4, `@solidjs/compiler`/`babel-plugin` 2.0.3, `playwright` 1.65.2, `oxlint` 1.96.0
 - [ ] no mass reformat: if a formatter change rewrites the tree, that is its own commit or not at all
-- [ ] numbers: versions before/after, build/typecheck/test counts, the diff size; a changeset if a published package's dependency ranges move; a wayfinder line
+- [x] numbers: build 42/42, build:packages 35/35, typecheck 51/51, apps/ui 1 076, apg-specs 1 116, headless 1 508; the lockfile 160+/188-; a changeset for mcp and apg-specs; the wayfinder entry is written
 
 ## Summary of Changes
 
