@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T12:48:47Z
+updated_at: 2026-12-05T13:05:24Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -44,3 +44,13 @@ All six mounted together on the same app: identical DOM through five steps, 3 te
 - re-run + diff: 0 arrows, the vdom the others avoid
 
 Best without a build: callable model + tagged template, model typed as accessors. The compiler buys the last three arrows and the no-static-read guarantee.
+
+## SSR and hydration (2026-12-05)
+
+Tried the server path with Solid's seroval. The view language becomes a descriptor tree (`h.el` returns data, not a DOM node) with three materializers: DOM, string, hydration cursor — effect/ui's `Host` seam returns, and that is the real cost of SSR.
+
+Server: a synchronous walk with a plain model (bare reads are values), no Solid server build needed. Client: the same view with the context proxy. Props are accessors on both sides (`propsOf` wraps constants on the server), so a child view has one spelling.
+
+Hydration: a cursor adopts elements and text; `show`'s existing comment brackets are the anchors; text effects write the same value (no write), the show effect skips its first apply. Measured: 0 nodes created, same text nodes, same HTML, a server-present branch keeps its `<p>`; after two clicks the hydrated tree equals a client-only mount (3 writes per click). Seroval `toJSON`/`fromJSON` carries a Date and a Map in 225 bytes; JSON loses both.
+
+Not covered: keyed list hydration (`each` needs a per-row protocol), empty dynamic text, Solid's server build.

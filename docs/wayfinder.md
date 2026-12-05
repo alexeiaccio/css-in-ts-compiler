@@ -7638,3 +7638,26 @@ not a `boolean` — at the cost of `()` in expressions, which the callable model
 
 Best without a build: the callable model plus the tagged template — 3 arrows, no markers, no `getObserver` — with the
 model typed as accessors. The compiler still buys the last three arrows and the guarantee that no read is left static.
+
+### SSR and hydration on the runner: the view becomes data again (2026-12-05)
+
+Tried the server path on the same runner, with Solid's seroval for the state. The view language had to change shape:
+`h.el` returns a descriptor (tag, attrs, handlers, kids) instead of a DOM node, and three materializers consume it — the
+DOM one with Solid's effects, a string one for the server, a cursor one for hydration. That is effect/ui's `Host` seam
+coming back, and it is the real cost of SSR: a runner that builds DOM directly cannot hydrate.
+
+The server is a synchronous walk: the same view with a plain model (bare reads are values) evaluates once, so no Solid
+server build is needed; the client builds the same view with the context proxy. Props are accessors on both sides —
+`propsOf` wraps constants on the server — so a child view has one spelling, `h.props.count()`.
+
+Hydration is a cursor over the server's nodes: elements and text are adopted, the `show`'s comment brackets
+(`<!--show-->`/`<!--/show-->`) are the anchors, the text effects' first run writes the same value (no write), and the
+show effect skips its first apply. Measured: 0 elements and 0 text nodes created, the same text nodes before and after,
+the same HTML, and a branch that was present on the server (`count` 2) keeps its `<p>`. After two clicks the hydrated
+tree equals a client-only mount, 3 text writes per click.
+
+Seroval (`toJSON`/`fromJSON`, not `serialize`, which is code) carries a `Date` and a `Map` in 225 bytes; plain JSON
+turns them into a string and `{}`.
+
+Not covered: the keyed list (`each` needs a per-row hydration protocol, the hard part), an empty dynamic text (no node
+to adopt), and Solid's server build (the server evaluates once, so there is no reactivity to run).
