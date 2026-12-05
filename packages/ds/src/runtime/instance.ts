@@ -12,15 +12,17 @@ import type { Accessor, Store } from "solid-js";
 import { type Command, type Component, applyUpdate, initOf } from "./define.ts";
 import { adoptRoot, createDom, materialize, patch } from "./dom.ts";
 import { createH, type Tree } from "./h.ts";
-import type { Entry } from "./log.ts";
+import { type Entry, replay } from "./log.ts";
 
 export interface Instance<Model, Message> {
   readonly store: Store<Model>;
   readonly model: Accessor<Model>;
   readonly log: Array<Entry<Model, Message>>;
   readonly events: Array<Message>;
+  readonly version: Accessor<number>;
   readonly dispatch: (message: Message) => void;
   readonly rewind: (index: number) => void;
+  readonly replay: () => Model;
   readonly dispose: () => void;
 }
 
@@ -46,12 +48,14 @@ export const mount = <Model extends object, Message, Props>(
     const [store, setStore] = createStore<Model>(initial as never);
     const log: Array<Entry<Model, Message>> = [];
     const events: Array<Message> = [];
+    const [version, setVersion] = createSignal(0, { equals: false });
     const dom = createDom<Message>((message) => dispatch(message));
     const h = createH<Message>();
 
     function dispatch(message: Message): void {
       const step = applyUpdate(component, props, untrack(model), message);
       log.push({ seq: log.length, message, model: step.model });
+      setVersion((current) => current + 1);
       setModel(() => step.model);
       setStore(reconcile(step.model, "id"));
       for (const event of step.events) events.push(event);
@@ -66,6 +70,7 @@ export const mount = <Model extends object, Message, Props>(
       const entry = index < 0 ? undefined : log[index];
       const next = entry === undefined ? initial : entry.model;
       log.length = index + 1;
+      setVersion((current) => current + 1);
       setModel(() => next);
       setStore(reconcile(next, "id"));
       flush();
@@ -91,8 +96,15 @@ export const mount = <Model extends object, Message, Props>(
       model,
       log,
       events,
+      version,
       dispatch,
       rewind,
+      replay: () =>
+        replay(
+          component,
+          props,
+          log.map((entry) => entry.message),
+        ),
       dispose: () => disposeRoot(),
     } satisfies Instance<Model, Message>;
   });

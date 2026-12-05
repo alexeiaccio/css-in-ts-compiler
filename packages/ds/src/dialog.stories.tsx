@@ -1,8 +1,9 @@
 import type { Meta, Story } from "@cssints/stories";
 import * as css from "cssints" with { type: "cssints" };
-import { onCleanup, onSettled } from "solid-js";
+import { Show, createSignal, onCleanup, onSettled } from "solid-js";
 
 import { Dialog, type DialogMessage, type DialogModel, type DialogProps } from "./dialog.ts";
+import { type DevtoolsSkin, RuntimeDevtools } from "./devtools.tsx";
 import { type Instance, mount } from "./runtime/index.ts";
 import { t } from "./theme.ts" with { type: "cssints" };
 
@@ -71,25 +72,114 @@ const dismiss = css.cn(
 
 const skin = { root, trigger, backdrop, dialog, title, body, dismiss };
 
+const stack = css.cn(css.display("grid"), css.gap(t.space.lg));
+
+const muted = css.cn(css.color(t.color.muted));
+
+const panel = css.cn(
+  css.display("grid"),
+  css.gap(t.space.sm),
+  css.padding(t.space.md),
+  css.border("1px solid", t.color.line),
+  css.borderRadius(t.radius.md),
+  css.bg(t.color.surface),
+  css.color(t.color.text),
+  css.fontSize(t.font.sizeSm),
+);
+
+const bar = css.cn(
+  css.display("flex"),
+  css.alignItems("center"),
+  css.justifyContent("space-between"),
+  css.gap(t.space.sm),
+);
+
+const list = css.cn(
+  css.margin("0"),
+  css.padding("0"),
+  css.listStyle("none"),
+  css.display("grid"),
+  css.gap(t.space.xs),
+  css.maxHeight("10rem"),
+  css.overflow("auto"),
+);
+
+const row = css.cn(
+  css.width("100%"),
+  css.padding(t.space.sm, t.space.md),
+  css.border("1px solid", "transparent"),
+  css.borderRadius(t.radius.sm),
+  css.bg("transparent"),
+  css.color(t.color.text),
+  css.fontSize(t.font.sizeSm),
+  css.textAlign("start"),
+  css.cursor("pointer"),
+);
+
+const current = css.cn(css.bg(t.color.accent), css.color(t.color.onAccent));
+
+const replay = css.cn(
+  css.padding(t.space.sm, t.space.md),
+  css.border("1px solid", t.color.line),
+  css.borderRadius(t.radius.md),
+  css.bg(t.color.surface),
+  css.color(t.color.text),
+  css.fontSize(t.font.sizeSm),
+  css.cursor("pointer"),
+);
+
+const devtoolsSkin: DevtoolsSkin = {
+  root: panel,
+  bar,
+  count: muted,
+  list,
+  row,
+  current,
+  replay,
+  result: muted,
+};
+
 interface Mounted {
   host?: HTMLDivElement;
   instance?: Instance<DialogModel, DialogMessage>;
 }
 
-const DialogView = (props: DialogProps) => {
+const useDialog = (props: DialogProps) => {
+  const [instance, setInstance] = createSignal<Instance<DialogModel, DialogMessage>>();
   const mounted: Mounted = {};
   onCleanup(() => mounted.instance?.dispose());
   onSettled(() => {
     if (mounted.host !== undefined && mounted.instance === undefined) {
       mounted.instance = mount(Dialog, { ...props }, mounted.host);
+      setInstance(mounted.instance);
     }
   });
+  const attach = (element: HTMLDivElement) => {
+    mounted.host = element;
+  };
+  return { instance, attach };
+};
+
+const DialogView = (props: DialogProps) => {
+  const dialog = useDialog(props);
+  return <div ref={dialog.attach} />;
+};
+
+const DialogLogView = (props: DialogProps) => {
+  const dialog = useDialog(props);
   return (
-    <div
-      ref={(element) => {
-        mounted.host = element;
-      }}
-    />
+    <div class={stack}>
+      <div ref={dialog.attach} />
+      <Show when={dialog.instance()}>
+        {(instance) => (
+          <RuntimeDevtools
+            instance={instance()}
+            label={(message) => message.type}
+            skin={devtoolsSkin}
+          />
+        )}
+      </Show>
+    </div>
   );
 };
 
@@ -109,3 +199,8 @@ export default {
 export const Closed: Story<DialogProps> = {};
 
 export const Opened: Story<DialogProps> = { name: "Opened", args: { defaultOpen: true } };
+
+export const WithTheLog: Story<DialogProps> = {
+  name: "With the log",
+  render: (args) => <DialogLogView {...args} />,
+};

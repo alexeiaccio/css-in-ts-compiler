@@ -149,6 +149,8 @@ const plainCode = [
   "packages/headless/**",
   "packages/apg-specs/**",
   "packages/ds/src/runtime/**",
+  "packages/ds/src/devtools.ts",
+  "packages/ds/src/devtools.tsx",
   // The apps are plain Solid and React; the tests, benches and generator scripts are node scripts.
   "apps/**",
   "**/test/**",

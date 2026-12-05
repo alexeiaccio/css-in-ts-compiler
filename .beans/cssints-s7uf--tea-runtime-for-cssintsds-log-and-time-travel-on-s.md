@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T17:51:25Z
+updated_at: 2026-12-05T18:02:28Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -74,7 +74,7 @@ packages/ds/test/
 - [x] Ф2 log: an entry per message with its snapshot; `replay` and `rewind`; the determinism gate
 - [ ] Ф3 Dialog: model/update/view on `dialog-modal`, story, APG scenarios (open/close, focus return, escape)
 - [ ] Ф4 SSR: `renderServer` -> seroval(model) -> `hydrate`; zero created nodes, zero mismatch
-- [ ] Ф5 devtools: log panel, rewind slider, replay; Atom only at the edges
+- [x] Ф5 devtools: log panel, rewind slider, replay; Atom only at the edges
 - [ ] Ф6 boundary: publish runtime + devtools once a second consumer appears
 
 ## Gates
@@ -106,3 +106,7 @@ packages/ds/test/
 Runtime changes the slice needed: `view` now receives `props`; `h.on` accepts `(event) => Message | undefined` (Escape and other key handlers); commands run after `flush()` so focus lands on a visible element.
 
 Not covered: the Tab focus trap and nested dialog stacks of `dialog-modal.qnt` (the headless primitive omits the trap too; its fixture has it). Both are a follow-up if the Dialog ships as a DS component.
+
+## Progress
+
+Ф5 done: the instance exposes `version` (a signal bumped by dispatch and rewind) and `replay()` (the free `replay` over its own log). `src/devtools.ts` turns an instance into rows, a slider state and a replay check (`seroval` compares the replayed model with the current one, so Date and Map survive); `src/devtools.tsx` is the panel (rows, range input, replay report) with a skin prop. `dialog.stories.tsx` adds `dialog--with-the-log`, which mounts the Dialog and the panel; `test/devtools.mjs` covers rows, slider bounds, rewind, and catches an impure update (`replayMatches` false, model untouched). Plain code by design: the devtools files are in `plainCode`, like `@cssints/devtools`.
