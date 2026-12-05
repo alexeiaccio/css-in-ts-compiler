@@ -7707,3 +7707,27 @@ beta.88; `apps/docs/alchemy.run.ts` typechecks against it and the site builds (4
 Not reproducible here: the deploy itself needs the account's token, so the next push is the check. The
 lesson that is reproducible: a red workflow that runs on push is the only place two of these mistakes can
 surface, so the run list is part of finishing, not an afterthought.
+
+### The compiler route, end to end: h → JSX → Solid's SSR and hydration (2026-12-05)
+
+The transform is the whole trick. `h.el(...)` chains become JSX (`h.show` → `<Show>`, `h.each` → `<For>`, `h.child` →
+`<Double count={model.count} />`, `.on("click", msg)` → `onClick={() => dispatch(msg)}`), and `@solidjs/compiler` 2.0.2 —
+Solid's native Oxc JSX compiler — does the rest with `generate: "ssr"` and `"dom"`, both `hydratable: true`. The runner
+disappears: no custom DOM materializer, no string renderer, no hydration cursor.
+
+The transform is 139 lines and API-aware: element chains, children after the tag, `.on` messages not lazy, `.attr` and
+`.children` lazy, nested builders not wrapped. It is still syntactic — a helper that returns a builder, or an `h` call
+inside a `.map`, is not transformed. 0.20 ms per module; the Solid compiler is 0.59 ms for the SSR output and 0.18 ms for
+the DOM one.
+
+Measured on the app plus a keyed list: `renderToString` emits the app with `_hk` keys and `<!--$-->` markers; the state
+rides in 367 bytes of seroval, `Date` and `Map` intact (JSON would lose them). Hydration adopts every element and text
+node — no elements created, one empty text node — the same HTML, and after two clicks the same DOM as a client-only
+render. The list is Solid's `For`: `add` prepends a row and the old `li` keeps its node, `rename` touches one row. Clicks
+go through Solid's delegated events, so the page needs `generateHydrationScript` and the event must bubble; in a Node
+test the store's writes need `flush()` after the click, which a browser does on its own microtask.
+
+The view source is the plain variant — no context proxy, no thunks — because JSX reads a store directly. What the
+compiler buys over the hand runner is `<Show>`/`<For>` semantics, event delegation, SSR keys, hydration markers and the
+hydration script: all of Solid, maintained. What it costs is a pinned native compiler in the build, and the `h` language
+is now a JSX dialect whose rules live in the transform.

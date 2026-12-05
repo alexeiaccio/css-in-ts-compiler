@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:05:24Z
+updated_at: 2026-12-05T13:18:11Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -54,3 +54,11 @@ Server: a synchronous walk with a plain model (bare reads are values), no Solid 
 Hydration: a cursor adopts elements and text; `show`'s existing comment brackets are the anchors; text effects write the same value (no write), the show effect skips its first apply. Measured: 0 nodes created, same text nodes, same HTML, a server-present branch keeps its `<p>`; after two clicks the hydrated tree equals a client-only mount (3 writes per click). Seroval `toJSON`/`fromJSON` carries a Date and a Map in 225 bytes; JSON loses both.
 
 Not covered: keyed list hydration (`each` needs a per-row protocol), empty dynamic text, Solid's server build.
+
+## Compiler route end to end (2026-12-05)
+
+`h` → JSX (139 lines, 0.20 ms) → `@solidjs/compiler` 2.0.2 (`generate: "ssr"|"dom"`, `hydratable: true`; 0.59/0.18 ms) → `renderToString`/`hydrate` from `@solidjs/web`. The runner disappears: no DOM materializer, no string renderer, no cursor.
+
+Measured on the app plus a keyed list: SSR with `_hk` keys and `<!--$-->` markers, 367 bytes of seroval (Date/Map intact), hydration adopts every node (no elements created, one empty text node), same HTML, two clicks equal a client-only render, `For` keeps the old `li` on prepend, `rename` touches one row. Clicks need Solid's delegated events: `generateHydrationScript` on the page, bubbling events, and `flush()` in a Node test.
+
+Costs: a pinned native compiler in the build; the transform is syntactic (helpers returning builders, `h` calls inside `.map` are not transformed); the view language is a JSX dialect whose rules live in the transform.
