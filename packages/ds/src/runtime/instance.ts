@@ -9,22 +9,18 @@ import {
 } from "solid-js";
 import type { Accessor, Store } from "solid-js";
 
-import {
-  type Command,
-  type Component,
-  type InitContext,
-  type UpdateContext,
-  isStep,
-  stepOf,
-} from "./define.ts";
+import { type Command, type Component, applyUpdate, initOf } from "./define.ts";
 import { adoptRoot, createDom, materialize, patch } from "./dom.ts";
 import { createH, type Tree } from "./h.ts";
+import type { Entry } from "./log.ts";
 
 export interface Instance<Model, Message> {
   readonly store: Store<Model>;
   readonly model: Accessor<Model>;
-  readonly log: Array<Message>;
+  readonly log: Array<Entry<Model, Message>>;
+  readonly events: Array<Message>;
   readonly dispatch: (message: Message) => void;
+  readonly rewind: (index: number) => void;
   readonly dispose: () => void;
 }
 
@@ -32,25 +28,6 @@ export interface MountOptions<Model> {
   readonly model?: Model;
   readonly hydrate?: boolean;
 }
-
-export interface InitResult<Model> {
-  readonly model: Model;
-  readonly commands: ReadonlyArray<Command>;
-}
-
-export const initOf = <Model extends object, Message, Props>(
-  component: Component<Model, Message, Props>,
-  props: Props,
-): InitResult<Model> => {
-  const context: InitContext<Model, Message, Props> = {
-    props,
-    set: (model) => stepOf<Model, Message>(model),
-  };
-  const result = component.init(context);
-  return isStep(result)
-    ? { model: result.model, commands: result.commands }
-    : { model: result, commands: [] };
-};
 
 export const mount = <Model extends object, Message, Props>(
   component: Component<Model, Message, Props>,
@@ -67,25 +44,30 @@ export const mount = <Model extends object, Message, Props>(
   const instance = createRoot((disposeRoot) => {
     const [model, setModel] = createSignal<Model>(initial as never, { equals: false });
     const [store, setStore] = createStore<Model>(initial as never);
-    const log: Array<Message> = [];
+    const log: Array<Entry<Model, Message>> = [];
+    const events: Array<Message> = [];
     const dom = createDom<Message>((message) => dispatch(message));
     const h = createH<Message>();
 
     function dispatch(message: Message): void {
-      log.push(message);
-      const context: UpdateContext<Model, Message, Props> = {
-        props,
-        model: untrack(model),
-        set: (next) => stepOf<Model, Message>(next),
-        run: (command) => stepOf<Model, Message>(untrack(model), [command]),
-        emit: (event) => stepOf<Model, Message>(untrack(model), [], [event]),
-      };
-      const result = component.update(context, message);
-      const step = isStep(result) ? result : stepOf<Model, Message>(result);
+      const step = applyUpdate(component, props, untrack(model), message);
+      log.push({ seq: log.length, message, model: step.model });
       setModel(() => step.model);
       setStore(reconcile(step.model, "id"));
       for (const command of step.commands) command();
-      for (const event of step.events) log.push(event);
+      for (const event of step.events) events.push(event);
+      flush();
+    }
+
+    function rewind(index: number): void {
+      if (index < -1 || index >= log.length) {
+        throw new Error(`rewind: ${index} is outside -1..${log.length - 1}`);
+      }
+      const entry = index < 0 ? undefined : log[index];
+      const next = entry === undefined ? initial : entry.model;
+      log.length = index + 1;
+      setModel(() => next);
+      setStore(reconcile(next, "id"));
       flush();
     }
 
@@ -108,7 +90,9 @@ export const mount = <Model extends object, Message, Props>(
       store,
       model,
       log,
+      events,
       dispatch,
+      rewind,
       dispose: () => disposeRoot(),
     } satisfies Instance<Model, Message>;
   });

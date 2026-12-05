@@ -7,6 +7,8 @@ export {
   type Component,
   type Definition,
   type InitContext,
+  type InitResult,
+  initOf,
   type Result,
   type Step,
   type UpdateContext,
@@ -25,5 +27,6 @@ export {
   type Tree,
 } from "./h.ts";
 export { createDom, type Dom } from "./dom.ts";
-export { initOf, mount, type InitResult, type Instance, type MountOptions } from "./instance.ts";
+export { mount, type Instance, type MountOptions } from "./instance.ts";
+export { replay, type Entry } from "./log.ts";
 export { renderServer, type ServerRender } from "./ssr.ts";

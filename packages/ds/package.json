@@ -19,7 +19,7 @@
     "./view": "./src/view.ts"
   },
   "scripts": {
-    "test": "node test/contrast.mjs && node --conditions=browser --conditions=development test/runtime.mjs && vp test run",
+    "test": "node test/contrast.mjs && node --conditions=browser --conditions=development test/runtime.mjs && node --conditions=browser --conditions=development test/log.mjs && vp test run",
     "typecheck": "node ../../scripts/typecheck.mjs",
     "dev": "vp dev --config vite.dev.config.ts"
   },

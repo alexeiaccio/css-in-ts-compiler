@@ -1,7 +1,6 @@
-import type { Component } from "./define.ts";
+import { type Component, initOf } from "./define.ts";
 import { stringOf } from "./dom.ts";
 import { createH } from "./h.ts";
-import { initOf } from "./instance.ts";
 
 export interface ServerRender<Model> {
   readonly html: string;

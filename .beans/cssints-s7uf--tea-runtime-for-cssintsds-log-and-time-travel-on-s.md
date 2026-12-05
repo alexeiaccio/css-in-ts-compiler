@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T17:03:41Z
+updated_at: 2026-12-05T17:34:16Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -71,7 +71,7 @@ packages/ds/test/
 ## Phases
 
 - [x] Ф1 lift the spike into `src/runtime`: define, h, dom, instance, ssr; tests moved to `test/runtime.mjs`
-- [ ] Ф2 log: an entry per message with its snapshot; `replay` and `rewind`; the determinism gate
+- [x] Ф2 log: an entry per message with its snapshot; `replay` and `rewind`; the determinism gate
 - [ ] Ф3 Dialog: model/update/view on `dialog-modal`, story, APG scenarios (open/close, focus return, escape)
 - [ ] Ф4 SSR: `renderServer` -> seroval(model) -> `hydrate`; zero created nodes, zero mismatch
 - [ ] Ф5 devtools: log panel, rewind slider, replay; Atom only at the edges
@@ -94,3 +94,7 @@ packages/ds/test/
 ## Progress
 
 Ф1 done: `packages/ds/src/runtime/` (define, h, dom, instance, ssr, index) and `packages/ds/test/runtime.mjs` — values in the view, keyed rows, show, init/update commands, SSR html + adopt with zero created nodes. Plain code by design: `packages/ds/src/runtime/**` added to `plainCode` and to the diff-check exclusions. `happy-dom` added to the package for the node test; the test runs as `node --conditions=browser --conditions=development test/runtime.mjs`.
+
+## Progress
+
+Ф2 done: `log.ts` holds `Entry = { seq, message, model }` and `replay(component, props, messages)` (folds update from init, runs no commands); the instance logs an entry per dispatch before commands, keeps emitted events in their own list, and `rewind(index)` restores a snapshot and truncates the future (`-1` is the initial model). Gate in `test/log.mjs`: replay deep-equals the instance model, twice; a rewind restores the DOM and the model, a new message branches and the replayed branch matches; commands never re-run on replay.

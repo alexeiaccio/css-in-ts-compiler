@@ -71,3 +71,43 @@ export const isStep = <Model, Message>(
   value: Result<Model, Message>,
 ): value is Step<Model, Message> =>
   typeof value === "object" && value !== null && "model" in value && "commands" in value;
+
+export interface InitResult<Model> {
+  readonly model: Model;
+  readonly commands: ReadonlyArray<Command>;
+}
+
+export const initOf = <Model extends object, Message, Props>(
+  component: Component<Model, Message, Props>,
+  props: Props,
+): InitResult<Model> => {
+  const context: InitContext<Model, Message, Props> = {
+    props,
+    set: (model) => stepOf<Model, Message>(model),
+  };
+  const result = component.init(context);
+  return isStep(result)
+    ? { model: result.model, commands: result.commands }
+    : { model: result, commands: [] };
+};
+
+export const contextOf = <Model, Message, Props>(
+  props: Props,
+  model: Model,
+): UpdateContext<Model, Message, Props> => ({
+  props,
+  model,
+  set: (next) => stepOf<Model, Message>(next),
+  run: (command) => stepOf<Model, Message>(model, [command]),
+  emit: (event) => stepOf<Model, Message>(model, [], [event]),
+});
+
+export const applyUpdate = <Model extends object, Message, Props>(
+  component: Component<Model, Message, Props>,
+  props: Props,
+  model: Model,
+  message: Message,
+): Step<Model, Message> => {
+  const result = component.update(contextOf<Model, Message, Props>(props, model), message);
+  return isStep(result) ? result : stepOf(result);
+};

@@ -113,7 +113,7 @@ click(3);
 assert.equal(commands, 1);
 assert.equal(container.querySelectorAll("span")[0]?.textContent, "count: 2");
 assert.deepEqual(
-  app.log.map((message) => message.tag),
+  app.log.map((entry) => entry.message.tag),
   ["Inc", "Inc", "Add", "Rename", "Command"],
 );
 
