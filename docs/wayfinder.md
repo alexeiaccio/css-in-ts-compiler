@@ -7684,3 +7684,26 @@ modes; had it not, the token would have been the problem.
 The research note is `docs/research/argot-comparison.md`. Not taken: the postcss processor and stylelint
 (our sheet is emitted, not written), and the fixed 85-slot vocabulary (a product's list lives in the
 product — `apps/docs/src/tokens.json` — not in the engine).
+
+## Two reds on master, and both were ours to name (2026-12-05)
+
+`gh run list` after `fa476a14`: every `docs` and `release` run since `a278a881` failed, for two unrelated
+reasons. Neither was a test.
+
+**`release`** stopped in `changesets/action` before versioning: `Found changeset deps-december-2026 for
+package @cssints/cssints which is not in the workspace`. The engine's manifest name is **`cssints`**; the
+others are `@cssints/*`, and a wrong key is accepted by git, by `bun run build` and by every gate that does
+not assemble a release plan. It fails only where the plan is assembled. `bunx changeset status` is that
+check and it now runs before a push (one wrong key, `cssints` fixed; AGENTS.md says it). The other
+changesets were right — `effect-4-2` and `ds-contrast-pairs` name `@cssints/mcp`, `@cssints/apg-specs`
+and `@cssints/ds`, all real.
+
+**`docs`** built and failed at `Deploy`: the Cloudflare state store is at **v9**, the pinned
+`alchemy@2.0.0-beta.87` reads **v8** and refuses to touch it — `Cloudflare State Store
+'alchemy-state-store' runs v9, newer than this Alchemy's v8`. The run's own log named the remedy
+("2.0.0-beta.88 is available … upgrade to use it"), so `alchemy` and `@alchemy.run/cloudflare` are
+beta.88; `apps/docs/alchemy.run.ts` typechecks against it and the site builds (42 tasks, no error).
+
+Not reproducible here: the deploy itself needs the account's token, so the next push is the check. The
+lesson that is reproducible: a red workflow that runs on push is the only place two of these mistakes can
+surface, so the run list is part of finishing, not an afterthought.

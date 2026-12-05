@@ -153,7 +153,7 @@ cd tools/ai-automation && bun run test        # the rule tests and the diff-chec
 cd packages/cssints && bun run test:browsers   # cssints/frame and cssints/surface in Chrome, Firefox and WebKit through playwright-core (not in `test`: needs the browsers installed; a browser without style queries is detected, so an older playwright-core's WebKit runs with `PW=` and `PLAYWRIGHT_BROWSERS_PATH=`)
 cd packages/cssints && bun run build          # vp pack (tsdown) into dist/; same in packages/css-grammar
 cd packages/css-grammar && node bench/budget.mjs --update    # after a deliberate type-cost change
-bun run changeset                             # add a changeset (the packages, patch or minor, one line); commit it with the change. The 35 packages are a fixed group: one version. RELEASING.md
+bun run changeset                             # add a changeset (the packages, patch or minor, one line); commit it with the change. The 35 packages are a fixed group: one version. RELEASING.md. A changeset names a package by its manifest `name`: the engine is `cssints`, the others are `@cssints/*`; a wrong key fails only in the release workflow (`Found changeset … for package … which is not in the workspace`), so `bunx changeset status` is the check before a push
 bun run release:check                         # build the 35 packages, stage them into .publish and check the manifests and files; publishes nothing. `node scripts/release.mjs --install` also installs all tarballs into a fresh project
 cd apps/demo && bun run build                # vp build
 cd apps/lab && bun run dev                   # the lab: a rail of src/stories/*.stories.tsx and the picked one, with the devtools overlay

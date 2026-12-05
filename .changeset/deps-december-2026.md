@@ -2,7 +2,7 @@
 "@cssints/icons": patch
 "@cssints/color-names": minor
 "@cssints/css-grammar": patch
-"@cssints/cssints": patch
+"cssints": patch
 "@cssints/tui": patch
 ---
 
