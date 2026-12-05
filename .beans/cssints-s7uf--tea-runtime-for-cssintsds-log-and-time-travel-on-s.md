@@ -1,0 +1,92 @@
+---
+# cssints-s7uf
+title: 'TEA runtime for @cssints/ds: log and time travel on Solid'
+status: todo
+type: feature
+priority: high
+created_at: 2026-12-05T16:05:47Z
+updated_at: 2026-12-05T16:05:52Z
+---
+
+define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
+
+## Goal
+
+Product runtime for `@cssints/ds`: `define({ init, update, view }).make()` on Solid, Model as one value, every message
+logged, `replay` and `rewind` as product features. First vertical slice: Dialog.
+
+## Decisions
+
+- The view takes values (`view(h, model)`); one view run per model change, keyed patch keeps nodes. Measured on the
+  spike: 1 run, 2 text writes, same text nodes.
+- No compiler and no `h` -> JSX transform: authoring is the builder (`h.el`, `h.show`, `h.for`, `h.t`).
+- `update` is pure and deterministic: no `Date.now`, `Math.random`, external reads. The gate is a recorded log replayed
+  from `init`.
+- Only the Model is in the log. Commands and Atom are side effects: `replay` does not re-run commands, `rewind` restores
+  a snapshot.
+- `@effect/atom-solid` at the edges (shared, async, serialized state), outside the log.
+
+## Shape
+
+```ts
+define({ init, update, view }).make()            // -> Component
+
+init($)                  // -> Model | Step
+update($, message)       // -> Model | Step
+view(h, model)           // -> Tree
+
+Step = { model, commands, events }
+$.set(model) / $.run(command) / $.emit(event)
+```
+
+```ts
+Entry = { seq, message, model }   // model is the state after the message
+Log   = Entry[]
+rewind(i)                        // restores entry[i].model, truncates the future
+replay(log)                      // fold(init, messages) -> Model
+```
+
+## Files
+
+```text
+packages/ds/src/
+├── define.ts          define/make, Step, $
+├── runtime/
+│   ├── h.ts           descriptors: el/show/for/t with on/attr/children
+│   ├── dom.ts         materialize, patch, adopt, stringOf
+│   ├── instance.ts    mount: store + tracked view + dispatch
+│   ├── log.ts         append, rewind, replay
+│   └── ssr.ts         renderServer, hydrate
+├── dialog/
+│   ├── dialog.ts      model + update + view on @cssints/headless dialog-modal
+│   └── dialog.stories.tsx
+└── index.ts
+
+packages/ds/test/
+├── runtime.mjs        values, keyed list, commands, SSR + adopt
+├── log.mjs            replay === original, rewind, determinism
+└── dialog.browser.test.tsx
+```
+
+## Phases
+
+- [ ] Ф1 lift the spike into `src/runtime`: define, h, dom, instance, ssr; tests moved to `test/runtime.mjs`
+- [ ] Ф2 log: an entry per message with its snapshot; `replay` and `rewind`; the determinism gate
+- [ ] Ф3 Dialog: model/update/view on `dialog-modal`, story, APG scenarios (open/close, focus return, escape)
+- [ ] Ф4 SSR: `renderServer` -> seroval(model) -> `hydrate`; zero created nodes, zero mismatch
+- [ ] Ф5 devtools: log panel, rewind slider, replay; Atom only at the edges
+- [ ] Ф6 boundary: publish runtime + devtools once a second consumer appears
+
+## Gates
+
+1. `replay(log)` deep-equals the final model; `rewind(i)` restores `entry[i].model` and the view.
+2. SSR: same HTML, zero created nodes on hydration, no mismatch.
+3. APG: the dialog-modal scenarios pass; forced-colors keeps the outline and the backdrop.
+4. Determinism: two runs over the same message list give identical JSON.
+5. Perf: one view run per message; the patch writes only changed text and attributes.
+
+## Non-goals
+
+- A vdom, a compiler, an `h` -> JSX transform.
+- Atom as the render grid.
+- Time travel across commands: they are not replayed.
