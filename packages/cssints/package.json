@@ -195,15 +195,15 @@
   },
   "devDependencies": {
     "@jridgewell/trace-mapping": "^0.3.31",
-    "@opencode/client": "2.0.26",
+    "@opencode/client": "2.4.5",
     "@types/culori": "catalog:",
-    "baseline-browser-mapping": "2.11.28",
+    "baseline-browser-mapping": "2.11.42",
     "vite": "catalog:",
     "web-features": "3.42.0",
     "webref-specs": "npm:@webref/css@6.23.14"
   },
   "peerDependencies": {
-    "@opencode/client": "^2.0.26",
+    "@opencode/client": "^2.4.5",
     "vite": "^8.3.0"
   },
   "peerDependenciesMeta": {

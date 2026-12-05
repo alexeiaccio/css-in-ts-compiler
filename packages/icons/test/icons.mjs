@@ -48,8 +48,8 @@ const svg = (cls) =>
   new RegExp(`\\.${cls.split(" ")[1]}\\{--icons-svg:url\\("data:image/svg\\+xml,([^"]*)"\\)\\}`);
 const star = svg(c).exec(css)?.[1];
 assert.match(
-  star,
-  /^%3Csvg xmlns='http:\/\/www.w3.org\/2000\/svg' viewBox='0 0 24 24' width='24' height='24'%3E/,
+  decodeURIComponent(star),
+  /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 24 24' width='24' height='24'>/,
 );
 assert.ok(star.includes("fill='black'") && !star.includes("currentColor"));
 const logo = svg(d).exec(css)?.[1];

@@ -103,7 +103,8 @@ try {
   );
   renderer.root.add(input);
   await renderOnce();
-  assert.deepEqual(input.cursorStyle, { style: "line", blinking: false });
+  assert.equal(input.cursorStyle.style, "line");
+  assert.equal(input.cursorStyle.blinking, false);
   assert.equal(hex(input.cursorColor), "#f5e0dc");
   input.focus();
   await renderOnce();

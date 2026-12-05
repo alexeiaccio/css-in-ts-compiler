@@ -7486,3 +7486,55 @@ thunk is a silent static value (four of the example's five arrows were hand-writ
 know the API's call shapes — `.on`'s message is not lazy, `.children`'s children are, `.attr`'s value is, a nested `h.el`
 is not — which JSX would not have to. The compiler route is the only one that keeps effect/ui's view code looking like
 it does today, at the price of a build step in every consumer.
+
+## Dependency catalog, December 2026: two bumps held for a reason (2026-12-05)
+
+Seven months of drift, and most of the catalog was already current. What moved: `@types/node` 25.9.12 →
+**26.6.11**, `@atcute/bluesky` 4.0.27, `@iconify/utils` 3.0.0 → **3.1.8**, `@opencode/client` 2.0.26 →
+**2.4.5**, `@oxlint/plugins` 1.79.0 → `1.96.0`, `@wasm-fmt/oxc_fmt` 0.2.10, `@bomb.sh/tty` 0.9.0 →
+**0.12.0**, `@informalsystems/quint` 0.32.0 → **0.35.0**, `@typeonce/effect-machine` 0.40.0 → 0.48.0,
+`baseline-browser-mapping` 2.11.42, `browserslist` 4.29.6, `color-name-list` 14.61.0 → **14.86.0**,
+`fast-check` 4.11.0, `monaco-editor` 0.58.0, `perfect-arrows` 0.3.7, `vite-plugin-solid` 2.11.17.
+
+Four things the bumps asked for, and each is a lesson rather than a version number:
+
+**`@oxlint/plugins` 1.96 widened `ObjectProperty` into a union with `ObjectMethodProperty`** (`kind` is
+`"init" | "get" | "set"` for both, so only `value: Expression` against `value: Function` tells them apart).
+The vendored anti-slop helper `propertyName` took the narrow type and every call site inherited the
+problem; it takes the union now, which is what it always read (`key`, `computed`). The vendored rules are
+for local editing (`vendor/anti-slop/UPSTREAM.md` says so), and this is the second local patch after the
+repair of `no-manual-tagged-construction`.
+
+**`@bomb.sh/tty` 0.12 stops guessing the terminal.** Without `terminfo` the renderer uses the 256-colour
+baseline, so the suite's exact theme colours became palette indices (`#3b`); its `update` also takes an
+array of events, so a resize is `term.update([{ type: "resize", … }])`. The test now passes the profile
+`detectTerminal` reports for `xterm-256color` with `COLORTERM=truecolor`, written out literally so no
+terminfo file can change it.
+
+**`@iconify/utils` 3.1.8 percent-encodes the whole `xmlns` URL** in a data URI
+(`http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg`); the icons test reads the decoded SVG instead of the bytes.
+**`color-name-list` 14.86.0 adds 65 names** — 32 004 against 31 939, `bloodstained` among them — and the
+ten buckets are regenerated; the test's recorded counts and sizes move with the data.
+
+Held, with the number that decided it:
+
+- **`@openedges/elk-layout` 0.12.2 → 0.12.5**: elk now refuses `cycleBreaking.strategy = MODEL_ORDER`
+  inside a nested graph with `hierarchy handling INCLUDE_CHILDREN`
+  (`UnsupportedConfigurationException`), and that is exactly what `graph-layout/test/elk-compound.mjs`
+  sends. The comparison is an oracle for our engine, so the oracle's old answer stays until the compound
+  pipeline decides which side changes.
+- **`@opentui/core` 0.5.17 → 0.9.13**: palette detection left the JavaScript stdout stream (a `stdout`
+  sink receives zero bytes; the native session writes it), and `apps/csssky-tui`'s system-theme test is
+  built on reading those OSC queries. Porting it is a rewrite of the test against `getPalette`, not a
+  version bump — and the package is deprecated in favour of `cssints-native`.
+- **Majors not asked for**: `react` 19, `typescript` 7 (the repo calls tsc 5.9 by path on purpose),
+  `shiki` 4 / `marked` 18 (the docs site builds and tests green on 3 / 16).
+- **`mdn-data` / `web-features` / `@webref/css` / `@mdn/browser-compat-data`**: `bun run longhands`
+  reads Chrome's own expansion and this machine has no Chrome by design, so the sheet order would go
+  stale. They wait for the machine that has it.
+
+Green after: `build` 42/42, `build:packages` 35/35, `typecheck` 51/51, `lint` 0/0, `lint:flakes` 0/0,
+`lint:comments` 6 874, `fmt:check`; `apps/ui` 1 076, `@cssints/apg-specs` 1 116 (and `generate:all`
+byte-identical on 54 specs with Quint 0.35, `typecheck:quint` clean), `apps/csssky`, `apps/csssky-tui`,
+`@cssints/tui` (bomb 0.12 + OpenTUI 0.5.17), `apps/docs` build with its five unit suites, `icons`,
+`color-names` (32 004), `graph-layout`, `css-grammar`, `tools/ai-automation` 257, `cssints`.

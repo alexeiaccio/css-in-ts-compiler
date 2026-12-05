@@ -10,7 +10,7 @@
     "test": "vp test run"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.79.0",
+    "@oxlint/plugins": "1.96.0",
     "oxlint": "catalog:",
     "vite-plus": "catalog:"
   },

@@ -47,24 +47,24 @@ for (const sector of SECTORS) {
     keys.add(key);
   }
 }
-assert.equal(keys.size, 31_939, "every name has its key");
+assert.equal(keys.size, 32_004, "every name has its key");
 const sizes = Object.fromEntries(
   SECTORS.map((sector) => [sector, keysOf(committed[sector]).length]),
 );
 assert.deepEqual(sizes, {
-  red: 3070,
-  orange: 2835,
-  yellow: 4179,
-  green: 4607,
-  cyan: 1805,
-  blue: 3570,
-  purple: 2269,
-  pink: 1736,
-  brown: 3194,
-  neutral: 4828,
+  red: 3084,
+  orange: 2843,
+  yellow: 4192,
+  green: 4614,
+  cyan: 1810,
+  blue: 3568,
+  purple: 2273,
+  pink: 1731,
+  brown: 3206,
+  neutral: 4833,
 });
 // the biggest sector is neutral, and no sector is near the flat list
-assert.equal(Math.max(...Object.values(sizes)), 4828);
+assert.equal(Math.max(...Object.values(sizes)), 4833);
 
 // ---------- nearest(), its own entry and build time only
 const { nearest } = await import("../src/nearest.ts");

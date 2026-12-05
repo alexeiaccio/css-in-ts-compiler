@@ -25,6 +25,7 @@ export const noManualTaggedConstructionRule = defineRule({
 				const tag = node.properties.find(
 					(property) =>
 						property.type === "Property" &&
+						property.method === false &&
 						propertyName(property) === "_tag" &&
 						isStringLiteral(property.value),
 				);

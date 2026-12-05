@@ -143,9 +143,9 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
-    "@informalsystems/quint": "0.32.0",
+    "@informalsystems/quint": "0.35.0",
     "@openedges/elk-layout": "0.12.2",
-    "@typeonce/effect-machine": "0.40.0",
+    "@typeonce/effect-machine": "0.48.0",
     "effect": "catalog:",
     "vite-plus": "catalog:"
   },

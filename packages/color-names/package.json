@@ -56,7 +56,7 @@
     "prepublishOnly": "echo 'publish through the root release script: see RELEASING.md' && exit 1"
   },
   "dependencies": {
-    "color-name-list": "14.61.0",
+    "color-name-list": "14.86.0",
     "culori": "catalog:"
   },
   "devDependencies": {

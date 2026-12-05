@@ -118,7 +118,25 @@ assert.deepEqual(openProps(resolve(styles.layout)), {
 assert.deepEqual(textProps(resolve(styles.label)), { color: rgbaOf("#cdd6f4"), attrs: 1 | 8 });
 assert.equal(rgbaOf("#ff000080"), ((0x80 << 24) | 0xff0000) >> 0);
 
-const term = await createTerm({ width: 30, height: 8 });
+const term = await createTerm({
+  width: 30,
+  height: 8,
+  terminfo: {
+    capabilities: {
+      colors: 256,
+      trueColor: true,
+      bce: true,
+      autoMargin: true,
+      xenl: true,
+      altScreen: true,
+      styledUnderline: false,
+      syncOutput: false,
+      pointerShape: false,
+    },
+    probe: new Uint8Array(),
+    keys: new Uint8Array(),
+  },
+});
 const scr = screen(30, 8);
 const ui = createTracker();
 const frame = () => [

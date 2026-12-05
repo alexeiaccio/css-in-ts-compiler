@@ -20,7 +20,7 @@
     "tokens:types": "node scripts/tokens-types.mjs"
   },
   "dependencies": {
-    "@atcute/bluesky": "^4.0.26",
+    "@atcute/bluesky": "^4.0.27",
     "@atcute/bluesky-richtext-segmenter": "3.0.2",
     "@atcute/client": "^5.1.2",
     "@atcute/lexicons": "^2.1.1",
@@ -34,7 +34,7 @@
   "devDependencies": {
     "@cssints/devtools": "workspace:*",
     "@iconify-json/ph": "catalog:",
-    "@opencode/client": "2.0.26",
+    "@opencode/client": "2.4.5",
     "@solidjs/vite-plugin": "catalog:",
     "lightningcss": "catalog:",
     "vite": "catalog:"

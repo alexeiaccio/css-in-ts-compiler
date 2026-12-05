@@ -30,7 +30,7 @@
     "@cssints/stories": "workspace:*",
     "@solidjs/web": "catalog:",
     "cssints": "workspace:*",
-    "perfect-arrows": "0.3.5",
+    "perfect-arrows": "0.3.7",
     "solid-js": "catalog:"
   },
   "devDependencies": {

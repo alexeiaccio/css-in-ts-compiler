@@ -43,7 +43,7 @@
     "prepublishOnly": "echo 'publish through the root release script: see RELEASING.md' && exit 1"
   },
   "dependencies": {
-    "@iconify/utils": "^3.0.0"
+    "@iconify/utils": "^3.1.8"
   },
   "devDependencies": {
     "@iconify-json/mdi": "catalog:",

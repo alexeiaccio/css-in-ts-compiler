@@ -365,7 +365,7 @@ export async function startSky(io: {
   return {
     input: (bytes) => handle(keys.scan(theme.feed(bytes))),
     resize: (cols, rows) => {
-      term.update({ width: cols, height: rows });
+      term.update([{ type: "resize", width: cols, height: rows }]);
       frame();
     },
     stop: () => {
