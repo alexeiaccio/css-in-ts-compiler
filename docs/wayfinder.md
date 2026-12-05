@@ -7747,3 +7747,21 @@ What it gives up is what effect/ui's contract exists for. The Model is no longer
 travel, story tests and a serializable SSR state go with it — a snapshot means lifting the signals into a store or
 exposing them. The pure `update` is gone too: logic is tested through the DOM. In exchange the component is a plain
 Solid component with a builder instead of JSX, and the only thunks left are expressions and control-flow branches.
+
+### define itself on Solid: the view goes back to plain values (2026-12-05)
+
+The `Component.define(...).make({ init, update, view })` contract can keep its API and sit on Solid. The Model is a
+`createStore`; the view runs inside `createEffect`'s tracked compute, so every store read becomes a dependency; the
+returned descriptor tree is patched into the DOM by key. The view writes values — `h.el("span", "count: " + model.count)`
+— with no accessors, no thunks and no compiler, and it updates because the runtime re-runs it and diffs. `$.set`,
+`$.run` and `$.emit` stay the authoring surface, and `$.model`/`$.props` are values, so `update` is still a pure
+function.
+
+Measured on the same app: identical DOM, 2 text writes per increment (count and parity), the `h1`, the `span` node and
+the keyed `li` keep their identity, one view run per change (5 runs for mount plus four clicks), the log keeps every
+dispatch. No `STRICT_READ_UNTRACKED`: the reads happen in the tracked compute, the patch runs untracked.
+
+What it costs is the diff: Solid replaces the state and the change detection, not the re-render-and-patch. Keeping the
+view value-based means re-running it on every read change; accessors or a compiler are what buy the no-re-run version.
+The read set does one thing a coarse "model changed" signal would not: a change to a field the view never read does not
+re-run it.

@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:31:02Z
+updated_at: 2026-12-05T13:41:00Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -70,3 +70,11 @@ A component is a function run once in a `createRoot`, owning its signals (`creat
 Same app: identical DOM, 3 writes per increment, `show` at the threshold, `h.for` keeps the row on prepend, views built once.
 
 The trade: the Model is no longer one value, so the message log, time travel, story tests and serializable SSR state are gone; the pure `update` too (logic is tested through the DOM). In exchange it is the plainest Solid shape with a builder instead of JSX.
+
+## define itself on Solid (2026-12-05)
+
+The `Component.define(...).make({ init, update, view })` API sits on Solid: Model = `createStore`; the view runs inside `createEffect`'s tracked compute (every store read is a dependency); the returned descriptor tree is patched by key. The view writes plain values, no accessors/thunks/compiler, and updates because the runtime re-runs and diffs. `$.set`/`$.run`/`$.emit` keep the authoring surface; `$.model`/`$.props` are values, so `update` stays pure.
+
+Measured: identical DOM, 2 text writes per increment, h1/span/li identity kept, 5 view runs for mount + four clicks, the log keeps every dispatch, no `STRICT_READ_UNTRACKED`.
+
+The cost is the diff: Solid replaces state and change detection, not the re-render + patch. Value-based views mean a re-run per read change; accessors or a compiler buy the no-re-run version. The read set does skip fields the view never read.
