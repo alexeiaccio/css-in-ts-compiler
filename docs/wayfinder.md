@@ -7347,3 +7347,23 @@ Green: `build` 42/42, `build:packages` 35/35, `typecheck` 51/51, `lint` 0/0, `li
 Two reds are not this change: `apps/docs`' playground test wants a project per page and the tree has 126 pages against
 36 examples plus ~35 skips (a docs-content gap that predates the update; `docs.yml` deploys without running it), and a
 `bun run test` over all 88 tasks killed `apps/ui` with SIGKILL (137) under the load — alone it is 1 076 green.
+
+### floating-ellipsis: the CSS half is already ours (2026-12-05)
+
+<https://github.com/gkurt/floating-ellipsis> is a measuring truncation runtime — an ellipsis at any position, balanced
+gaps, kept words, short forms, snapping, lists, glyphs, a DOM-free `elideText` and framework bindings — and its own
+`fallback.css` (what shows before the script runs) is the four declarations we already document as the way to clamp text:
+`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: N`, `overflow: hidden`, with
+`text-overflow: ellipsis` and `white-space: nowrap` for one line. Built through the plugin,
+`cn(css.display("-webkit-box"), css.WebkitBoxOrient("vertical"), css.WebkitLineClamp(2), css.overflow("hidden"))` emits
+exactly those and warns for nobody (docs/API.md's clamp section, cssints-l54z).
+
+So there is nothing to port, and `cssints-1l13`'s scrap stands with a second data point instead of a guess: everything the
+library adds past that CSS is measurement of laid-out text, which a value compiler must not do. The one-line sugar the old
+bean left open (`clamp(n)` for the four declarations) stays unbuilt — a user writes that `cn()` once, and a package would
+need its own first publish for it.
+
+Two things worth keeping. The library's fallback is keyed on an attribute the instance sets (`:not([data-elide])`), the
+same opt-in shape as `@cssints/reveal`'s `[data-reveal]`: hide nothing until the script that will unhide it is there. And
+its `lines: 'fit'` is `line-clamp: auto` with height-based clamping, `preview` in Chrome, Firefox and Safari (BCD
+8.1.3): a watch item, three declarations the day an engine ships it, already a row in `docs/research/unshipped-specs.md`.
