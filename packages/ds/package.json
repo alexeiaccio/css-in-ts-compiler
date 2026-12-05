@@ -19,7 +19,7 @@
     "./view": "./src/view.ts"
   },
   "scripts": {
-    "test": "node test/contrast.mjs && vp test run",
+    "test": "node test/contrast.mjs && node --conditions=browser --conditions=development test/runtime.mjs && vp test run",
     "typecheck": "node ../../scripts/typecheck.mjs",
     "dev": "vp dev --config vite.dev.config.ts"
   },
@@ -33,6 +33,7 @@
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "@vitest/browser-playwright": "catalog:",
+    "happy-dom": "catalog:",
     "playwright": "catalog:",
     "solid-js": "catalog:",
     "vite-plus": "catalog:"

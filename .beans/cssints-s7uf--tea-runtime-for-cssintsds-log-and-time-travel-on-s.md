@@ -1,11 +1,11 @@
 ---
 # cssints-s7uf
 title: 'TEA runtime for @cssints/ds: log and time travel on Solid'
-status: todo
+status: in-progress
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T16:05:52Z
+updated_at: 2026-12-05T17:03:41Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -70,7 +70,7 @@ packages/ds/test/
 
 ## Phases
 
-- [ ] Ф1 lift the spike into `src/runtime`: define, h, dom, instance, ssr; tests moved to `test/runtime.mjs`
+- [x] Ф1 lift the spike into `src/runtime`: define, h, dom, instance, ssr; tests moved to `test/runtime.mjs`
 - [ ] Ф2 log: an entry per message with its snapshot; `replay` and `rewind`; the determinism gate
 - [ ] Ф3 Dialog: model/update/view on `dialog-modal`, story, APG scenarios (open/close, focus return, escape)
 - [ ] Ф4 SSR: `renderServer` -> seroval(model) -> `hydrate`; zero created nodes, zero mismatch
@@ -90,3 +90,7 @@ packages/ds/test/
 - A vdom, a compiler, an `h` -> JSX transform.
 - Atom as the render grid.
 - Time travel across commands: they are not replayed.
+
+## Progress
+
+Ф1 done: `packages/ds/src/runtime/` (define, h, dom, instance, ssr, index) and `packages/ds/test/runtime.mjs` — values in the view, keyed rows, show, init/update commands, SSR html + adopt with zero created nodes. Plain code by design: `packages/ds/src/runtime/**` added to `plainCode` and to the diff-check exclusions. `happy-dom` added to the package for the node test; the test runs as `node --conditions=browser --conditions=development test/runtime.mjs`.
