@@ -7367,3 +7367,29 @@ Two things worth keeping. The library's fallback is keyed on an attribute the in
 same opt-in shape as `@cssints/reveal`'s `[data-reveal]`: hide nothing until the script that will unhide it is there. And
 its `lines: 'fit'` is `line-clamp: auto` with height-based clamping, `preview` in Chrome, Firefox and Safari (BCD
 8.1.3): a watch item, three declarations the day an engine ships it, already a row in `docs/research/unshipped-specs.md`.
+
+## Three "verified UI" projects, measured (2026-12-05)
+
+Read for the question TanStack's Oracles post puts plainly: once agents write faster than we
+review, what makes a check trustworthy? `docs/research/verified-ui.md` has the detail; the
+numbers, from a clone that was built and run:
+
+- **LeanUI** (`wieslawsoltes/LeanUI`, main `f276569`): 238 TS files / 177 918 lines, 48 presets,
+  `npm ci` + `npm run build` **2 m 30 s**, tests **204 pass / 4 fail** across 12 workspaces,
+  `lake build` **12 s** (Lean 4.14.0), `verify:lean` green on the 9 committed examples. The
+  browser kernel is vendored `@live-codes/lean-wasm` (124 KB, **not on npm**) over `cauli/lean4`:
+  `lean.wasm` 96.2 MiB raw / 16.5 gzip. The proof path is real; the bridge is not — Lean and JS
+  each translate the same expression, and nothing compares them. Their own `Canvas2DStudio`
+  preset fails to prove (`omega could not prove`), which is what a fixed tactic battery does.
+- **Falkara** (`falkara/workspace`): 221 `.lean` / ~44 000 lines on Mathlib `v4.36.0`, 9 CI
+  workflows; layer direction enforced by `linter.directoryDependency`, axioms audited to
+  propext/choice/Quot.sound, and a `Certificate/` proving the lowering keeps meaning. That
+  certificate is the piece LeanUI lacks.
+- **Oracles**: law/model/history/driver/check plus two things we never do — calibration and gap
+  investigation. Their case: one stronger check turned **26 of 378** already-passing histories
+  red without a new history.
+
+Our side, for comparison: 54 Quint specs, 87 scenario files, 531 lines of replay in
+`packages/apg-specs/src/scenario.ts`, seeded walks over 400 + 120 + 120 graphs. What we lack is
+the second loop: nothing asks whether a mutated widget would still pass. One script, no
+dependency, and a survivor is a spec bug.
