@@ -7423,3 +7423,45 @@ The first run: **3 killed, 1 hole, 1 equivalence**.
 The cost is the suites themselves: `tabs.browser.test.tsx` is 37 s per run, so the two tabs
 mutants plus calibration are 1 m 51 s; the graph-layout mutants are 0.7 s in total.
 `--self-check` (byte-exact apply/restore, every `find` occurring once) needs no browser.
+
+### effect/ui on Solid: the seam is the view language, not the renderer (2026-12-05)
+
+`packages/effect/src/ui` of 4.2.0 (the sources sit in `packages/cssints/node_modules/effect/src/ui`) is not a React-shaped
+library: a component is a value of Schemas plus pure `init`/`update`/`view` (`Component.ts`, 6958 lines), a view is a
+value tree (`View.Node`), and the virtual DOM is one runtime behind that contract (`internal/kernel.ts` 2162 lines,
+`Renderer.ts` 1076). Its header is explicit: a message re-runs only the receiving instance's view, and a child re-renders
+only when its props change, compared shallowly — the diff is already bounded by components. `Renderer.Host` is public
+("switching target is a Layer swap"), but the diff and placement are not.
+
+The public seam works: a spike defines a real component outside the package, calls `Component.Members.view(model, props)`
+and gets a `View.Node` tree — `{ tag: "div", children: [{ tag: "span", children: ["count: 3"] }] }` — with `init` and
+`update` returning the public `Next` (model, commands). Commands are `Issued` values carrying an Effect, so a runner can
+start one whose requirements are `never`. Queries, shared reads, layers, features, slots, lazy loading, hydration and the
+server renderer stay internal.
+
+The wall is the view, not the renderer. `view(h, model)` is handed a concrete model, and `h`'s children accept strings and
+nodes only (`View.ts` runs a function child through `toNode`, which returns the function as a node). A runner that does not
+re-run `view` therefore cannot be fine-grained: Solid's granularity needs every dynamic read to be a computation. Two
+ways to write that: an accessor convention (`h.text(() => model.count)`, Solid's own props shape) or a compiler that
+rewrites `h.el("span", model.count)` into one, as Solid's JSX compiler does. Without one of them a Solid runner has to
+call `view` again on every model change and patch the result — the same virtual DOM under a different name.
+
+With the accessor convention the mechanism is small and it works. A headless prototype (solid-js 2.0.4, `solid.dev.js`
+with its diagnostics on, a fake host of nodes) keeps the model as one immutable signal for the message log and time
+travel and projects it through `createStore` + `reconcile` for the DOM; `view` runs once in a `createRoot` per instance,
+function children become `createEffect(accessor, setText)`, child props are getters over the parent's store, and message
+handlers carry message data. One click on a counter: two text writes (the two nodes reading the count), no node rebuilt,
+the child never re-rendered, both views built exactly once, no `STRICT_READ_UNTRACKED`. The prototype is a throwaway in
+the opencode temp directory, not in this repository.
+
+What would have to be written or kept twice: SSR and hydration (`HtmlServer` 330 lines + `HtmlHydrate` 972 + the state
+restore and marker protocol are written against the kernel's tree, and Solid has its own), the commit phase with
+controlled properties, transitions, `viewTransition` and the head fold, and the ordering rule that a parent renders
+before its child so `update` reads current props — the last one simply disappears when props are getters. Canvas (972)
+and a terminal host can survive if the runner builds nodes through `Host` rather than `@solidjs/web`, since Solid's core
+is DOM-free; JSX is not.
+
+Verdict: this is not "rewrite effect/ui on Solid". It is a second runner behind the same component contract — the vdom
+stays for SSR, canvas and terminals — and its first step is a reactive view language, not a renderer. Recorded in
+`cssints-kmex`; the runner is `cssints-zk3k`, a draft, because the view language is a change to effect/ui's public API and
+belongs in its repository.
