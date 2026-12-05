@@ -7612,3 +7612,29 @@ Measured on the budgets, which now read the compiler we ship: `typed.ts` 155 222
 7.0.2) and `wide.ts` 974 106 (974 112) — a hundredth of a percent, the css-grammar budget passes
 untouched. That is the point of the move: the gate is tsrs on `7.1.0-beta.tsrs2`, and a reference
 compiler one minor behind it can only report what the gate already knows.
+
+### More from the runner: six routes to the same DOM (2026-12-05)
+
+Same app, same runner, six ways to author the view; all mounted together and compared. Identical DOM at mount and
+through five steps, 3 text writes per increment, 1 for `add`, 1 for `rename`, views built once, the keyed row kept at
+index 1 — the runtime is not what differs.
+
+- **Callable model.** Every read is an accessor, with no context switch: bare reads work as children, props, conditions
+  and list accessors, and expressions call it (`model.count() % 2`). No `getObserver` dependency. 4 arrows.
+- **Tokenized strings.** Context proxy, but a read coerced to a string returns a marker the runner binds, so template
+  literals lose their thunk: 3 arrows. The cost is semantic — a read in any string context is a marker, not a string, so
+  a template built outside the runner leaks `\0id\0` into whatever consumes it.
+- **Tagged template** (``h.t`count: ${model.count}` ``). 3 arrows, no markers, no context dependency, explicit at the
+  call site: the callable model plus a tag that keeps the accessors as values.
+- **Runtime compiler** (`view.toString()` inside the runner). The compiler route without a build step, but it ships a
+  parser, needs `new Function` (CSP), and must find the `h` parameter through minification. The transform is 0.3 ms; the
+  parser is the cost.
+- **Re-run and diff** — the vdom effect/ui already has. Zero arrows, zero compiler, and the view re-runs per change; the
+  option the others are trying to avoid.
+
+The three proxy routes share one failure: a bare accessor in a boolean context (`?:`, `!`, `&&`, `||`) is silently
+truthy; arithmetic, comparison and string coercion throw at the read. Types close the boolean hole — an `Accessor<T>` is
+not a `boolean` — at the cost of `()` in expressions, which the callable model makes uniform.
+
+Best without a build: the callable model plus the tagged template — 3 arrows, no markers, no `getObserver` — with the
+model typed as accessors. The compiler still buys the last three arrows and the guarantee that no read is left static.

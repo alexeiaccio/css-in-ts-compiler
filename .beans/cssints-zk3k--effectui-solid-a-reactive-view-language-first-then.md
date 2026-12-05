@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T12:10:14Z
+updated_at: 2026-12-05T12:48:47Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -29,3 +29,18 @@ No build step: a Proxy over the model returns the value when Solid's `getObserve
 The gap: a function is truthy, so a bare read in a boolean context (`?:`, `!`, `&&`, `||`) is silently wrong; everything else throws. Types close it (an `Accessor<T>` is not a `boolean`), at the cost of `model.count()` in expressions. The route depends on `getObserver()` being exported.
 
 Compiler caveat found: a helper returning a builder (`buttons(h)`) is wrapped as a value and becomes a text node — the rule is syntactic, so it needs a convention or types.
+
+## Six routes, measured (2026-12-05)
+
+All six mounted together on the same app: identical DOM through five steps, 3 text writes per increment, 1 for add (the new row only, the old `li` keeps its node), 1 for rename, views built once.
+
+- thunks: 7 arrows, no build, no silent class
+- build compiler: 1 arrow, build step
+- context proxy: 4 arrows, no build, boolean silent, `getObserver`
+- callable model: 4 arrows, no build, boolean silent, no `getObserver`
+- tokenized strings: 3 arrows, no build, boolean silent, markers leak into any string that leaves the runner
+- tagged template `h.t`: 3 arrows, no build, boolean silent, no markers, no `getObserver`
+- runtime compiler: 0 arrows, ships a parser, `new Function` (CSP), minification
+- re-run + diff: 0 arrows, the vdom the others avoid
+
+Best without a build: callable model + tagged template, model typed as accessors. The compiler buys the last three arrows and the no-static-read guarantee.
