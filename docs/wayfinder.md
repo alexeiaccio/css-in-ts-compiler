@@ -7765,3 +7765,19 @@ What it costs is the diff: Solid replaces the state and the change detection, no
 view value-based means re-running it on every read change; accessors or a compiler are what buy the no-re-run version.
 The read set does one thing a coarse "model changed" signal would not: a change to a field the view never read does not
 re-run it.
+
+### define on Solid, SSR: one tree, a string host and an adopting host (2026-12-05)
+
+The value-based `define` survives SSR because the view is a pure builder over the model. `renderServer` runs `init`,
+builds the descriptor tree, and a string host writes it — comment brackets for `show` and `for`, no handlers — while
+seroval carries the model (367 bytes, `Date` and `Map` intact). On the client the same tree is built, but the host
+**adopts** the server's nodes instead of creating them; after that the tracked run patches as usual.
+
+Measured: no elements and no text nodes created during hydration, the count's text node and the keyed `li` are the same
+objects before and after, the HTML is unchanged, `init` is skipped in favour of the seroval model, and the clicks then
+update — two text writes per increment, `add` keeps the old row.
+
+The seam is the materializer, not the component API: create for a fresh client, string for the server, adopt for
+hydration; the view does not know which one it is. Adoption is structural and throws on a mismatch. What is still
+missing is a marker for an empty dynamic text (there is no node to adopt) and a per-row protocol beyond the comment
+brackets — the same two gaps the hand runner had.

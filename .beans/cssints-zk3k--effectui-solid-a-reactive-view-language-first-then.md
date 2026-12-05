@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:41:00Z
+updated_at: 2026-12-05T13:48:01Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -78,3 +78,11 @@ The `Component.define(...).make({ init, update, view })` API sits on Solid: Mode
 Measured: identical DOM, 2 text writes per increment, h1/span/li identity kept, 5 view runs for mount + four clicks, the log keeps every dispatch, no `STRICT_READ_UNTRACKED`.
 
 The cost is the diff: Solid replaces state and change detection, not the re-render + patch. Value-based views mean a re-run per read change; accessors or a compiler buy the no-re-run version. The read set does skip fields the view never read.
+
+## define on Solid + SSR/seroval (2026-12-05)
+
+The value-based define survives SSR because the view is a pure builder over the model: `renderServer` runs `init`, builds the descriptor tree, a string host writes it (comment brackets for show/for, no handlers), seroval carries the model (367 bytes, Date/Map intact). On the client the same tree is built, but the host adopts the server nodes; then the tracked run patches as usual.
+
+Measured: 0 nodes created during hydration, same count text node and keyed `li`, same HTML, `init` skipped in favour of the seroval model, clicks update (2 writes per increment, `add` keeps the row).
+
+The seam is the materializer (create/string/adopt), not the component API. Missing: a marker for empty dynamic text, and a per-row protocol beyond comment brackets.
