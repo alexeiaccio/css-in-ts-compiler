@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:18:11Z
+updated_at: 2026-12-05T13:31:02Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -62,3 +62,11 @@ Not covered: keyed list hydration (`each` needs a per-row protocol), empty dynam
 Measured on the app plus a keyed list: SSR with `_hk` keys and `<!--$-->` markers, 367 bytes of seroval (Date/Map intact), hydration adopts every node (no elements created, one empty text node), same HTML, two clicks equal a client-only render, `For` keeps the old `li` on prepend, `rename` touches one row. Clicks need Solid's delegated events: `generateHydrationScript` on the page, bubbling events, and `flush()` in a Node test.
 
 Costs: a pinned native compiler in the build; the transform is syntactic (helpers returning builders, `h` calls inside `.map` are not transformed); the view language is a JSX dialect whose rules live in the transform.
+
+## Constructor shape (2026-12-05)
+
+A component is a function run once in a `createRoot`, owning its signals (`createSignal`/`createMemo`), returning a builder tree. The builder treats functions as computations, so signals are passed directly (`h.t`count: ${count}``, `h.child(Double, { count })`, `h.for(items, …)`); events are closures. `h.for`/`h.show` are the control primitives in builder form; no JSX, no compiler, no proxy, no `getObserver`.
+
+Same app: identical DOM, 3 writes per increment, `show` at the threshold, `h.for` keeps the row on prepend, views built once.
+
+The trade: the Model is no longer one value, so the message log, time travel, story tests and serializable SSR state are gone; the pure `update` too (logic is tested through the DOM). In exchange it is the plainest Solid shape with a builder instead of JSX.

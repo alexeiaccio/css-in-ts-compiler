@@ -7731,3 +7731,19 @@ The view source is the plain variant — no context proxy, no thunks — because
 compiler buys over the hand runner is `<Show>`/`<For>` semantics, event delegation, SSR keys, hydration markers and the
 hydration script: all of Solid, maintained. What it costs is a pinned native compiler in the build, and the `h` language
 is now a JSX dialect whose rules live in the transform.
+
+### The constructor shape: components own signals, the view returns accessors (2026-12-05)
+
+A fourth shape, and the most Solid-native: no `init`/`update`/messages. A component is a function that runs once in a
+`createRoot`, creates its own signals (`createSignal`, `createMemo`), and returns a builder tree. The builder treats any
+function as a computation, so the view passes signals directly — ``h.el("span", h.t`count: ${count}`)``,
+`h.child(Double, { count })`, `h.for(items, …)` — and events are closures (`setCount((c) => c + 1)`), not message data.
+`h.for` and `h.show` are the JSX control primitives in builder form; there is no JSX and no compiler.
+
+Same app, same results: identical DOM, 3 text writes per increment, `show` at the threshold, `h.for` keeps the row on a
+prepend, views built once. The view has no proxy, no `getObserver`, no build step; derived state is `createMemo`.
+
+What it gives up is what effect/ui's contract exists for. The Model is no longer one value, so the message log, time
+travel, story tests and a serializable SSR state go with it — a snapshot means lifting the signals into a store or
+exposing them. The pure `update` is gone too: logic is tested through the DOM. In exchange the component is a plain
+Solid component with a builder instead of JSX, and the only thunks left are expressions and control-flow branches.
