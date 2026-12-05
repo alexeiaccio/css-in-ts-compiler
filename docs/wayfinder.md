@@ -7563,3 +7563,35 @@ and expressions say `()`. The route also leans on `getObserver()`, which is expo
 The compiler caveats from the same run: it is syntactic, so a helper that returns a builder (`buttons(h)`) looks like a
 value expression and was wrapped into a text node — it needs a convention or types; and `h.each` takes a lazy list but
 a row function that must not be wrapped, which the rule already distinguishes.
+
+## Three things called "tsgo", and the one that is now aligned (2026-12-05)
+
+The typecheck gate has been `effect-tsrs` since vite-plus 1.7 (`node_modules/.bin/effect-tsrs` **0.2.3**,
+tsrs `8f135f10`), and `effect-tsgo diagnostics` is gone from it. What stayed is easy to confuse, because
+there are three different things:
+
+- **`@effect/tsgo` 0.76.0** ships no compiler: only the `effect-tsgo` CLI, which `prepare` runs as
+  `effect-tsgo patch --typescript`. It patches `@typescript/native` (**`typescript@7.0.2`**), which is why
+  `node_modules/.bin/tsc` answers `7.0.2+effect-tsgo.0.76.0` — and why the places that want 5.9 call it by
+  path (`node node_modules/typescript/bin/tsc`). Its job is the editor's Effect diagnostics.
+- **`@typescript/native-preview`** is the only source of a `tsgo` binary, and its last published build is
+  **`7.0.0-dev.20260707.2`** — five months behind the stable 7.0.2, with no 7.0.2 build to align to.
+- **`typescript@7.0.2`** (the alias above) supports `--ignoreConfig` but no `--lsp`, so the LSP benches
+  (`packages/cssints/bench/lsp.mjs`, `bench/complete.mjs`, `apps/csssky/scripts/perf.mjs`) are the only
+  callers the preview still has.
+
+So the alignment is: the compile-time numbers now come from the stable compiler. `bench/budget.mjs` runs
+`tsgo` as `node_modules/@typescript/native/bin/tsc --ignoreConfig`, and `perf.mjs`'s `types` row does the
+same; the preview stays for `--lsp` alone. The `tsgo` key in `budget.json` keeps its name.
+
+Measured: the css-grammar budget still passes against the recorded numbers (e.g. `wide.ts` **974 112** vs
+960 036, +1.5%; `typed.ts` 155 283 vs 154 331), and the cssints numbers are byte-identical to the preview's
+(`frame.ts` 236 230 instantiations, the same 2 errors).
+
+Which exposed something older: **the cssints half of `bun run bench` is red, and not because of this**. The
+harness passes neither `--types node` nor a target, so tsc 5.9 answers **15** `TS2802` errors (ES5 default,
+`for…of` over Sets) and the native compiler **2** (`process` is not declared) on `frame.ts`, `surface.ts`,
+`plugins.ts`, `plugins-defs.ts`. The `process` one dates from `6a381e2fc` (support checks read the
+browserslist of the Vite root); there is no CI job running `bench`, which is why it stayed unseen. Filed
+for its own pass — the flags change what the budget measures, so the two `budget.json` files need a
+deliberate rebaseline rather than a quiet one.

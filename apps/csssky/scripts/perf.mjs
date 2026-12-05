@@ -524,7 +524,7 @@ const typesPart = () => {
     };
   };
   for (const [name, bin, args] of [
-    ["tsgo", join(repo, "node_modules/.bin/tsgo"), []],
+    ["tsgo", join(repo, "node_modules/@typescript/native/bin/tsc"), []],
     ["tsc 5.9", "node", [join(repo, "node_modules/typescript/bin/tsc")]],
   ]) {
     const r = times(Math.min(RUNS, 3), () => diag(bin, args));
