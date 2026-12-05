@@ -7802,3 +7802,20 @@ runtime, not to this one.
 
 Verdict: Solid keeps the component's model and the view; Atom is for shared, async and serialized state at the edges,
 behind one bridge with `ownedWrite` and a dispose.
+
+### Correction: `@effect/atom-solid` is the adapter (2026-12-05)
+
+The previous entry said 4.2 had no Solid adapter. It does: `@effect/atom-solid` 4.2.0 (peers `effect` ^4.2.0 and
+`solid-js` ^2.0.0) ships `RegistryContext`/`RegistryProvider`, `useAtom`, `useAtomValue`, `useAtomSet`, `useAtomMount`,
+`useAtomRefresh`, `useAtomSubscribe`, `useAtomInitialValues` and the `useAtomRef*` family. Its subscription accessor is
+the bridge the previous entry wrote by hand — including `{ equals: false, ownedWrite: true }` and the boxing that
+Solid's `createSignal` needs when the value is a function.
+
+It fits the constructor shape, not the TEA view. The hooks call `useContext`/`createMemo`/`onCleanup`, so they need
+component setup; a `define` view re-run inside `createEffect` cannot call them, while a constructor component can, and
+the builder takes the returned accessor directly. Measured with the real package: two atoms (`count`, `label`) through
+`useAtom`, `useAtomValue` and `useAtomSet`, one click writes both, two text writes, the same text nodes.
+
+So the state edge is covered by the package and the hand-written bridge is not needed. The renderer and the view
+language are unchanged: values still mean re-run-and-patch, accessors or a compiler mean no re-run. SSR goes through
+`RegistryProvider`'s `initialValues` or `Hydration.hydrate` into the registry the provider uses.

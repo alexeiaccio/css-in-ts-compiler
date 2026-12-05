@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:56:27Z
+updated_at: 2026-12-05T14:41:49Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -94,3 +94,9 @@ The seam is the materializer (create/string/adopt), not the component API. Missi
 Projected into Solid with `createSignal(registry.get(atom), { ownedWrite: true })` + `registry.subscribe(atom, setState)`, a view renders 3 → 4 → 5 as the atom changes. The bridge needs `ownedWrite` or a scheduled write: the Atom notifier is synchronous and Solid 2 dev rejects a write in an owned scope (`REACTIVE_WRITE_IN_OWNED_SCOPE`).
 
 It does not touch the view language or the re-render+patch, and it is a second graph: a Solid write does not reach the atom, every shared atom needs a subscription, and `UiAtom` reads are tied to effect/ui's runtime. Verdict: Solid owns the model and the view; Atom is for shared/async/serialized state behind one bridge.
+
+## Correction: @effect/atom-solid exists (2026-12-05)
+
+The earlier note said there is no Solid adapter; wrong. `@effect/atom-solid` 4.2.0 (peers effect ^4.2.0, solid-js ^2.0.0) ships `RegistryContext`/`RegistryProvider`, `useAtom`, `useAtomValue`, `useAtomSet`, `useAtomMount`, `useAtomRefresh`, `useAtomSubscribe`, `useAtomInitialValues`, `useAtomRef*`. Its subscription accessor is the hand-written bridge, with `{ equals: false, ownedWrite: true }` and the function-value boxing.
+
+It fits the constructor shape, not the TEA view (hooks need component setup, not an effect compute). Measured with the real package: two atoms through useAtom/useAtomValue/useAtomSet, one click writes both, two text writes, same nodes. The state edge is covered; the renderer and view language question is unchanged. SSR via RegistryProvider initialValues or Hydration.hydrate.
