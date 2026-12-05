@@ -2,7 +2,11 @@ export type AttrValue = string | number | boolean | null | undefined;
 
 export type Attr = readonly [name: string, value: AttrValue];
 
-export type HandlerMap<Message> = { [event: string]: Message };
+export type Handler<Message> = (event: Event) => Message | undefined;
+
+export type HandlerEntry<Message> = Message | Handler<Message>;
+
+export type HandlerMap<Message> = { [event: string]: HandlerEntry<Message> };
 
 export interface TextTree {
   readonly k: "text";
@@ -17,7 +21,7 @@ export interface ElementTree<Message> {
   readonly handlers: HandlerMap<Message>;
   readonly kids: Array<Tree<Message>>;
   node?: Element;
-  on(event: string, message: Message): ElementTree<Message>;
+  on(event: string, message: HandlerEntry<Message>): ElementTree<Message>;
   attr(name: string, value: AttrValue): ElementTree<Message>;
   children(...children: ReadonlyArray<Child<Message>>): ElementTree<Message>;
 }

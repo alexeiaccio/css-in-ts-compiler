@@ -13,5 +13,5 @@ export const renderServer = <Model extends object, Message, Props>(
 ): ServerRender<Model> => {
   const { model } = initOf(component, props);
   const h = createH<Message>();
-  return { html: stringOf(component.view(h, model)), model };
+  return { html: stringOf(component.view(h, model, props)), model };
 };

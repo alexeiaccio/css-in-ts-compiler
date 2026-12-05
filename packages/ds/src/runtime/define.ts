@@ -33,7 +33,7 @@ export interface Definition<Model extends object, Message, Props> {
     context: UpdateContext<Model, Message, Props>,
     message: Message,
   ) => Result<Model, Message>;
-  readonly view: (h: H<Message>, model: Model) => Tree<Message>;
+  readonly view: (h: H<Message>, model: Model, props: Props) => Tree<Message>;
 }
 
 export interface Component<Model extends object, Message, Props> extends Definition<

@@ -3,14 +3,16 @@ import type { JSX } from "@solidjs/web";
 import { entries, type Entry, type Module } from "@cssints/stories";
 
 import * as button from "./button.stories.tsx";
+import * as dialog from "./dialog.stories.tsx";
 import * as field from "./field.stories.tsx";
 import * as switchStories from "./switch.stories.tsx";
 import * as tabs from "./tabs.stories.tsx";
 
-reset();
+reset({ media: true, prose: true });
 
 const modules = {
   "./button.stories.tsx": button,
+  "./dialog.stories.tsx": dialog,
   "./field.stories.tsx": field,
   "./switch.stories.tsx": switchStories,
   "./tabs.stories.tsx": tabs,

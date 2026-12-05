@@ -54,9 +54,9 @@ export const mount = <Model extends object, Message, Props>(
       log.push({ seq: log.length, message, model: step.model });
       setModel(() => step.model);
       setStore(reconcile(step.model, "id"));
-      for (const command of step.commands) command();
       for (const event of step.events) events.push(event);
       flush();
+      for (const command of step.commands) command();
     }
 
     function rewind(index: number): void {
@@ -73,7 +73,7 @@ export const mount = <Model extends object, Message, Props>(
 
     let previous: Tree<Message> | undefined;
     createEffect(
-      () => component.view(h, store),
+      () => component.view(h, store, props),
       (tree) => {
         if (previous === undefined) {
           if (options.hydrate === true) adoptRoot(tree, container, dom);

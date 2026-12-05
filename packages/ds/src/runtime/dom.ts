@@ -1,4 +1,4 @@
-import type { Attr, HandlerMap, Row, Tree } from "./h.ts";
+import type { Attr, HandlerEntry, HandlerMap, Row, Tree } from "./h.ts";
 
 export interface Dom<Message> {
   readonly dispatch: (message: Message) => void;
@@ -33,6 +33,10 @@ const anchor = <Message>(tree: Tree<Message>): Node => {
   return present(tree.node, tree.k === "text" ? "text" : "element");
 };
 
+const isHandler = <Message>(
+  entry: HandlerEntry<Message>,
+): entry is (event: Event) => Message | undefined => typeof entry === "function";
+
 const listen = <Message>(node: Element, event: string, dom: Dom<Message>): void => {
   let events = dom.attached.get(node);
   if (events === undefined) {
@@ -41,8 +45,10 @@ const listen = <Message>(node: Element, event: string, dom: Dom<Message>): void 
   }
   if (events.has(event)) return;
   events.add(event);
-  node.addEventListener(event, () => {
-    const message = dom.bindings.get(node)?.[event];
+  node.addEventListener(event, (browserEvent) => {
+    const entry = dom.bindings.get(node)?.[event];
+    if (entry === undefined) return;
+    const message = isHandler(entry) ? entry(browserEvent) : entry;
     if (message !== undefined) dom.dispatch(message);
   });
 };

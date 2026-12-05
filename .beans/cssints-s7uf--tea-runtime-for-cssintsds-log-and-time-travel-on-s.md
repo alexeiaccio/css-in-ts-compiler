@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T17:34:16Z
+updated_at: 2026-12-05T17:51:25Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -33,7 +33,7 @@ define({ init, update, view }).make()            // -> Component
 
 init($)                  // -> Model | Step
 update($, message)       // -> Model | Step
-view(h, model)           // -> Tree
+view(h, model, props)    // -> Tree
 
 Step = { model, commands, events }
 $.set(model) / $.run(command) / $.emit(event)
@@ -98,3 +98,11 @@ packages/ds/test/
 ## Progress
 
 Ф2 done: `log.ts` holds `Entry = { seq, message, model }` and `replay(component, props, messages)` (folds update from init, runs no commands); the instance logs an entry per dispatch before commands, keeps emitted events in their own list, and `rewind(index)` restores a snapshot and truncates the future (`-1` is the initial model). Gate in `test/log.mjs`: replay deep-equals the instance model, twice; a rewind restores the DOM and the model, a new message branches and the replayed branch matches; commands never re-run on replay.
+
+## Progress
+
+Ф3 done: `src/dialog.ts` is a TEA Dialog (model `{ open }`; open / close / escape / backdrop; focus into the dialog on open and back to the trigger on close; `dismissable` and `keyboardDismissDisabled` read from props; ids from `props.id`). `src/dialog.stories.tsx` mounts it through a Solid bridge (`onSettled` + `onCleanup`) with the skin as cssints classes; `stories.ts` registers the module. `test/dialog.mjs` (node + happy-dom) covers aria-expanded/hidden/aria-modal/aria-labelledby, Escape, backdrop, dismiss, focus return, `dismissable: false`, `keyboardDismissDisabled`, `defaultOpen`, replay, rewind and SSR + adopt with zero created nodes.
+
+Runtime changes the slice needed: `view` now receives `props`; `h.on` accepts `(event) => Message | undefined` (Escape and other key handlers); commands run after `flush()` so focus lands on a visible element.
+
+Not covered: the Tab focus trap and nested dialog stacks of `dialog-modal.qnt` (the headless primitive omits the trap too; its fixture has it). Both are a follow-up if the Dialog ships as a DS component.
