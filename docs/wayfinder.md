@@ -7465,3 +7465,24 @@ Verdict: this is not "rewrite effect/ui on Solid". It is a second runner behind 
 stays for SSR, canvas and terminals — and its first step is a reactive view language, not a renderer. Recorded in
 `cssints-kmex`; the runner is `cssints-zk3k`, a draft, because the view language is a change to effect/ui's public API and
 belongs in its repository.
+
+### effect/ui on Solid: the two routes, measured (2026-12-05)
+
+Built both against one runner — a throwaway in the opencode temp directory (happy-dom for the DOM, solid-js 2.0.4 dev
+build with its diagnostics, no framework browser). The example is a counter with a dynamic count, a parity text, a child
+component fed a derived prop and a `show` at two; the two views differ only in their `() =>`s.
+
+The compiler route is `oxc-parser` over `view.toString()`, wrapping `h.el`'s children (after the tag), `h.show`'s
+condition, `h.child`'s property values and a builder's `.attr`/`.children` arguments, and skipping literals, functions
+and nested builders. 337 characters in, 369 out, 0.3 ms steady per view.
+
+Both mount to the same DOM and stay equal through three clicks: three text writes per click each (count, parity, the
+child's double), the same text node kept, the `h1` untouched, views built once per component (two per app, zero re-runs
+across the clicks), the `show` appearing at the threshold. Without the compiler the plain view is a silent bug: the click
+dispatches, the model changes, and the count stays `count: 0` with no writes at all.
+
+So the runtime is identical and the question is only where the `() =>` lives. Hand-written: zero build, and a missed
+thunk is a silent static value (four of the example's five arrows were hand-written ones). Generated: the compiler must
+know the API's call shapes — `.on`'s message is not lazy, `.children`'s children are, `.attr`'s value is, a nested `h.el`
+is not — which JSX would not have to. The compiler route is the only one that keeps effect/ui's view code looking like
+it does today, at the price of a build step in every consumer.
