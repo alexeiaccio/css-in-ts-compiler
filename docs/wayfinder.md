@@ -7781,3 +7781,24 @@ The seam is the materializer, not the component API: create for a fresh client, 
 hydration; the view does not know which one it is. Adoption is structural and throws on a mismatch. What is still
 missing is a marker for an empty dynamic text (there is no node to adopt) and a per-row protocol beyond the comment
 brackets — the same two gaps the hand runner had.
+
+### Effect's Atom at the state edge, not in the view (2026-12-05)
+
+`effect/reactivity` in 4.2 is Effect's own atom graph, not a Solid adapter: `Atom`, `AtomRegistry`, `Atom.serializable`
+(key + Schema), `Hydration.dehydrate`/`hydrate`, `AsyncResult`, and the `Reactivity` invalidation keys. It helps the
+define-on-Solid design at the state edges, not at the renderer.
+
+A serializable atom carries its key and Schema; `dehydrate` writes a payload — two atoms, 220 bytes, with timestamps and
+AsyncResult support — and `hydrate` preloads it before the first read. Projected into Solid with
+`createSignal(registry.get(atom), { ownedWrite: true })` and `registry.subscribe(atom, setState)`, the view renders
+3 → 4 → 5 as the atom changes. The bridge needs `ownedWrite` (or a scheduled write): the Atom notifier runs
+synchronously, and Solid 2's dev build rejects a write inside an owned scope (`REACTIVE_WRITE_IN_OWNED_SCOPE`).
+
+Where it pays: a state graph of serializable or async atoms — per-entity state, query caches, `Atom.http`/`AtomRpc` —
+with schema-checked hydration and `Reactivity` invalidation after a mutation. Where it does not: the view language
+(accessors or a compiler) and the re-render-and-patch are untouched, and it is a second graph — a Solid write does not
+reach the atom, every shared atom needs its own subscription, and `UiAtom`'s `reads` layer is tied to effect/ui's
+runtime, not to this one.
+
+Verdict: Solid keeps the component's model and the view; Atom is for shared, async and serialized state at the edges,
+behind one bridge with `ownedWrite` and a dispose.

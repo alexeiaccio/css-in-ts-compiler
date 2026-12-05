@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: low
 created_at: 2026-12-05T10:58:34Z
-updated_at: 2026-12-05T13:48:01Z
+updated_at: 2026-12-05T13:56:27Z
 ---
 
 Follow-up to the effect/ui-on-Solid investigation. Not scheduled: it changes effect/ui's public view language, so it belongs in the effect repository (a ui/solid subpath) rather than in cssints.
@@ -86,3 +86,11 @@ The value-based define survives SSR because the view is a pure builder over the 
 Measured: 0 nodes created during hydration, same count text node and keyed `li`, same HTML, `init` skipped in favour of the seroval model, clicks update (2 writes per increment, `add` keeps the row).
 
 The seam is the materializer (create/string/adopt), not the component API. Missing: a marker for empty dynamic text, and a per-row protocol beyond comment brackets.
+
+## Effect Atom at the state edge (2026-12-05)
+
+`effect/reactivity` 4.2 is Effect's own atom graph, not a Solid adapter. It helps here at the edges: `Atom.serializable` + `Hydration.dehydrate/hydrate` give a schema-checked, keyed state payload (two atoms, 220 bytes, timestamps, AsyncResult support), preloaded before the first read.
+
+Projected into Solid with `createSignal(registry.get(atom), { ownedWrite: true })` + `registry.subscribe(atom, setState)`, a view renders 3 → 4 → 5 as the atom changes. The bridge needs `ownedWrite` or a scheduled write: the Atom notifier is synchronous and Solid 2 dev rejects a write in an owned scope (`REACTIVE_WRITE_IN_OWNED_SCOPE`).
+
+It does not touch the view language or the re-render+patch, and it is a second graph: a Solid write does not reach the atom, every shared atom needs a subscription, and `UiAtom` reads are tied to effect/ui's runtime. Verdict: Solid owns the model and the view; Atom is for shared/async/serialized state behind one bridge.
