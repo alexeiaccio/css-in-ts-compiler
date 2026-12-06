@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-06T07:05:37Z
-updated_at: 2026-12-06T07:57:18Z
+updated_at: 2026-12-06T08:57:22Z
 ---
 
 ## Progress (2026-12-06)
@@ -20,3 +20,11 @@ The four unblocked runtime tickets landed on master, each in its own worktree, m
 Verified on the merged tree: `tea` (6 gates), `ds` (node gates + 14 browser tests), csssky node suite and all six Chromium suites, then the csssky workflow on GitHub.
 
 Next: `cssints-ebm9` (post card views) and `cssints-dc6m` (Home), both now unblocked.
+
+## Progress 2 (2026-12-06)
+
+- `cssints-ebm9` landed (`ad9b194c`, `5d82d56e`): the card is `src/post/view.ts` over `h`; `src/post/card.tsx` is the temporary Solid adapter mounted into an article Solid creates.
+- `cssints-401n` landed (`54a7af60`, `87d25104`, `d49193d7`): `createTeaHost(component, (key) => props, { key, model? })`, and Settings runs through it.
+- The dogfooding already paid for itself in the runtime: `mount` draws before it returns (`803d0fe3`). A card mounted inside a Solid component found an empty container, which broke a scroll (rows measured before their cards were drawn) and a focus restore (the link it focused was replaced a frame later). The first tree is drawn eagerly and the effect's first run returns it, so a mount is still one view run.
+- The dev-server walk caught what the production suites cannot: `onSettled` inside an effect callback throws `SETTLED_CLEANUP_UNOWNED` in dev and the thread never drew. The thread's scroll is back on plain code and `find()` retries while the focus is on the body.
+- CI: csssky green at `7db176dc` (node suite, settings, one suite per screen), ds green.
