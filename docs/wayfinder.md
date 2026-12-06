@@ -8009,3 +8009,28 @@ The detour is worth recording: `onSettled` inside an effect callback looks like 
 It registers its cleanup in the calling scope, and an effect callback has no owner, so the dev
 build throws `SETTLED_CLEANUP_UNOWNED` and the screen never draws — the production suites pass and
 only the dev-server walk sees it. Keep that walk in CI.
+
+### What a Home message costs on 200 posts (2026-12-06)
+
+`apps/csssky/test/home-budget.mjs` mounts the Home view over the recorded posts cloned to 200
+distinct uris, wraps the `h` builder to count descriptors and rows per list, and counts the DOM nodes
+the patch writes:
+
+```
+mount                 view 1   elements  -    feed rows 200   rows at all 200   nodes made 5848
+a tab selected again  view 1   elements 102  feed rows   0   rows at all   9   nodes made    0   1.6ms
+one post revealed     view 1   elements 121  feed rows   1   rows at all  10   nodes made   27   0.7ms
+20 posts appended     view 1   elements 550  feed rows  20   rows at all  29   nodes made  621   8.5ms
+100 messages          no log entries, no node added
+```
+
+One view run per message, and the view builds about a hundred descriptors however long the feed is:
+the keyed list hands back the trees of the rows that did not change, so a message pays for its own
+row and nothing else. The budget the script asserts is those counts — a tab selected again rebuilds
+no feed row, a reveal exactly one, an append its own twenty, and a hundred messages leave neither a
+log entry nor a node. The times are printed for the record and not asserted: they move with the
+machine.
+
+The nine rows a message rebuilds at all are the tab bar's: it is an unkeyed `h.for`, so its tabs are
+rebuilt on every run. At that size it is cheaper than a key, but it is the one row count in the
+screen that is not zero.
