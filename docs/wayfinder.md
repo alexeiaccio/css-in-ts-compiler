@@ -7951,3 +7951,25 @@ string prints them as attributes for adoption.
 `apps/csssky/test/settings-tea.mjs` (happy-dom) covers the seeded model into inputs, save/apply, undo and replay. The app's
 Chrome suite was not run here (no Chrome on the machine; it is not in CI either), but the screen's node suite, the build
 check and the HMR check pass.
+
+## The copied menubar test assumed one frame was enough (2026-12-06)
+
+Reordering the ui workflow (smoke before the page) let the starter smoke run for the first time in a
+while, and it failed on the copied conformance test of one item:
+
+```
+× opens the submenu with Right, paints its chevron from aria-expanded and closes only it
+AssertionError: expected 0 to be greater than 0
+ ❯ src/components/ui/menubar.browser.test.tsx:298:25
+```
+
+The assertion is `expect(motion(chevron).length).toBeGreaterThan(0)` after a single `requestAnimationFrame`,
+i.e. it waits one frame for a 120 ms `transform` transition to be created and then demands it be there. In
+the workspace suite that frame is enough; the smoke runs each copied test in its own fresh browser, 70 of
+them in a row, and there it was not. The step had been hidden behind the failing site test, so no run had
+ever reached it.
+
+Fixed at the source the item is generated from (`apps/ui/src/registry/menubar/menubar.browser.test.tsx`):
+the animation list is now asked through a bounded `vi.waitFor` — the signal is the animation, not a count
+of frames — which fails after its timeout if the transition really never starts. `tsc` 5.9 on apps/ui
+passes; `lint:flakes` stays clean (a bounded wait is not an unsignaled poll, so no allowlist entry).

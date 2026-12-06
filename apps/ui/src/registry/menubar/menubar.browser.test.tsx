@@ -14,7 +14,7 @@ import {
 } from "@cssints/apg-specs/apg/menu-menubar.bridge";
 import { decodeDefinition, makeReferenceModel } from "@quint-machine/core";
 import { flush } from "solid-js";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { supportsFocusGroup } from "@cssints/headless";
 import ariakit from "@cssints/apg-specs/scenarios/apg/menubar.ariakit.json";
@@ -294,8 +294,11 @@ describe("Menubar (the kit's DOM)", () => {
     // the chevron is painted from `aria-expanded` through a 120 ms transition: the assertion is about its end, so the
     // transition is the thing asked — it has to be there, and `finish()` is the end a reader sees, however loaded the runner
     await frame();
-    const turn = motion(chevron);
-    expect(turn.length).toBeGreaterThan(0);
+    const turn = await vi.waitFor(() => {
+      const asking = motion(chevron);
+      expect(asking.length).toBeGreaterThan(0);
+      return asking;
+    });
     for (const animation of turn) {
       animation.finish();
     }
