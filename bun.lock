@@ -302,6 +302,7 @@
         "@cssints/headless": "workspace:*",
         "@cssints/reset": "workspace:*",
         "@cssints/stories": "workspace:*",
+        "@cssints/tea": "workspace:*",
         "cssints": "workspace:*",
         "seroval": "^1.8.2",
       },
@@ -673,6 +674,18 @@
         "cssints": "^0.49.0",
       },
     },
+    "packages/tea": {
+      "name": "@cssints/tea",
+      "version": "0.0.0",
+      "devDependencies": {
+        "happy-dom": "catalog:",
+        "seroval": "^1.8.2",
+        "solid-js": "catalog:",
+      },
+      "peerDependencies": {
+        "solid-js": "^2.0.0",
+      },
+    },
     "packages/tokens": {
       "name": "@cssints/tokens",
       "version": "0.49.0",
@@ -969,6 +982,8 @@
     "@cssints/stories": ["@cssints/stories@workspace:packages/stories"],
 
     "@cssints/stuck": ["@cssints/stuck@workspace:packages/stuck"],
+
+    "@cssints/tea": ["@cssints/tea@workspace:packages/tea"],
 
     "@cssints/tokens": ["@cssints/tokens@workspace:packages/tokens"],
 

@@ -1,7 +1,7 @@
 import { For, Show, createSignal } from "solid-js";
 
 import { logRows, replayMatches, sliderOf } from "./devtools.ts";
-import type { Instance } from "./runtime/index.ts";
+import type { Instance } from "@cssints/tea";
 
 export interface DevtoolsSkin {
   readonly root?: string;

@@ -1,0 +1,33 @@
+{
+  "name": "@cssints/tea",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A TEA runtime on Solid 2: define/make, a message log with replay and rewind, SSR adoption, and a devtools panel",
+  "homepage": "https://cssints.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexeiaccio/css-in-ts-compiler.git",
+    "directory": "packages/tea"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --conditions=browser --conditions=development test/runtime.mjs && node --conditions=browser --conditions=development test/log.mjs && node --conditions=browser --conditions=development test/commands.mjs && node --conditions=browser --conditions=development test/ssr.mjs && node --conditions=browser --conditions=development test/devtools.mjs",
+    "typecheck": "node ../../scripts/typecheck.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "catalog:",
+    "seroval": "^1.8.2",
+    "solid-js": "catalog:"
+  },
+  "peerDependencies": {
+    "solid-js": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

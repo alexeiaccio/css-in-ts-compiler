@@ -6,7 +6,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { mount, replay } = await import("../src/runtime/index.ts");
+const { mount, replay } = await import("@cssints/tea");
 const { AlertDialog } = await import("../src/alert-dialog.ts");
 
 const calls = { confirm: 0, cancel: 0 };

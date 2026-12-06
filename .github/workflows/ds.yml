@@ -8,6 +8,7 @@ on:
     branches: [master]
     paths:
       - packages/ds/**
+      - packages/tea/**
       - packages/stories/**
       - packages/headless/package.json
       - packages/headless/src/**
@@ -20,6 +21,7 @@ on:
   pull_request:
     paths:
       - packages/ds/**
+      - packages/tea/**
       - packages/stories/**
       - packages/headless/package.json
       - packages/headless/src/**
@@ -52,5 +54,8 @@ jobs:
       # the package's own pinned `playwright`, so the Chromium revision the runner caches is the one the suite drives
       - run: bunx playwright install --with-deps chromium
         working-directory: packages/ds
+      - name: The runtime's own gates
+        working-directory: packages/tea
+        run: bun run test
       - run: bun run test
         working-directory: packages/ds

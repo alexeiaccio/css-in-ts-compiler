@@ -6,16 +6,10 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { define, mount, replay } = await import("../src/runtime/index.ts");
+const { define, mount, replay } = await import("../src/index.ts");
 
-let release;
-const gate = new Promise((resolve) => {
-  release = resolve;
-});
-let loaded;
-const settled = new Promise((resolve) => {
-  loaded = resolve;
-});
+const gate = Promise.withResolvers();
+const settled = Promise.withResolvers();
 
 const Async = define({
   name: "Async",
@@ -25,9 +19,9 @@ const Async = define({
       case "load":
         return $.set({ ...$.model, status: "loading" }).run((send) => {
           void (async () => {
-            await gate;
+            await gate.promise;
             send({ type: "loaded", items: ["a", "b"] });
-            loaded();
+            settled.resolve();
           })();
         });
       case "loaded":
@@ -48,8 +42,8 @@ assert.equal(app.model().status, "loading");
 assert.equal(container.querySelector("span")?.textContent, "loading: ");
 assert.equal(app.log.length, 1);
 
-release();
-await settled;
+gate.resolve();
+await settled.promise;
 
 assert.equal(app.model().status, "ready");
 assert.deepEqual(app.model().items, ["a", "b"]);
@@ -85,14 +79,8 @@ assert.equal(cleaned, 0);
 disposable.dispose();
 assert.equal(cleaned, 1);
 
-let releaseCancelled;
-const cancelledGate = new Promise((resolve) => {
-  releaseCancelled = resolve;
-});
-let cancelledDone;
-const cancelledSettled = new Promise((resolve) => {
-  cancelledDone = resolve;
-});
+const cancelledGate = Promise.withResolvers();
+const cancelledSettled = Promise.withResolvers();
 let sent = 0;
 
 const Cancelled = define({
@@ -103,12 +91,12 @@ const Cancelled = define({
       ? $.run((send) => {
           let alive = true;
           void (async () => {
-            await cancelledGate;
+            await cancelledGate.promise;
             if (alive) {
               sent += 1;
               send({ type: "loaded" });
             }
-            cancelledDone();
+            cancelledSettled.resolve();
           })();
           return () => {
             alive = false;
@@ -121,8 +109,8 @@ const Cancelled = define({
 const cancelled = mount(Cancelled, {}, document.createElement("div"));
 cancelled.dispatch({ type: "load" });
 cancelled.dispose();
-releaseCancelled();
-await cancelledSettled;
+cancelledGate.resolve();
+await cancelledSettled.promise;
 
 assert.equal(sent, 0);
 assert.equal(cancelled.log.length, 1);

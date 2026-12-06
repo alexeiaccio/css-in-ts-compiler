@@ -1,4 +1,4 @@
-import type { H } from "./runtime/index.ts";
+import type { H } from "@cssints/tea";
 
 export interface DialogModel {
   readonly open: boolean;

@@ -6,7 +6,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { define, mount, renderServer } = await import("../src/runtime/index.ts");
+const { define, mount, renderServer } = await import("../src/index.ts");
 
 let runs = 0;
 let commands = 0;
@@ -157,7 +157,7 @@ assert.equal(created, 0);
 assert.equal(root.innerHTML, before);
 assert.equal(root.querySelectorAll("span")[0]?.firstChild, hydratedCount);
 assert.equal(root.querySelector("li"), hydratedItem);
-assert.equal(runs, runsBefore + 1);
+assert.equal(runs - runsBefore, 1);
 assert.equal(initCommands, 1);
 
 hydrated.dispatch({ tag: "Inc" });

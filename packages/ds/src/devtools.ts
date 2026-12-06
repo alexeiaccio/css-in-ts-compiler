@@ -1,6 +1,6 @@
 import { toJSON } from "seroval";
 
-import type { Instance } from "./runtime/index.ts";
+import type { Instance } from "@cssints/tea";
 
 export const logRows = <Model, Message>(
   instance: Instance<Model, Message>,

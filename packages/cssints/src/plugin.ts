@@ -506,7 +506,8 @@ export default function cssints({
     // ssr environment of a build (`vite build --ssr`, a terminal app for Bun) is an output, transformed as a client.
     if (ctx.environment.name === "ssr" && (inner || !build)) {
       const out = yield* instrument(code, id, false);
-      return out && /x$/.test(id) ? yield* inertJsx(out.code, id) : out?.code;
+      if (out === null) return /[jt]sx$/.test(id) ? yield* inertJsx(code, id) : undefined;
+      return /x$/.test(id) ? yield* inertJsx(out.code, id) : out.code;
     }
     if (inner) return undefined;
 

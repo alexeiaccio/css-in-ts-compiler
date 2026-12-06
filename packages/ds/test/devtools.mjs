@@ -6,7 +6,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { define, mount } = await import("../src/runtime/index.ts");
+const { define, mount } = await import("@cssints/tea");
 const { logRows, replayMatches, sliderOf } = await import("../src/devtools.ts");
 
 const App = define({

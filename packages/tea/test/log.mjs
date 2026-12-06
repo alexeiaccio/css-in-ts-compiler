@@ -6,7 +6,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { define, mount, replay } = await import("../src/runtime/index.ts");
+const { define, mount, replay } = await import("../src/index.ts");
 
 let commands = 0;
 

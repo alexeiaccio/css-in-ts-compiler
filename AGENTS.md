@@ -45,6 +45,7 @@ packages/graph-layout  @cssints/graph-layout: layered (Sugiyama) layout as pure 
                        (`bun run bench`) records the cost of the phases, the crossings the sweep removes and the placement
 packages/headless      @cssints/headless: Solid 2 APG widgets (and `resizablePanels`, a group of window splitters) that return DOM attribute objects (src/<pattern>.ts, no styling, `solid-js` is a peer); test/: *.browser.test.tsx and fixtures that replay the Quint traces and scenarios of @cssints/apg-specs in Chromium (vitest browser mode, Playwright provider through `vite-plus/test`); in the changesets `fixed` group
 packages/ds            @cssints/ds: a design system on cssints — Button, Field, Switch and Tabs on @cssints/headless, the
+                       Dialog and AlertDialog on @cssints/tea, the
                        theme (tokens.ts + theme.ts, with check.contrast), and the CSF 3 stories beside each component;
                        src/stories.ts calls reset() of @cssints/reset and lists the story modules through @cssints/stories' entries(), so a package carries its
                        own storybook; src/storybook.tsx is that storybook's chrome (rail, canvas, controls) whose panels detach
@@ -52,6 +53,11 @@ packages/ds            @cssints/ds: a design system on cssints — Button, Field
                        iframe; dev/ is its host (`bun run dev`); source-first (no dist: the pack pipeline does not run Solid's
                        compiler), test/*.browser.test.tsx in Chromium drives the four components, every story's view and the
                        detached panels
+packages/tea           @cssints/tea: the TEA runtime behind the ds dialogs — define/make with the Model as one value, the
+                       `h` builder and the keyed patch, a message log with replay and rewind, commands that take the
+                       dispatcher and return a cleanup, `renderServer` and an adopt host that creates no nodes, and the
+                       devtools panel (src/devtools.tsx: the log, the rewind slider, the replay check); private,
+                       source-first, plain Solid with no Effect (solid-js is its peer)
 packages/stories       @cssints/stories: the CSF 3 loader of a storybook (src/index.ts: `entries()` — the modules an app globs in, the
                        entries with Storybook's ids out — `storyOfId()`, `parseHash()`, and the `Meta`/`Story`/`ArgTypes` types with the
                        controls a story declares); no DOM and no styles, `solid-js` is a peer, and `Node` is a type parameter so the same

@@ -1,6 +1,6 @@
 import { onCleanup } from "solid-js";
 
-import { type Component, mount } from "./runtime/index.ts";
+import { type Component, mount } from "@cssints/tea";
 
 export const useStoryHost = <Model extends object, Message, Props>(
   component: Component<Model, Message, Props>,

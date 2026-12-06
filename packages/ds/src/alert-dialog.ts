@@ -9,7 +9,7 @@ import {
   renderDialog,
   tabIn,
 } from "./dialog-core.ts";
-import { type Component, type UpdateContext, define } from "./runtime/index.ts";
+import { type Component, type UpdateContext, define } from "@cssints/tea";
 
 export interface AlertDialogProps {
   readonly id?: string;

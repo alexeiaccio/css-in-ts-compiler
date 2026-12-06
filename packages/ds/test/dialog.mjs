@@ -6,7 +6,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { mount, renderServer, replay } = await import("../src/runtime/index.ts");
+const { mount, renderServer, replay } = await import("@cssints/tea");
 const { Dialog } = await import("../src/dialog.ts");
 
 const props = {

@@ -39,7 +39,7 @@
     "packages/graph-layout/",
     "packages/headless/",
     "packages/machine/",
-    "packages/ds/src/runtime/",
+    "packages/tea/",
     "packages/apg-specs/",
     "packages/devtools/src/vitals/",
     "packages/devtools/src/core/selector.ts"

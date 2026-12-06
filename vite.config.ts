@@ -148,7 +148,7 @@ const plainCode = [
   // the Quint specs' bridges, generator scripts and spec-only tests (the test oracle of the widgets, not published).
   "packages/headless/**",
   "packages/apg-specs/**",
-  "packages/ds/src/runtime/**",
+  "packages/tea/src/**",
   "packages/ds/src/devtools.ts",
   "packages/ds/src/devtools.tsx",
   // The apps are plain Solid and React; the tests, benches and generator scripts are node scripts.

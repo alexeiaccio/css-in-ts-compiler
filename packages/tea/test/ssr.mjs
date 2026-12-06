@@ -7,7 +7,7 @@ const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
 
-const { define, mount, renderServer, replay } = await import("../src/runtime/index.ts");
+const { define, mount, renderServer, replay } = await import("../src/index.ts");
 
 const App = define({
   name: "App",
