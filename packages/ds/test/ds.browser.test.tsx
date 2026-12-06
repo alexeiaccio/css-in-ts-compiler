@@ -140,8 +140,9 @@ describe("stories", () => {
     expect(ids).toContain("switch--on");
     expect(ids).toContain("tabs--opened-on-the-second");
     expect(ids).toContain("dialog--with-the-log");
+    expect(ids).toContain("alert-dialog--opened");
     expect(new Set(stories.map((entry) => entry.item))).toEqual(
-      new Set(["button", "dialog", "field", "switch", "tabs"]),
+      new Set(["alert-dialog", "button", "dialog", "field", "switch", "tabs"]),
     );
     expect(stories.every((entry) => typeof entry.view === "function")).toBe(true);
   });

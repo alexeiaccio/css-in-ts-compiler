@@ -1,23 +1,17 @@
+import {
+  type DialogAction,
+  type DialogMessage,
+  type DialogModel,
+  type DialogParts,
+  type DialogSkin,
+  focusId,
+  partsOf,
+  renderDialog,
+  tabIn,
+} from "./dialog-core.ts";
 import { type Component, type UpdateContext, define } from "./runtime/index.ts";
 
-export interface DialogModel {
-  readonly open: boolean;
-}
-
-export type DialogMessage =
-  | { readonly type: "open" | "close" | "escape" | "backdrop" | "confirm" }
-  | { readonly type: "tab"; readonly shift: boolean };
-
-export interface DialogSkin {
-  readonly root?: string;
-  readonly trigger?: string;
-  readonly backdrop?: string;
-  readonly dialog?: string;
-  readonly title?: string;
-  readonly body?: string;
-  readonly confirm?: string;
-  readonly dismiss?: string;
-}
+export type { DialogMessage, DialogModel, DialogSkin } from "./dialog-core.ts";
 
 export interface DialogProps {
   readonly id?: string;
@@ -32,56 +26,7 @@ export interface DialogProps {
   readonly skin?: DialogSkin;
 }
 
-interface Parts {
-  readonly trigger: string;
-  readonly backdrop: string;
-  readonly dialog: string;
-  readonly title: string;
-  readonly description: string;
-}
-
-const partsOf = (props: DialogProps) => {
-  const base = props.id ?? "dialog";
-  return {
-    trigger: `${base}-trigger`,
-    backdrop: `${base}-backdrop`,
-    dialog: `${base}-dialog`,
-    title: `${base}-title`,
-    description: `${base}-description`,
-  };
-};
-
-const focusId = (id: string) => () => {
-  document.getElementById(id)?.focus();
-};
-
-const FOCUSABLE = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(",");
-
-const tabIn = (id: string, shift: boolean) => () => {
-  const dialog = document.getElementById(id);
-  if (dialog === null) return;
-  const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const current = items.findIndex((item) => item === document.activeElement);
-  const last = items.length - 1;
-  const next = shift
-    ? current <= 0
-      ? last
-      : current - 1
-    : current < 0 || current === last
-      ? 0
-      : current + 1;
-  if (next < 0) dialog.focus();
-  else items[next]?.focus();
-};
-
-const close = ($: UpdateContext<DialogModel, DialogMessage, DialogProps>, parts: Parts) =>
+const close = ($: UpdateContext<DialogModel, DialogMessage, DialogProps>, parts: DialogParts) =>
   $.model.open ? $.set({ open: false }).run(focusId(parts.trigger)) : $.model;
 
 export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define<
@@ -92,10 +37,10 @@ export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define
   name: "Dialog",
   init: ($) => {
     const model: DialogModel = { open: $.props.defaultOpen ?? false };
-    return model.open ? $.set(model).run(focusId(partsOf($.props).dialog)) : model;
+    return model.open ? $.set(model).run(focusId(partsOf($.props.id).dialog)) : model;
   },
   update: ($, message) => {
-    const parts = partsOf($.props);
+    const parts = partsOf($.props.id);
     switch (message.type) {
       case "open":
         return $.model.open ? $.model : $.set({ open: true }).run(focusId(parts.dialog));
@@ -110,76 +55,32 @@ export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define
     }
   },
   view: (h, model, props) => {
-    const parts = partsOf(props);
     const skin = props.skin;
-    const open = model.open;
-    return h
-      .el(
-        "div",
-        h
-          .el("button")
-          .attr("data-part", "trigger")
-          .attr("class", skin?.trigger)
-          .attr("id", parts.trigger)
-          .attr("type", "button")
-          .attr("aria-haspopup", "dialog")
-          .attr("aria-expanded", open ? "true" : "false")
-          .attr("aria-controls", parts.dialog)
-          .on("click", { type: "open" })
-          .children(props.trigger ?? "Open dialog"),
-        h
-          .el("div")
-          .attr("data-part", "backdrop")
-          .attr("class", skin?.backdrop)
-          .attr("id", parts.backdrop)
-          .attr("hidden", !open)
-          .on("click", { type: "backdrop" }),
-        h
-          .el("div")
-          .attr("data-part", "dialog")
-          .attr("class", skin?.dialog)
-          .attr("id", parts.dialog)
-          .attr("role", "dialog")
-          .attr("aria-modal", open ? "true" : undefined)
-          .attr("aria-labelledby", parts.title)
-          .attr("aria-describedby", props.description === undefined ? undefined : parts.description)
-          .attr("tabindex", -1)
-          .attr("hidden", !open)
-          .on("keydown", (event) => {
-            const key = (event as KeyboardEvent).key;
-            if (key === "Escape") return { type: "escape" };
-            if (key !== "Tab") return undefined;
-            event.preventDefault();
-            return { type: "tab", shift: (event as KeyboardEvent).shiftKey };
-          })
-          .children(
-            h.el("h2").attr("id", parts.title).attr("class", skin?.title).children(props.title),
-            props.description === undefined
-              ? null
-              : h.el("p").attr("id", parts.description).children(props.description),
-            props.children === undefined
-              ? null
-              : h.el("p").attr("class", skin?.body).children(props.children),
-            props.confirm === undefined
-              ? null
-              : h
-                  .el("button")
-                  .attr("data-part", "confirm")
-                  .attr("class", skin?.confirm)
-                  .attr("type", "button")
-                  .on("click", { type: "confirm" })
-                  .children(props.confirm),
-            h
-              .el("button")
-              .attr("data-part", "dismiss")
-              .attr("class", skin?.dismiss)
-              .attr("type", "button")
-              .attr("aria-label", "Close")
-              .on("click", { type: "close" })
-              .children("Close"),
-          ),
-      )
-      .attr("data-part", "root")
-      .attr("class", skin?.root);
+    const actions: Array<DialogAction> = [];
+    if (props.confirm !== undefined) {
+      actions.push({
+        part: "confirm",
+        label: props.confirm,
+        message: { type: "confirm" },
+        class: skin?.confirm,
+      });
+    }
+    actions.push({
+      part: "dismiss",
+      label: "Close",
+      message: { type: "close" },
+      class: skin?.dismiss,
+    });
+    return renderDialog(h, {
+      parts: partsOf(props.id),
+      role: "dialog",
+      open: model.open,
+      title: props.title,
+      description: props.description,
+      children: props.children,
+      trigger: props.trigger ?? "Open dialog",
+      skin,
+      actions,
+    });
   },
 }).make();

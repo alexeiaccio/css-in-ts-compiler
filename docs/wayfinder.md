@@ -7845,3 +7845,12 @@ instance keeps the cleanups and runs them in reverse on `dispose`, so a pending 
 `Step.run` is unchanged at the call site (a `() => void` still fits), and `replay` never runs commands: the model is the
 whole log. `rewind` does not cancel an in-flight command — the log does not record which entry a command belongs to;
 a cancelled command that sends after a rewind would branch the log from the rewound state.
+
+### AlertDialog is the second consumer of the runtime (2026-12-06)
+
+Dialog and AlertDialog share `src/dialog-core.ts`: the parts, the id-based focus, the Tab trap and one descriptor
+renderer, parameterised by role and actions. The alert owns only its update: focus lands on the least destructive action
+(cancel), a backdrop click is ignored, Escape cancels, and confirm/cancel run the host callbacks in a command after the
+flush. The story host moved to `src/story-host.tsx` and the skins to `src/dialog-skin.ts`, so both story files are thin.
+Two components on `define`/`make` make the extraction decision a fact (the runtime is not Dialog-shaped), but the
+consumer count is still two components in one private package, so the boundary from the earlier entry stands.

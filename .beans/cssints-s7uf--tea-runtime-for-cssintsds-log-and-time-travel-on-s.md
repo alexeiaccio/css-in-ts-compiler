@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-06T03:28:50Z
+updated_at: 2026-12-06T05:57:20Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -122,3 +122,7 @@ Follow-up on Ф3: the Tab trap. `DialogMessage` is now a union with `{ type: "ta
 ## Progress
 
 Commands now take the dispatcher: `Command<Message> = (dispatch) => void | Cleanup`. An async command awaits and sends its result back; the instance keeps cleanups and runs them in reverse on dispose, so a pending request is cancelled with its owner. `test/commands.mjs` covers async send, the replay of the same log, cleanup on dispose, cancellation after dispose and a dispatch from an init command. `rewind` still does not cancel in-flight commands (the log does not say which entry a command belongs to); recorded in `docs/wayfinder.md`.
+
+## Progress
+
+The second consumer is AlertDialog (`src/alert-dialog.ts`): role=alertdialog with a required description, focus on the least destructive action (cancel) on open, a backdrop click that does nothing, Escape/cancel and confirm running the host callbacks after the flush, and the same Tab trap. Shared with Dialog in `src/dialog-core.ts` (parts, focus, trap, one renderer parameterised by role and actions). `src/story-host.tsx` mounts either component for a story and `src/dialog-skin.ts` carries the skins; `alert-dialog.stories.tsx` adds `alert-dialog--closed/opened`. `test/alert-dialog.mjs` covers role/aria-describedby, least-destructive focus, the trap, no backdrop close, Escape and confirm callbacks, replay and rewind; the browser suite asserts the new story ids.

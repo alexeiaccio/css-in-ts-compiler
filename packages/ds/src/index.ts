@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./button.tsx";
+export { AlertDialog, type AlertDialogProps } from "./alert-dialog.ts";
 export { Dialog, type DialogProps, type DialogSkin } from "./dialog.ts";
 export { Field, type FieldProps } from "./field.tsx";
 export { Switch, type SwitchProps } from "./switch.tsx";
