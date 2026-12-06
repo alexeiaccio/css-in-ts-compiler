@@ -7854,3 +7854,16 @@ renderer, parameterised by role and actions. The alert owns only its update: foc
 flush. The story host moved to `src/story-host.tsx` and the skins to `src/dialog-skin.ts`, so both story files are thin.
 Two components on `define`/`make` make the extraction decision a fact (the runtime is not Dialog-shaped), but the
 consumer count is still two components in one private package, so the boundary from the earlier entry stands.
+
+## The typecheck gate was already real; the bean was not (2026-12-06)
+
+A bean claimed `scripts/typecheck.mjs` ran the Effect rules without `--type-check`, so "0 diagnostics"
+meant "0 Effect diagnostics" rather than "no TS errors". The tree says otherwise: the flag came in
+**08b3264c** (2026-11-15, with the two headless diagnostics that bean listed as future work), and
+`grep --type-check` finds it in the one script every workspace calls.
+
+Verified rather than read: a `const probe: number = "not a number"` in `packages/ds/src` fails through the
+script (`error TS2322`, exit 1) and passes without the flag (0 diagnostics, exit 0); `bun run typecheck` on
+**50818d22** is 51/51 with 0 TypeScript diagnostics; all 43 workspaces (35 packages, 5 apps, 3 tools) route
+through the script. The summary's "0 files checked" counts Effect-relevant files, not the project's — the
+files it did check included the probe, since the error was reported.
