@@ -1,0 +1,56 @@
+# Checks @cssints/ds: the node gates of its TEA runtime (log, replay, rewind, Dialog, SSR, devtools) and the package's
+# browser tests, which render every story in Chromium. No other job runs either of them, so a story that stops rendering
+# (or a runtime gate that regresses) lands on master green without this one.
+name: ds
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - packages/ds/**
+      - packages/stories/**
+      - packages/headless/package.json
+      - packages/headless/src/**
+      - packages/headless/test/**
+      - packages/cssints/src/**
+      - packages/cssints/vite.config.ts
+      - packages/css-grammar/src/**
+      - packages/reset/src/**
+      - .github/workflows/ds.yml
+  pull_request:
+    paths:
+      - packages/ds/**
+      - packages/stories/**
+      - packages/headless/package.json
+      - packages/headless/src/**
+      - packages/headless/test/**
+      - packages/cssints/src/**
+      - packages/cssints/vite.config.ts
+      - packages/css-grammar/src/**
+      - packages/reset/src/**
+      - .github/workflows/ds.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      # the package's vite config imports `cssints/vite`; the docs and ui workflows build the workspace first for the
+      # same reason (AGENTS.md: everything that bundles a package runs build:packages before it)
+      - run: bun run build:packages
+      # the package's own pinned `playwright`, so the Chromium revision the runner caches is the one the suite drives
+      - run: bunx playwright install --with-deps chromium
+        working-directory: packages/ds
+      - run: bun run test
+        working-directory: packages/ds
