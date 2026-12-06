@@ -63,8 +63,9 @@ const packages = readdirSync(join(root, "packages"))
   .filter((dir) => existsSync(join(dir, "package.json")))
   .map((dir) => {
     const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    return { name: manifest.name, version: manifest.version };
-  });
+    return manifest.private === true ? undefined : { name: manifest.name, version: manifest.version };
+  })
+  .filter((pkg) => pkg !== undefined);
 
 const published = async (name, version) => {
   const id = name.replace("/", "%2F");
