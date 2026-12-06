@@ -7935,3 +7935,19 @@ depends on it; the Dialog and AlertDialog are its consumers. The runtime's five 
 
 The package is private on purpose: it is outside the release group of the published 35, so publishing it is a separate
 decision with a changeset, a README and a manifest pass, not a rename.
+
+### csssky's settings screen is the runtime's first app consumer (2026-12-06)
+
+`apps/csssky/src/settings` is a `define` component: the model is the `Settings` object, hue/mode/flags are messages, and
+`update` writes the model then saves it to localStorage and applies `<html>` in a command. The view writes the same
+markup, labels and test ids through `h`, with the class strings passed in as a skin, so the app's Chrome suite keeps its
+DOM contract. Undo is the host's: `instance.rewind(log.length - 2)` and a commit of that model; the log is the feature,
+not a debug leftover.
+
+Form controls needed one runtime addition: `value` and `checked` are properties, not attributes (after a user edit they
+are dirty, and `setAttribute` only moves the default), so the descriptor carries props, patch assigns them, and the SSR
+string prints them as attributes for adoption.
+
+`apps/csssky/test/settings-tea.mjs` (happy-dom) covers the seeded model into inputs, save/apply, undo and replay. The app's
+Chrome suite was not run here (no Chrome on the machine; it is not in CI either), but the screen's node suite, the build
+check and the HMR check pass.

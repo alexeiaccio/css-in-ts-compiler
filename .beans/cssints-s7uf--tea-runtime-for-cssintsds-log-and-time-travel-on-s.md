@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-06T06:24:52Z
+updated_at: 2026-12-06T06:40:20Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -130,3 +130,7 @@ The second consumer is AlertDialog (`src/alert-dialog.ts`): role=alertdialog wit
 ## Extraction (2026-12-06)
 
 The boundary decision is superseded: after Dialog and AlertDialog, the runtime moved to `packages/tea` as `@cssints/tea` (private, source-first). It holds define/make, h, dom, instance with the log, log/replay/rewind, ssr; ds keeps Dialog, AlertDialog and the devtools panel (seroval stays there), and depends on the package. The five runtime gates moved to `packages/tea/test`; the ds workflow runs both. The cssints plugin also learned to inert JSX for a marked module with no cssints import (a `.tsx` importing `@cssints/tea` was marked by the name), with a patch changeset.
+
+## csssky (2026-12-06)
+
+The settings screen of csssky (`apps/csssky/src/settings`) is the runtime first app consumer: model = Settings, messages for hue/mode/flags, `update` saves and applies in a command, the view writes the same markup through `h` with the screen class strings as a skin, and Undo is `instance.rewind(log.length - 2)` plus a commit of that model. The runtime gained `prop` (`value`, `checked`) because form controls cannot be driven by attributes; the SSR string prints props as attributes. `apps/csssky/test/settings-tea.mjs` covers seeded model, inputs, save/apply, undo and replay; the app node suite, build and HMR pass. Its Chrome suite was not run (no Chrome; not in CI).
