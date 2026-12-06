@@ -1,5 +1,6 @@
-// CSS coverage per route (playwright-core from node_modules/.bun, Chrome's rule usage through page.coverage; not in `test`: a
-// measurement, not a check). The built app is served with the API stubbed by the recorded fixtures, as the other browser tests do,
+// CSS coverage per route (playwright-core from node_modules/.bun, Playwright's Chromium and its rule usage through page.coverage;
+// PLAYWRIGHT_CHANNEL=chrome runs it in the installed Chrome; not in `test`: a measurement, not a check). The built app is served
+// with the API stubbed by the recorded fixtures, as the other browser tests do,
 // and each route is opened in its own page with coverage on: on load, then after what it reacts to (the widths across Mu's
 // breakpoints and the 500 px container of the column, hover and keyboard focus on every link, button and tab, the tabs, paging, the
 // thread's "Show more", the error states, a dark browser and reduced motion; on /settings every mode, the hue, the square shapes).
@@ -47,7 +48,7 @@ function rulesOf(text) {
   const out = [];
   const at = [];
   let start = -1;
-  for (let i = 0; i < text.length; ) {
+  for (let i = 0; i < text.length;) {
     const c = text[i];
     if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i + 2) + 2;
     else if (c === '"' || c === "'") i = skipString(text, i);
@@ -309,7 +310,8 @@ const rules = all.filter(tracked);
 const untracked = all.filter((r) => !tracked(r));
 const server = await preview({ ...config, preview: { port: 0 } });
 let base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 const used = {}; // route -> { load, all }: Set<rule> of the build's sheet
 const report = {};

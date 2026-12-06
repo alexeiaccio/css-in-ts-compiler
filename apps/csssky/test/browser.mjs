@@ -1,5 +1,6 @@
-// The appearance settings in Chrome (playwright-core from node_modules/.bun, Chrome is the installed channel; not in `test`):
-// the built app is served, and the page is driven through its own controls and read with getComputedStyle.
+// The appearance settings in Playwright's Chromium (playwright-core from node_modules/.bun; PLAYWRIGHT_CHANNEL=chrome runs it in the
+// installed Chrome; not in `test`): the built app is served, and the page is driven through its own controls and read with
+// getComputedStyle.
 //   - the hue slider recolours the accent, hover, strong and soft steps in all four modes (system under a light and a dark
 //     browser), with each mode's lightness steps
 //   - square buttons and avatars change the computed radii, and the inner frame of the preview button follows the outer one
@@ -35,7 +36,8 @@ const config = { root, logLevel: "warn", build: { outDir, emptyOutDir: true } };
 await build(config);
 const server = await preview({ ...config, preview: { port: 0 } });
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 try {
   const context = await browser.newContext({

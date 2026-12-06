@@ -1,0 +1,75 @@
+# Checks apps/csssky: the node suite (api.ts against the recorded fixtures, the post, home, profile and thread models, the
+# settings store, contrast, the build, and HMR on the dev server) and the Chromium suite (the appearance settings in a served
+# build: the hue slider's colours in all four modes, the shapes, the pre-paint script, and the engine's contrast maths against
+# the pixels the browser paints). Nothing else runs either of them, so a screen that stops rendering or a model that regresses
+# lands on master green without this job.
+name: csssky
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - apps/csssky/**
+      # the packages the app is built from: its own config imports cssints/vite, and it imports tea (the settings), reset,
+      # icons and devtools (the overlay), so a change in any of them is a change to this app
+      - packages/tea/**
+      - packages/cssints/src/**
+      - packages/css-grammar/src/**
+      - packages/reset/src/**
+      - packages/devtools/**
+      - packages/icons/**
+      - .github/workflows/csssky.yml
+  pull_request:
+    paths:
+      - apps/csssky/**
+      - packages/tea/**
+      - packages/cssints/src/**
+      - packages/css-grammar/src/**
+      - packages/reset/src/**
+      - packages/devtools/**
+      - packages/icons/**
+      - .github/workflows/csssky.yml
+  workflow_dispatch:
+
+concurrency:
+  group: csssky-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      # every suite here builds the app, and the app reads cssints/vite and the plugin packages from their dist
+      # (AGENTS.md: everything that bundles a package runs build:packages first)
+      - run: bun run build:packages
+      # The suites launch Playwright's Chromium by default, which is what this installs. `playwright` is the root's own
+      # 1.65.2, the version whose browser the scripts' `playwright-core` expects; PLAYWRIGHT_CHANNEL=chrome would ask for
+      # an installed Google Chrome, and a runner has none.
+      - run: bunx playwright install --with-deps chromium
+      # a page error or a console error fails these; so does anything the dev build reports as misuse (SETTLED_CLEANUP_UNOWNED)
+      - name: The models, the settings, the build and HMR
+        working-directory: apps/csssky
+        run: bun run test
+      # the appearance settings, asserted against getComputedStyle and the painted pixels
+      - name: The settings in Chromium
+        working-directory: apps/csssky
+        timeout-minutes: 10
+        run: bun run test:browser
+      # one per screen: the fixtures, the feed, the profile, the thread and every route on the dev server, so a screen that
+      # stops rendering is red here rather than on master
+      - name: The screens in Chromium
+        working-directory: apps/csssky
+        timeout-minutes: 20
+        run: |
+          bun run test:posts
+          bun run test:home
+          bun run test:profile
+          bun run test:thread
+          bun run test:dev

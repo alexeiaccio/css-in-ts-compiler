@@ -6,7 +6,8 @@
 //     initial, in a light and in a dark scheme
 //   - the runtime moves them: the hue slider at 0, 90, -90, 180 and -180 recolours the four steps and flips onAccent (the
 //     label of the preview button), in light, dim and dark, and in "system" when the browser's scheme changes; each colour is
-//     compared with the pixel that Chrome (the installed channel, 154) paints for its own oklch() / relative colour, within
+//     compared with the pixel the current Chromium (Playwright's build, or the installed Chrome under PLAYWRIGHT_CHANNEL=chrome)
+//     paints for its own oklch() / relative colour, within
 //     3/255 per channel (the old browser has sRGB only: a colour outside it is clipped, as Chrome clips it on an sRGB screen)
 //   - Chrome keeps its live colours (oklch() at the hue of the slider) and the runtime, which ships to every browser, writes
 //     nothing on <html>
@@ -126,7 +127,8 @@ const sweep = async (browser, { toPixels }) => {
 };
 
 // ---------- Chrome: the reference
-const chrome = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const chrome = await chromium.launch(channel ? { channel } : {});
 let reference, chromeUpdate, chromeFlips;
 try {
   const version = chrome.version();

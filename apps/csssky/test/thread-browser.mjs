@@ -1,5 +1,6 @@
-// The thread screen in Chrome (playwright-core from node_modules/.bun; not in `test`: needs Chrome installed). The built app is
-// served and the API is stubbed with the recorded threads (test/fixtures/thread-*.json); every image is a flat tile.
+// The thread screen in Playwright's Chromium (playwright-core from node_modules/.bun; PLAYWRIGHT_CHANNEL=chrome names another;
+// not in `test`: needs a browser). The built app is served and the API is stubbed with the recorded threads
+// (test/fixtures/thread-*.json); every image is a flat tile.
 //   - the focused post is in view below the sticky header, with its parents above it, bigger, with a full timestamp and counts
 //   - the connector lines run through the avatars: a vertical line at the centre of the parent's avatar, an elbow at the
 //     height of the child's avatar, down-lines between parents; at three widths (the nested cards cross the 28rem breakpoint
@@ -29,7 +30,8 @@ const config = { root, logLevel: "warn", build: { outDir, emptyOutDir: true } };
 await build(config);
 const server = await preview({ ...config, preview: { port: 0 } });
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 const json = (route, body, status = 200) =>
   route.fulfill({

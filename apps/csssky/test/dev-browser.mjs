@@ -1,7 +1,8 @@
-// The dev server in Chrome (playwright-core from node_modules/.bun; not in `test`: needs Chrome installed). Solid's dev build
-// reports misuse as a console message or a thrown error that the production build used in the builds of the other browser
-// tests drops (SETTLED_CLEANUP_UNOWNED: a cleanup returned by onSettled under no owner). Every route is opened with the API stubbed
-// with the recorded fixtures; a page error, a console error or a SETTLED_CLEANUP_UNOWNED message fails the run.
+// The dev server in Playwright's Chromium (playwright-core from node_modules/.bun; PLAYWRIGHT_CHANNEL=chrome names another; not in
+// `test`: needs a browser). Solid's dev build reports misuse as a console message or a thrown error that the production build used
+// in the builds of the other browser tests drops (SETTLED_CLEANUP_UNOWNED: a cleanup returned by onSettled under no owner).
+// Every route is opened with the API stubbed with the recorded fixtures; a page error, a console error or a SETTLED_CLEANUP_UNOWNED
+// message fails the run.
 //   node test/dev-browser.mjs
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -22,7 +23,8 @@ const fixture = (name) => readFileSync(join(root, `test/fixtures/${name}.json`),
 const server = await createServer({ root, logLevel: "error", server: { port: 0 } });
 await server.listen();
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 try {
   const page = await (await browser.newContext()).newPage();

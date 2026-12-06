@@ -1,5 +1,6 @@
-// The home screen in Chrome (playwright-core from node_modules/.bun; Chrome is the installed channel; not in `test`): the built app
-// is served and the API is stubbed with the recorded feeds (test/fixtures/home-*.json), so nothing reaches the network.
+// The home screen in Playwright's Chromium (playwright-core from node_modules/.bun; PLAYWRIGHT_CHANNEL=chrome names another; not in
+// `test`): the built app is served and the API is stubbed with the recorded feeds (test/fixtures/home-*.json), so nothing reaches
+// the network.
 //   - the first page shows animated skeletons (a keyframes() shimmer: the background really moves), and then the posts
 //   - the next page loads when the end of the list nears the viewport, not before; a 414 ends the feed with a note
 //   - the tab bar sticks under the header, the indicator slides to the tab opened (a transition, caught mid-way)
@@ -29,7 +30,8 @@ const config = { root, logLevel: "warn", build: { outDir, emptyOutDir: true } };
 await build(config);
 const server = await preview({ ...config, preview: { port: 0 } });
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 // a page of the app with the API stubbed; `held` holds every answer back until it resolves (to look at the skeletons)
 async function open(context, held = Promise.resolve()) {

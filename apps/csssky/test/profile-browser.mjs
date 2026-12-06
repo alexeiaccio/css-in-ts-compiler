@@ -1,5 +1,6 @@
-// The profile screen in Chrome (playwright-core from node_modules/.bun; not in `test`: needs Chrome installed). The built app is
-// served and the API is stubbed with the recorded responses (test/fixtures/profile-*.json), so nothing reaches the network.
+// The profile screen in Playwright's Chromium (playwright-core from node_modules/.bun; PLAYWRIGHT_CHANNEL=chrome names another;
+// not in `test`: needs a browser). The built app is served and the API is stubbed with the recorded responses
+// (test/fixtures/profile-*.json), so nothing reaches the network.
 //   - the header's layout switches at the column's container breakpoint (500 px): avatar beside the name or above it
 //   - the avatar's radius is radius.avatar: round, then square with the setting, also when the class is toggled live
 //   - the tabs ask for their filters (the pin on Posts only), the pinned post is first and labelled, reposts and replies too
@@ -34,7 +35,8 @@ const config = { root, logLevel: "warn", build: { outDir, emptyOutDir: true } };
 await build(config);
 const server = await preview({ ...config, preview: { port: 0 } });
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 
 const json = (route, body, status = 200) =>
   route.fulfill({

@@ -1,6 +1,7 @@
-// The dev page in Chrome (not in `test`: needs Chrome installed, like packages/cssints `test:browsers`): every embed kind from
-// the recorded posts at card widths 360 and 600, the computed radii of card -> quote -> image (concentric), the surface steps
-// (feed -> card -> quote) as OKLCH lightness, and the layout the card's own width picks.
+// The dev page in Playwright's Chromium (PLAYWRIGHT_CHANNEL=chrome names another; not in `test`: needs a browser, like
+// packages/cssints `test:browsers`): every embed kind from the recorded posts at card widths 360 and 600, the computed radii of
+// card -> quote -> image (concentric), the surface steps (feed -> card -> quote) as OKLCH lightness, and the layout the card's own
+// width picks.
 // SHOTS=<dir> also saves a screenshot of each width.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,7 +20,8 @@ const { chromium } = await import(
 const server = await createServer({ root, logLevel: "warn", server: { port: 0 } });
 await server.listen();
 const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 const out = {};
 const runs = [
   [360, "light"],
