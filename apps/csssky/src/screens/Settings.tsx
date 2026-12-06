@@ -119,14 +119,10 @@ const skin: SettingsSkin = {
 };
 
 export default function SettingsScreen() {
-  const { instance, attach } = createTeaHost(
-    SettingsPanel,
-    { skin },
-    {
-      key: () => "settings",
-      model: () => load(),
-    },
-  );
+  const { instance, attach } = createTeaHost(SettingsPanel, () => ({ skin }), {
+    key: () => "settings",
+    model: () => load(),
+  });
 
   const canUndo = () => {
     instance().version();

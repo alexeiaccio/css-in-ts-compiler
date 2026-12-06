@@ -25,7 +25,7 @@ let host;
 let dispose;
 createRoot((teardown) => {
   dispose = teardown;
-  host = createTeaHost(Screen, {}, { key, model: (mounted) => ({ key: mounted }) });
+  host = createTeaHost(Screen, () => ({}), { key, model: (mounted) => ({ key: mounted }) });
   host.attach(page);
 });
 

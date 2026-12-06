@@ -26,13 +26,13 @@ export interface TeaHost<Model extends object, Message> {
  * effect's own callback are leaf scopes).
  *
  * @param {Component<Model, Message, Props>} component - the tea component to mount
- * @param {Props} props - its props, read at each mount: pass the props object itself, not a copy of it
+ * @param {(key: Key) => Props} props - its props, built at each mount from the key it is mounted for
  * @param {TeaHostOptions<Model, Key>} options - the key a remount follows and an optional model seed
  * @returns {TeaHost<Model, Message>} the mounted instance (an accessor) and the ref callback that draws it
  */
 export const createTeaHost = <Model extends object, Message, Props, Key = unknown>(
   component: Component<Model, Message, Props>,
-  props: Props,
+  props: (key: Key) => Props,
   options: TeaHostOptions<Model, Key>,
 ): TeaHost<Model, Message> => {
   const make = (
@@ -40,7 +40,7 @@ export const createTeaHost = <Model extends object, Message, Props, Key = unknow
   ): { readonly pane: HTMLDivElement; readonly instance: Instance<Model, Message> } => {
     const pane = document.createElement("div");
     const model = options.model?.(key);
-    const instance = mount(component, props, pane, model === undefined ? {} : { model });
+    const instance = mount(component, props(key), pane, model === undefined ? {} : { model });
     return { pane, instance };
   };
 
