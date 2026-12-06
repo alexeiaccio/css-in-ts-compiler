@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import type { JSX } from "@solidjs/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
+import { stories } from "../src/stories.ts";
 import { Storybook } from "../src/storybook.tsx";
 import { type Message } from "../src/view.ts";
 
@@ -63,7 +64,8 @@ describe("Storybook", () => {
   it("draws the first story and its rail, with no frame between them", () => {
     const root = mount(() => <Storybook channel={wire().join()} />);
     expect(part(root, "rail").querySelectorAll("[data-story]").length).toBeGreaterThan(4);
-    expect(canvas(root).querySelector('[data-part="button"]')).not.toBeNull();
+    expect(canvas(root).getAttribute("data-story")).toBe(stories.at(0)?.id);
+    expect(canvas(root).querySelector("[data-part]")).not.toBeNull();
     expect(root.querySelector("iframe")).toBeNull();
   });
 
