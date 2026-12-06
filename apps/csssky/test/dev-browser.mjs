@@ -68,7 +68,12 @@ try {
     ["dev/posts", "article"],
   ]) {
     await page.goto(base + path);
-    await page.waitForFunction((s) => document.querySelector(s), sentinel);
+    try {
+      await page.waitForFunction((s) => document.querySelector(s), sentinel, { timeout: 15000 });
+    } catch {
+      assert.fail(`/${path}: ${sentinel} never appeared (${problems.join(" | ") || "no error"})`);
+    }
+    console.log(`/${path}: ${sentinel}`);
     await sleep(500); // the effects run after the page is on screen
   }
   assert.deepEqual(problems, []);
