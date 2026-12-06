@@ -103,13 +103,26 @@ export const mount = <Model extends object, Message, Props>(
     }
 
     let previous: Tree<Message> | undefined;
+    const eager = options.hydrate !== true;
+    let booted = false;
+    if (eager) {
+      previous = untrack(() => component.view(h, model(), props));
+      materialize(previous, container, dom);
+    }
     createEffect(
-      () => component.view(h, model(), props),
+      () => {
+        version();
+        if (eager && !booted) {
+          booted = true;
+          return previous as Tree<Message>;
+        }
+        return component.view(h, model(), props);
+      },
       (tree) => {
         if (previous === undefined) {
           if (options.hydrate === true) adoptRoot(tree, container, dom);
           else materialize(tree, container, dom);
-        } else {
+        } else if (tree !== previous) {
           patch(container, previous, tree, dom);
         }
         previous = tree;

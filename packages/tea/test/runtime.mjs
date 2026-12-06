@@ -68,6 +68,8 @@ const container = document.createElement("section");
 document.body.appendChild(container);
 
 const app = mount(App, {}, container);
+assert.equal(container.childElementCount, 1, "mount draws before it returns");
+assert.equal(container.querySelector("h1")?.textContent, "counter");
 const countNode = container.querySelectorAll("span")[0]?.firstChild;
 const heading = container.querySelector("h1");
 const item = container.querySelector("li");
