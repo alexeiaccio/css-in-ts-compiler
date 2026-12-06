@@ -7989,3 +7989,23 @@ Alchemy's v8`. The bump to beta.88 was applied to `apps/docs` only; `apps/ui` st
 Both `alchemy` and `@alchemy.run/cloudflare` are beta.88 in `apps/ui` now, `alchemy.run.ts` typechecks
 against it, and `bun run build` in the app is green (its `catalog.json` regenerates unformatted and `vp fmt`
 takes it back to no diff — the trap AGENTS.md warns about).
+
+### `mount` draws before it returns (2026-12-06)
+
+The post card is a tea view mounted inside a Solid component (the card is a
+`define` component; `src/post/card.tsx` mounts it into an article Solid creates), and two suites
+found the same seam from opposite sides: a scroll measured rows whose cards had not been drawn
+yet, and a focus restored on Escape landed on the body because the link it focused was replaced on
+the next frame. Both came from `mount` rendering on the effect's apply phase, which lands after the
+component that mounted it returns.
+
+`mount` now draws the first tree eagerly and materialises it there; the effect's first run returns
+that tree instead of building a second one, so a mount still costs one view run and the container
+is filled when `mount` resolves. Hydration is untouched (the adopted tree is the only one). The
+view effect tracks `version` rather than the store, which is one render per message — the contract
+it was always meant to have.
+
+The detour is worth recording: `onSettled` inside an effect callback looks like the fix and is not.
+It registers its cleanup in the calling scope, and an effect callback has no owner, so the dev
+build throws `SETTLED_CLEANUP_UNOWNED` and the screen never draws — the production suites pass and
+only the dev-server walk sees it. Keep that walk in CI.
