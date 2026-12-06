@@ -7487,6 +7487,80 @@ know the API's call shapes — `.on`'s message is not lazy, `.children`'s childr
 is not — which JSX would not have to. The compiler route is the only one that keeps effect/ui's view code looking like
 it does today, at the price of a build step in every consumer.
 
+### effect/ui's runtime against tea: four modules, three confirmations and one gap (2026-12-06)
+
+Now that csssky runs on `@cssints/tea`, the four runtime modules of `effect/src/ui` (4.2.0, 13 984 lines together:
+`MessageLog` 2525, `Query` 7333, `Router` 2836, `Virtualizer` 1290) read as the same problems solved at another
+scale, against a runtime of 1015 lines with no Schema and no Effect underneath. The question was narrow: is there
+anything tea should take?
+
+**`MessageLog` is the same log with a different owner.** effect/ui's is a development and test hook, off by default
+(`noop`, `enabled: false`, and the runtime checks the flag before it builds an entry, so an app pays nothing). Its
+sinks are a `memory({ size })` ring buffer, `socket(url)` to a devtools process, and `fanout`. Entries are typed
+lifecycle events — `Mounted`, `Update`, `PropsChanged`, `QueryChanged`, `CommandStarted`/`Ended`,
+`SubscriptionStarted`/`Stopped`, the layer and mount steps, fetches — and each carries `seq`, `at` from the `Clock`,
+`session`, `path` plus `instance` (a path can mount again before the instance that was there logged `Unmounted`),
+`causedBy` (the `seq` of the fact a consequence follows from, however many steps lie between), and the component's
+Schemas, which encode it for the versioned `Wire` when it leaves the process. `Story.fromLog` re-runs a logged session
+purely and reports the first divergence.
+
+tea arrived at the same two mechanics for a narrower purpose. Its `seq` is outside the array index for exactly the
+ring-buffer reason ("a bounded window drops entries and keeps their numbers apart"), and `base` — the model before the
+oldest kept entry — is what lets a window still rewind. The app turns the log off where it does not pay (`log: false`
+on every feed), which is effect/ui's default. The difference is ownership: tea's log is a feature (Settings' Undo
+rewinds it, and the model sits in each entry), effect/ui's is a hook (the message does; the model is there for the
+inspector). Merging them would make every screen pay for a devtools it does not have. If tea ever grows an inspector,
+`causedBy` and the lifecycle entries are what to copy; `machine-inspector` inspects machines, not instances, and no
+screen has a panel today.
+
+**`Query` is a cache where tea has a recipe.** A query is a class service with a name, argument and result Schemas and
+a `staleTime`; `toLayer` attaches the fetcher; the cache keeps one entry per query and arguments, shares in-flight
+fetches, refetches stale entries on demand and collects unused ones; `get`, `prefetch`, `invalidate`, `changes` (a
+`Stream` of `AsyncResult`), `peek`, `patch`/`patchAll` (an optimistic write applied over the server value while the
+run that declares it is queued or running, which implies invalidation), `set`, and `InfiniteQuery` for pages. Time runs
+on the `Clock`, so `TestClock` drives it, and server dehydration omits entries whose Schema holds a `Redacted`.
+
+tea's `Remote` (idle/loading/ready/failed), `query(request, run, { ok, fail })` (an `AbortSignal` and latest-wins by a
+token the model holds) and `Paged` are the recipe, not the cache. The gap costs nothing here: every list has one
+owner, the screens are read-only, and a host remounts on a key change, so a shared cache would only dedupe a fetch
+that never repeats. Two things worth knowing rather than building: `AsyncResult` keeps the value and sets a `waiting`
+flag while it reloads, and `Paged` is that split written by hand (`status` plus `more`) — if a screen ever has to show
+data while reloading, that is the shape, not a new type. Optimistic `patch` is the only mechanism with no tea
+counterpart, and the app has no writes for it to improve.
+
+**`Router` confirms the boundary from the other side.** Routes are Schema values (`Route.union`, exhaustive `match`,
+`printPath` as the page key); the Router is a host service (memory, static, `BrowserRouter`); the root's Model holds
+the route and later changes arrive through a `Subscription`, so every route change is in the log; navigation is
+Commands in the requirements, so a missing Router is a compile error at mount; `block(key, onAttempt)` holds a
+navigation until its Scope closes; `settled` comes after the host handles scroll, announcements and focus; `intent`
+prefetches on hover, focus and touch with a 30-second dedupe; search params are view state (`patchSearch`, and a
+query's `debounce` reads typing).
+
+tea has no router on purpose: Solid's router owns it, the route is the host's `key`, and a param change remounts with a
+fresh model and an empty log. effect/ui reaches the same rule — a new path mounts a fresh page — and adds one the app
+does not have: a change to the search alone updates the page in place, because the key is the path and not the whole
+URL. The app keys by params only, so a search-only change would remount; it has no search, so that is a rule to
+remember, not to build. `block` and the app's `useBeforeLeave` are the same feature, and the app's dispatch through
+`onFlush` is what keeps the Solid one out of an owned scope.
+
+**`Virtualizer` is the module tea could take whole, and the reason it does not need to.** It is pure arithmetic: a
+Model (position, height, `atStart`/`atEnd`, lanes, gap, width, sizes by key, dataset, `epoch`, the focused item, a
+scroll request, offset, length, scrolling) and the Messages a host reports (`MovedViewport`, `RequestedScroll`,
+`ScrolledByUser`, `MeasuredItems` for an `epoch` and a width, `FocusedItem`/`BlurredItems`, `ScrolledViewport`), and
+`plan(model, props)` returns the ranges to render and the space before, between and after them. Nothing reads a host.
+Sizes are keyed and dropped when the width changes, the focused item stays rendered, and a `ScrollTo` carries an `id`
+so the same target can be asked for twice.
+
+That is tea's shape exactly (`view(h, model, props)` over one Model), and it validates the no-refs rule the dogfood
+paid for: the host measures and sends, the model holds the sizes. The app does not need it yet — the feed appends 30
+posts a page, the budget is measured at 200, and the sentinel is an `IntersectionObserver` with an 800 px root margin
+that lives in the route. If the feed ever grows without bound, this is the component to write, and the `epoch` plus
+width invalidation is the part that is easy to get wrong by hand.
+
+Verdict: nothing to build. Three confirmations (the log's `seq`/`base` split and its off-by-default cost, the no-refs
+rule with sizes by key, the router as a host service with the route in the root's model), one mechanism tea has no use
+for (a shared keyed cache), and one reference for a future tea inspector.
+
 ## Dependency catalog, December 2026: two bumps held for a reason (2026-12-05)
 
 Seven months of drift, and most of the catalog was already current. What moved: `@types/node` 25.9.12 →
