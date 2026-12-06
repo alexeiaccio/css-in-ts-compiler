@@ -7978,3 +7978,14 @@ Correction: the Chrome suite did run. The machine has no Google Chrome, but it h
 browsers cache, and the settings suite passes on it — the throwaway copy that ran it only dropped `channel: "chrome"` and
 used the `playwright-core` whose revision matches the cached build. It covered the four hue modes, the square flags, the
 radii, the reload and the first-frame classes, so the TEA screen holds the app's DOM contract in a real browser.
+
+## The same state-store pin, one app further (2026-12-06)
+
+With the ui check green for the first time in days (47619677232: headless suite, conformance, smoke, site in
+Chrome — and the bot committed the 72 items and their records as `4080203b`), the ui deploy failed with the
+message docs had a day earlier: `Cloudflare State Store 'alchemy-state-store' runs v9, newer than this
+Alchemy's v8`. The bump to beta.88 was applied to `apps/docs` only; `apps/ui` still pinned beta.87.
+
+Both `alchemy` and `@alchemy.run/cloudflare` are beta.88 in `apps/ui` now, `alchemy.run.ts` typechecks
+against it, and `bun run build` in the app is green (its `catalog.json` regenerates unformatted and `vp fmt`
+takes it back to no diff — the trap AGENTS.md warns about).
