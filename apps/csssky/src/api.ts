@@ -119,9 +119,15 @@ const visible = (feed: AppBskyFeedDefs.FeedViewPost[]) =>
 export async function homeScreen(
   cursor?: string,
   feed: ResourceUri = DISCOVER,
+  signal?: AbortSignal,
 ): Promise<Page<AppBskyFeedDefs.FeedViewPost>> {
   try {
-    const r = await ok(rpc.get("app.bsky.feed.getFeed", { params: { feed, limit: 30, cursor } }));
+    const r = await ok(
+      rpc.get("app.bsky.feed.getFeed", {
+        params: { feed, limit: 30, cursor },
+        signal,
+      }),
+    );
     return { items: visible(r.feed), cursor: next(r.cursor) };
   } catch (e) {
     // the cursor outgrew the URL (the cap above usually stops it first): that is the end of the feed, not an error
@@ -154,6 +160,7 @@ export async function loadAuthorFeed(
   actor: string,
   filter: ProfileTab,
   cursor?: string,
+  signal?: AbortSignal,
 ): Promise<Page<AppBskyFeedDefs.FeedViewPost>> {
   const r = await ok(
     rpc.get("app.bsky.feed.getAuthorFeed", {
@@ -165,6 +172,7 @@ export async function loadAuthorFeed(
         cursor,
         includePins: !cursor && filter === "posts_no_replies",
       },
+      signal,
     }),
   );
   return { items: visible(r.feed), cursor: next(r.cursor) };
@@ -199,20 +207,23 @@ const when = (n: ThreadNode) =>
     : 0;
 export const topFirst = (a: ThreadNode, b: ThreadNode) => likes(b) - likes(a) || when(a) - when(b);
 
-const getThread = async (uri: ResourceUri) =>
+const getThread = async (uri: ResourceUri, signal?: AbortSignal) =>
   (
     await ok(
-      rpc.get("app.bsky.feed.getPostThread", { params: { uri, depth: 6, parentHeight: 20 } }),
+      rpc.get("app.bsky.feed.getPostThread", {
+        params: { uri, depth: 6, parentHeight: 20 },
+        signal,
+      }),
     )
   ).thread;
 
 // parentHeight 20 is the longest chain of parents the screen shows; depth 6 (the API's default) is what the replies get.
-export async function threadScreen(actor: string, rkey: string) {
+export async function threadScreen(actor: string, rkey: string, signal?: AbortSignal) {
   // a handle is fine in the at-uri: the AppView resolves it
   const uri = `at://${cleanActor(actor)}/app.bsky.feed.post/${rkey}` as const;
   let thread: Awaited<ReturnType<typeof getThread>>;
   try {
-    thread = await getThread(uri);
+    thread = await getThread(uri, signal);
   } catch (e) {
     // a missing post is HTTP 400 NotFound, not a notFoundPost: it is a state of the screen, not a failure
     if (e instanceof ClientResponseError && e.error === "NotFound")
