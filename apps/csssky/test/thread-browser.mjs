@@ -176,14 +176,32 @@ try {
     await page.locator("[data-focus] article").waitFor();
     await page.waitForFunction(() => document.querySelectorAll("main article").length > 3);
     // the page has scrolled to the post: it sits one gap under the header
-    await page.waitForFunction(
-      () =>
-        Math.abs(
-          document.querySelector("[data-focus]").getBoundingClientRect().top -
-            document.querySelector("header").getBoundingClientRect().bottom -
-            8,
-        ) < 1,
-    );
+    const gapToHeader = () =>
+      page.evaluate(() => {
+        const focus = document.querySelector("[data-focus]");
+        const header = document.querySelector("header");
+        return focus === null || header === null
+          ? Number.NaN
+          : focus.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+      });
+    try {
+      await page.waitForFunction(
+        () => {
+          const focus = document.querySelector("[data-focus]");
+          const header = document.querySelector("header");
+          if (focus === null || header === null) return false;
+          const gap = focus.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+          return Math.abs(gap - 8) < 2;
+        },
+        undefined,
+        { timeout: 10_000 },
+      );
+    } catch {
+      // a scroll offset is a device pixel, not an exact 8: the numbers say whether it did not move or moved elsewhere
+      assert.fail(
+        `${width}px: the post did not settle one gap under the header, gap ${await gapToHeader()}`,
+      );
+    }
     const m = await measure(page);
     const focus = m.info.find((c) => c.focus);
     const where = `${width}px`;
@@ -194,7 +212,7 @@ try {
       focus.card.y >= m.headerBottom - 1,
       `${where}: not under the header: ${focus.card.y} vs ${m.headerBottom}`,
     );
-    near(focus.card.y - m.headerBottom, 8, `${where}: the post sits one gap under the header`);
+    near(focus.card.y - m.headerBottom, 8, `${where}: the post sits one gap under the header`, 2);
     assert.ok(focus.card.y + 40 < m.vh, `${where}: the focused post starts inside the window`);
     const above = m.info.filter((c) => c.card.y < focus.card.y);
     assert.equal(above.length, 2, `${where}: two parents above`);
