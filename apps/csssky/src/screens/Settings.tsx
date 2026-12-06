@@ -19,10 +19,9 @@ import {
   width,
 } from "cssints" with { type: "cssints" };
 import { frame } from "cssints/frame" with { type: "cssints" };
-import { mount } from "@cssints/tea";
-import { onCleanup } from "solid-js";
 
 import { Header } from "../Shell.tsx";
+import { createTeaHost } from "../host.ts";
 import { apply, load, save } from "../settings.ts";
 import { SettingsPanel } from "../settings/panel.ts";
 import type { SettingsSkin } from "../settings/model.ts";
@@ -120,19 +119,24 @@ const skin: SettingsSkin = {
 };
 
 export default function SettingsScreen() {
-  const pane = document.createElement("div");
-  const instance = mount(SettingsPanel, { skin }, pane, { model: load() });
-  onCleanup(() => instance.dispose());
+  const { instance, attach } = createTeaHost(
+    SettingsPanel,
+    { skin },
+    {
+      key: () => "settings",
+      model: () => load(),
+    },
+  );
 
   const canUndo = () => {
-    instance.version();
-    return instance.log.length > 0;
+    instance().version();
+    return instance().log.length > 0;
   };
 
   const undo = () => {
-    if (instance.log.length === 0) return;
-    instance.rewind(instance.log.length - 2);
-    const next = instance.model();
+    if (instance().log.length === 0) return;
+    instance().rewind(instance().log.length - 2);
+    const next = instance().model();
     save(next);
     apply(next);
   };
@@ -140,11 +144,7 @@ export default function SettingsScreen() {
   return (
     <>
       <Header title="Settings" />
-      <div
-        ref={(element) => {
-          element.appendChild(pane);
-        }}
-      />
+      <div ref={attach} />
       <section class={undoRow}>
         <button
           type="button"
