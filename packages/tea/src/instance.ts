@@ -12,12 +12,12 @@ import type { Accessor, Store } from "solid-js";
 import { type Cleanup, type Command, type Component, applyUpdate, initOf } from "./define.ts";
 import { adoptRoot, createDom, materialize, patch } from "./dom.ts";
 import { createH, type Tree } from "./h.ts";
-import { type Entry, replay } from "./log.ts";
+import { type Entry, type Log } from "./log.ts";
 
 export interface Instance<Model, Message> {
   readonly store: Store<Model>;
   readonly model: Accessor<Model>;
-  readonly log: Array<Entry<Model, Message>>;
+  readonly log: Log<Model, Message>;
   readonly events: Array<Message>;
   readonly version: Accessor<number>;
   readonly dispatch: (message: Message) => void;
@@ -29,6 +29,8 @@ export interface Instance<Model, Message> {
 export interface MountOptions<Model> {
   readonly model?: Model;
   readonly hydrate?: boolean;
+  /** How many entries `log` keeps: `undefined` unbounded, a number a window, `false` none. */
+  readonly log?: number | false;
 }
 
 export const mount = <Model extends object, Message, Props>(
@@ -49,7 +51,11 @@ export const mount = <Model extends object, Message, Props>(
   const instance = createRoot((disposeRoot) => {
     const [model, setModel] = createSignal<Model>(initial as never, { equals: false });
     const [store, setStore] = createStore<Model>(initial as never);
-    const log: Array<Entry<Model, Message>> = [];
+    const log: Log<Model, Message> = Object.assign([] as Array<Entry<Model, Message>>, {
+      base: initial,
+    });
+    const keep = options.log === false ? false : options.log;
+    let sequence = 0;
     const events: Array<Message> = [];
     const [version, setVersion] = createSignal(0, { equals: false });
     const dom = createDom<Message>((message) => dispatch(message));
@@ -64,7 +70,16 @@ export const mount = <Model extends object, Message, Props>(
 
     function dispatch(message: Message): void {
       const step = applyUpdate(component, props, untrack(model), message);
-      log.push({ seq: log.length, message, model: step.model });
+      if (keep !== false) {
+        log.push({ seq: sequence, message, model: step.model });
+        sequence += 1;
+        if (keep !== undefined) {
+          while (log.length > keep) {
+            const dropped = log.shift();
+            if (dropped !== undefined) log.base = dropped.model;
+          }
+        }
+      }
       setVersion((current) => current + 1);
       setModel(() => step.model);
       setStore(reconcile(step.model, "id"));
@@ -75,11 +90,12 @@ export const mount = <Model extends object, Message, Props>(
 
     function rewind(index: number): void {
       if (index < -1 || index >= log.length) {
-        throw new Error(`rewind: ${index} is outside -1..${log.length - 1}`);
+        throw new Error(`rewind: ${index} is outside -1..${log.length - 1} of the log window`);
       }
       const entry = index < 0 ? undefined : log[index];
-      const next = entry === undefined ? initial : entry.model;
+      const next = entry === undefined ? log.base : entry.model;
       log.length = index + 1;
+      sequence = log.length;
       setVersion((current) => current + 1);
       setModel(() => next);
       setStore(reconcile(next, "id"));
@@ -109,12 +125,13 @@ export const mount = <Model extends object, Message, Props>(
       version,
       dispatch,
       rewind,
-      replay: () =>
-        replay(
-          component,
-          props,
-          log.map((entry) => entry.message),
-        ),
+      replay: () => {
+        let folded = log.base;
+        for (const entry of log) {
+          folded = applyUpdate(component, props, folded, entry.message).model;
+        }
+        return folded;
+      },
       dispose: () => {
         for (const cleanup of cleanups.reverse()) cleanup();
         disposeRoot();

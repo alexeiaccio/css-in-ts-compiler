@@ -29,5 +29,5 @@ export {
 } from "./h.ts";
 export { createDom, type Dom } from "./dom.ts";
 export { mount, type Instance, type MountOptions } from "./instance.ts";
-export { replay, type Entry } from "./log.ts";
+export { replay, type Entry, type Log } from "./log.ts";
 export { renderServer, type ServerRender } from "./ssr.ts";

@@ -48,6 +48,7 @@ assert.deepEqual(
 );
 assert.deepEqual(app.log[0]?.model, { count: 1, step: 2 });
 assert.deepEqual(app.log[2]?.model, { count: 2, step: 3 });
+assert.deepEqual(app.log.base, { count: 0, step: 2 });
 
 const messages = app.log.map((entry) => entry.message);
 assert.deepEqual(replay(Counter, {}, messages), app.model());
@@ -104,4 +105,60 @@ assert.equal(app.log.length, 1);
 assert.equal(app.log[0]?.seq, 0);
 assert.deepEqual(replay(Counter, {}, [app.log[0]?.message]), { count: 1, step: 2 });
 
-console.log("log: entries, replay === model, rewind, branch, commands stay outside");
+const boundedContainer = document.createElement("section");
+document.body.appendChild(boundedContainer);
+const bounded = mount(Counter, {}, boundedContainer, { log: 3 });
+
+for (let index = 0; index < 5; index += 1) bounded.dispatch({ tag: "Inc" });
+assert.equal(bounded.log.length, 3);
+assert.deepEqual(
+  bounded.log.map((entry) => entry.seq),
+  [2, 3, 4],
+);
+assert.deepEqual(bounded.log.base, { count: 2, step: 2 });
+assert.deepEqual(bounded.model(), { count: 5, step: 2 });
+assert.deepEqual(bounded.replay(), bounded.model());
+assert.equal(boundedContainer.querySelector("span")?.textContent, "count: 5");
+
+bounded.rewind(bounded.log.length - 2);
+assert.equal(bounded.log.length, 2);
+assert.deepEqual(bounded.model(), { count: 4, step: 2 });
+assert.equal(boundedContainer.querySelector("span")?.textContent, "count: 4");
+
+bounded.rewind(0);
+assert.equal(bounded.log.length, 1);
+assert.deepEqual(bounded.model(), { count: 3, step: 2 });
+
+bounded.rewind(-1);
+assert.equal(bounded.log.length, 0);
+assert.deepEqual(bounded.model(), { count: 2, step: 2 });
+assert.deepEqual(bounded.replay(), bounded.model());
+assert.equal(boundedContainer.querySelector("span")?.textContent, "count: 2");
+
+assert.throws(() => bounded.rewind(0), /window/);
+assert.throws(() => bounded.rewind(-2), /window/);
+
+for (let index = 0; index < 5; index += 1) bounded.dispatch({ tag: "Inc" });
+assert.equal(bounded.log.length, 3);
+assert.deepEqual(
+  bounded.log.map((entry) => entry.seq),
+  [2, 3, 4],
+);
+assert.deepEqual(bounded.replay(), bounded.model());
+assert.deepEqual(bounded.model(), { count: 7, step: 2 });
+assert.deepEqual(bounded.log.base, { count: 4, step: 2 });
+
+const silentContainer = document.createElement("section");
+document.body.appendChild(silentContainer);
+const silent = mount(Counter, {}, silentContainer, { log: false });
+silent.dispatch({ tag: "Inc" });
+silent.dispatch({ tag: "Step" });
+assert.equal(silent.log.length, 0);
+assert.deepEqual(silent.model(), { count: 1, step: 3 });
+assert.deepEqual(silent.replay(), { count: 0, step: 2 });
+assert.equal(silentContainer.querySelector("span")?.textContent, "count: 1");
+assert.equal(silentContainer.querySelector("i")?.textContent, "step: 3");
+
+console.log(
+  "log: entries, replay === model, rewind, branch, commands stay outside, bounded window and base",
+);
