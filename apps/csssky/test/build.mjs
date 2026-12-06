@@ -60,7 +60,7 @@ assert.match(sheet, /\._\w+\{top:var\(--layout-header-height\)\}/); // under the
 assert.match(sheet, /\._\w+:hover\{--surface-d:calc\(\.03 \* -1\)\}/); // a tab a step darker on hover (surface().darken)
 assert.equal(sheet.match(/@keyframes kf-/g).length, 1, "one rule, however many skeletons use it");
 
-// the profile header (src/profile/Header.tsx): its layout is the column's container, not the window's: the avatar beside the name
+// the profile header (src/profile/view.ts): its layout is the column's container, not the window's: the avatar beside the name
 // and 96 px by default, stacked and 72 px under 500 px of column; the avatar's radius is the token the square flag moves
 assert.match(sheet, /@container column \(width ?< ?500px\)\{[^@]*\._\w+\{flex-direction:column\}/);
 assert.match(sheet, /@container column \(width ?< ?500px\)\{[^@]*\._\w+\{width:72px\}/);
