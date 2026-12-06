@@ -1,11 +1,11 @@
 ---
 # cssints-nhss
 title: 'csssky on @cssints/tea: dogfood the runtime across the whole app -'
-status: in-progress
+status: completed
 type: epic
 priority: high
 created_at: 2026-12-06T07:05:37Z
-updated_at: 2026-12-06T09:46:11Z
+updated_at: 2026-12-06T10:00:33Z
 ---
 
 ## Progress (2026-12-06)
@@ -40,3 +40,15 @@ Every screen is a tea component now, and the card adapter is gone:
 Findings written down along the way: the patch compares children by position (Home's skeletons swapped into the sentinel), `h.for` memory collides with reveal state (the list key carries it), a tea view hands out no refs (sentinel observers live in the route), a module-level `define().make()` defeats tree-shaking (DevPosts builds its component in a function), and `onSettled` inside an effect callback throws in dev only — which is why the dev-server walk stays in CI.
 
 Remaining: the Shell (`cssints-yk86`, in progress), the docs pass (`cssints-5p7u`), and a cleanup of the two Solid helpers nothing imports any more (`cssints-3wtr`).
+
+## Summary of Changes
+
+The epic is done: every csssky screen and the frame are `define` components on `@cssints/tea`, Solid kept the router and the screen chrome, and the app's own suites plus a CI job are the gates.
+
+- **Runtime, from the app's needs**: memoised keyed rows (`h.for(key, items, row)`), a bounded log with a `base` snapshot, the `Remote`/`query`/`Paged` recipe with latest-wins tokens and `AbortSignal`, and `mount` drawing before it returns.
+- **Screens**: Home (`src/home/`), Profile (`src/profile/`), Thread (`src/thread/`), Settings (`src/settings/`), the recorded posts (`src/dev/`), and the frame (`src/shell/`) with the router's children drawn into its panes by a `Portal`. `src/post/view.ts` is the card, with no JSX; `src/post/card.tsx`, `src/paged.ts` and `src/home/tabs.ts` are gone.
+- **The log is bounded where it does not pay**: the feed screens mount with `log: false`; Settings keeps its history because Undo is a rewind.
+- **The budget**: `test/home-budget.mjs` on 200 posts — one view run per message, no feed row rebuilt for a message that changes none, one for a reveal, its own for an append, and a hundred messages that leave neither a log entry nor a node. Numbers in `docs/wayfinder.md`.
+- **CI**: `.github/workflows/csssky.yml` runs the node suite, the settings suite and one Chromium suite per screen on `apps/csssky/**` and `packages/tea/**`.
+
+What the dogfood bought, in the runtime and its rules: item immutability and the keyed list's contract, branch shapes as a patching contract, no refs so sentinels and scroll restores live in routes, `mount`'s synchronous first draw, a module-level `define().make()` defeating tree-shaking, and the three Solid 2 dev-only diagnostics that the dev-server walk catches and the production suites cannot. All of it is in `docs/wayfinder.md` under "The whole app on the runtime".
