@@ -2,6 +2,33 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.50.0 (2026-12-06)
+
+### Minor changes
+
+- The dependency catalog of December 2026.
+  
+  - `@cssints/color-names`: `color-name-list` 14.61.0 → 14.86.0, and the ten buckets regenerated from it —
+    **32 004** names against 31 939 (65 added, `bloodstained` among them), 32 154 key-sectors.
+  - `@cssints/icons`: `@iconify/utils` 3.0.0 → 3.1.8. It now percent-encodes the whole `xmlns` URL in the
+    data URI (`http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg`), which decodes to the same SVG; the package's test
+    reads the decoded form.
+  - `@cssints/css-grammar`: `browserslist` 4.29.6.
+  - `@cssints/cssints`: the optional peer `@opencode/client` is `^2.4.5`.
+  - `@cssints/tui`: the optional peer `@bomb.sh/tty` is `>=0.12.0`, which now needs an explicit terminal
+    profile: without `terminfo` the renderer falls back to the 256-colour baseline. 0.9.13 of `@opentui/core`
+    is **not** taken — it moved the palette detection off the JavaScript stdout stream, and that is the one
+    place the app's system-theme test reads.
+
+### Patch changes
+
+- `@cssints/mcp`: `@effect/platform-node-shared` follows the Effect 4.2 line (4.0.0 → 4.2.0).
+  
+  `@cssints/apg-specs`: the `effect` peer range is `^4.2.0`; the specs themselves are unchanged.
+- A module that only mentions a cssints package (any import whose name contains `cssints`) was marked and then instrumented,
+  and a `.tsx` module with no sites reached Vite as raw JSX in the SSR evaluation. Marked modules with no cssints import now
+  take the same inert-JSX path as unmarked ones.
+
 ## 0.49.0 (2026-12-04)
 
 ### Minor changes

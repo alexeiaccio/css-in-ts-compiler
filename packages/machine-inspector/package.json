@@ -1,6 +1,6 @@
 {
   "name": "@cssints/machine-inspector",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "A @cssints/machine definition as an inspector sees it: states and transitions as a graph laid out by @cssints/graph-layout, the live state, the step log and the events a state accepts",
   "license": "MIT",
   "repository": {

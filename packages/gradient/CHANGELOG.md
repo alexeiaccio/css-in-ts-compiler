@@ -1,5 +1,13 @@
 # @cssints/gradient
 
+## 0.50.0
+
+### Patch Changes
+
+- Updated dependencies [a147a22]
+- Updated dependencies [c5bb144]
+  - cssints@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes
