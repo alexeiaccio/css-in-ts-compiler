@@ -9,7 +9,7 @@ import {
 } from "solid-js";
 import type { Accessor, Store } from "solid-js";
 
-import { type Command, type Component, applyUpdate, initOf } from "./define.ts";
+import { type Cleanup, type Command, type Component, applyUpdate, initOf } from "./define.ts";
 import { adoptRoot, createDom, materialize, patch } from "./dom.ts";
 import { createH, type Tree } from "./h.ts";
 import { type Entry, replay } from "./log.ts";
@@ -40,8 +40,11 @@ export const mount = <Model extends object, Message, Props>(
   const init =
     options.model === undefined
       ? initOf(component, props)
-      : { model: options.model, commands: [] as ReadonlyArray<Command> };
+      : { model: options.model, commands: [] as ReadonlyArray<Command<Message>> };
   const initial = init.model;
+
+  const cleanups: Array<Cleanup> = [];
+  let execute: (command: Command<Message>) => void = () => {};
 
   const instance = createRoot((disposeRoot) => {
     const [model, setModel] = createSignal<Model>(initial as never, { equals: false });
@@ -52,6 +55,13 @@ export const mount = <Model extends object, Message, Props>(
     const dom = createDom<Message>((message) => dispatch(message));
     const h = createH<Message>();
 
+    function runCommand(command: Command<Message>): void {
+      const cleanup = command(dispatch);
+      if (cleanup !== undefined) cleanups.push(cleanup);
+    }
+
+    execute = runCommand;
+
     function dispatch(message: Message): void {
       const step = applyUpdate(component, props, untrack(model), message);
       log.push({ seq: log.length, message, model: step.model });
@@ -60,7 +70,7 @@ export const mount = <Model extends object, Message, Props>(
       setStore(reconcile(step.model, "id"));
       for (const event of step.events) events.push(event);
       flush();
-      for (const command of step.commands) command();
+      for (const command of step.commands) runCommand(command);
     }
 
     function rewind(index: number): void {
@@ -105,10 +115,13 @@ export const mount = <Model extends object, Message, Props>(
           props,
           log.map((entry) => entry.message),
         ),
-      dispose: () => disposeRoot(),
+      dispose: () => {
+        for (const cleanup of cleanups.reverse()) cleanup();
+        disposeRoot();
+      },
     } satisfies Instance<Model, Message>;
   });
 
-  for (const command of init.commands) command();
+  for (const command of init.commands) execute(command);
   return instance;
 };

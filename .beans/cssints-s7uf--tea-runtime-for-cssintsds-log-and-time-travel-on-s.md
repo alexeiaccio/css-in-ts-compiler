@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-06T03:22:23Z
+updated_at: 2026-12-06T03:28:50Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -118,3 +118,7 @@ The TEA runtime for `@cssints/ds` is in `packages/ds/src/runtime` (define/make, 
 ## Progress
 
 Follow-up on Ф3: the Tab trap. `DialogMessage` is now a union with `{ type: "tab", shift }`; the view calls `preventDefault` on Tab and dispatches it, and `update` returns a focus command that wraps over the dialog focusables (confirm, then dismiss) after the flush. `props.confirm` adds a Save button that closes. `test/dialog.mjs` presses Tab three times and Shift+Tab twice through confirm and dismiss and back, asserts the event is canceled and that focus stays inside; `dialog--with-the-log` and the default story carry the Save button. Nested stacks remain out of scope.
+
+## Progress
+
+Commands now take the dispatcher: `Command<Message> = (dispatch) => void | Cleanup`. An async command awaits and sends its result back; the instance keeps cleanups and runs them in reverse on dispose, so a pending request is cancelled with its owner. `test/commands.mjs` covers async send, the replay of the same log, cleanup on dispose, cancellation after dispose and a dispatch from an init command. `rewind` still does not cancel in-flight commands (the log does not say which entry a command belongs to); recorded in `docs/wayfinder.md`.

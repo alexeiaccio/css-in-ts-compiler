@@ -7837,3 +7837,11 @@ The Tab trap followed: `DialogMessage` gained `{ type: "tab", shift }`; the view
 `update` returns a command that wraps focus over the dialog's focusables (confirm, then dismiss) after the flush. The
 node test presses Tab and Shift+Tab through both and back, checks the event is canceled (`dispatchEvent` returns
 `false`), and that focus never leaves the dialog. Nested dialog stacks remain out of scope.
+
+### Commands take the dispatcher and return a cleanup (2026-12-06)
+
+`Command<Message>` is `(dispatch) => void | Cleanup`. A command can await and send its result back as a message, and the
+instance keeps the cleanups and runs them in reverse on `dispose`, so a pending fetch is cancelled when its owner goes.
+`Step.run` is unchanged at the call site (a `() => void` still fits), and `replay` never runs commands: the model is the
+whole log. `rewind` does not cancel an in-flight command — the log does not record which entry a command belongs to;
+a cancelled command that sends after a rewind would branch the log from the rewound state.

@@ -1,15 +1,17 @@
 import type { H, Tree } from "./h.ts";
 
-/** A side effect `update` asks for; the runtime runs it after the model is written. */
-export type Command = () => void;
+export type Cleanup = () => void;
+
+/** A side effect `update` asks for: the runtime runs it after the model is written, with the dispatcher and its cleanup. */
+export type Command<Message> = (dispatch: (message: Message) => void) => void | Cleanup;
 
 /** The result of an update: the next model, the commands to run, the events emitted back into the log. */
 export interface Step<Model, Message> {
   readonly model: Model;
-  readonly commands: ReadonlyArray<Command>;
+  readonly commands: ReadonlyArray<Command<Message>>;
   readonly events: ReadonlyArray<Message>;
   set(model: Model): Step<Model, Message>;
-  run(command: Command): Step<Model, Message>;
+  run(command: Command<Message>): Step<Model, Message>;
   emit(event: Message): Step<Model, Message>;
 }
 
@@ -22,7 +24,7 @@ export interface InitContext<Model, Message, Props> {
 
 export interface UpdateContext<Model, Message, Props> extends InitContext<Model, Message, Props> {
   readonly model: Model;
-  readonly run: (command: Command) => Step<Model, Message>;
+  readonly run: (command: Command<Message>) => Step<Model, Message>;
   readonly emit: (event: Message) => Step<Model, Message>;
 }
 
@@ -56,7 +58,7 @@ export const define = <Model extends object, Message, Props>(
 
 export const stepOf = <Model, Message>(
   model: Model,
-  commands: ReadonlyArray<Command> = [],
+  commands: ReadonlyArray<Command<Message>> = [],
   events: ReadonlyArray<Message> = [],
 ): Step<Model, Message> => ({
   model,
@@ -72,15 +74,15 @@ export const isStep = <Model, Message>(
 ): value is Step<Model, Message> =>
   typeof value === "object" && value !== null && "model" in value && "commands" in value;
 
-export interface InitResult<Model> {
+export interface InitResult<Model, Message> {
   readonly model: Model;
-  readonly commands: ReadonlyArray<Command>;
+  readonly commands: ReadonlyArray<Command<Message>>;
 }
 
 export const initOf = <Model extends object, Message, Props>(
   component: Component<Model, Message, Props>,
   props: Props,
-): InitResult<Model> => {
+): InitResult<Model, Message> => {
   const context: InitContext<Model, Message, Props> = {
     props,
     set: (model) => stepOf<Model, Message>(model),

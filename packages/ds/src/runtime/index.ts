@@ -3,6 +3,7 @@ export {
   isStep,
   stepOf,
   type Builder,
+  type Cleanup,
   type Command,
   type Component,
   type Definition,
