@@ -61,13 +61,27 @@ export type Child<Message> =
   | undefined
   | ReadonlyArray<Child<Message>>;
 
+type RowBuilder<Message, Item> = (item: Item, index: number) => Tree<Message>;
+
 /** The builder a view writes its tree with. Values only: the runtime diffs the trees it returns. */
 export interface H<Message> {
   el(tag: string, ...children: ReadonlyArray<Child<Message>>): ElementTree<Message>;
   show(condition: unknown, branch: () => Tree<Message>): ShowTree<Message>;
+  /**
+   * Without a key, `row` runs for every item on every view run.
+   *
+   * With a key, an item's reference identifies its row: `row` runs only for an item the previous
+   * run of this list did not hold, and an item that is `===` identical to the previous run's keeps
+   * the previous row's tree. That makes items immutable by contract — mutating one in place will
+   * not update its row, replacing it will, with a new row and a new DOM node. A key is unique per
+   * component view; the cache lives as long as the mount, and an item the next list omits is
+   * evicted, so adding it back builds its row again. `renderServer` builds a builder of its own,
+   * hence an empty cache.
+   */
   for<Item>(
-    items: ReadonlyArray<Item>,
-    row: (item: Item, index: number) => Tree<Message>,
+    ...args:
+      | [items: ReadonlyArray<Item>, row: RowBuilder<Message, Item>]
+      | [key: string, items: ReadonlyArray<Item>, row: RowBuilder<Message, Item>]
   ): ForTree<Message>;
   t(strings: TemplateStringsArray, ...values: ReadonlyArray<unknown>): TextTree;
 }
@@ -93,50 +107,66 @@ const push = <Message>(
   }
 };
 
-export const createH = <Message>(): H<Message> => ({
-  el(tag, ...children) {
-    const node: ElementTree<Message> = {
-      k: "el",
-      tag,
-      attrs: [],
-      props: [],
-      handlers: {},
-      kids: [],
-      on(event, message) {
-        node.handlers[event] = message;
-        return node;
-      },
-      attr(name, value) {
-        node.attrs.push([name, value]);
-        return node;
-      },
-      prop(name, value) {
-        node.props.push([name, value]);
-        return node;
-      },
-      children(...more) {
-        push(node.kids, more);
-        return node;
-      },
-    };
-    push(node.kids, children);
-    return node;
-  },
-  show(condition, branch) {
-    return { k: "show", on: Boolean(condition), branch: branch() };
-  },
-  for(items, row) {
-    return {
-      k: "for",
-      rows: items.map((item, index) => ({ key: item, tree: row(item, index) })),
-    };
-  },
-  t(strings, ...values) {
-    let value = "";
-    for (let index = 0; index < strings.length; index += 1) {
-      value += strings[index] ?? "";
-      if (index < values.length) value += String(values[index]);
-    }
-    return { k: "text", value };
-  },
-});
+export const createH = <Message>(): H<Message> => {
+  const caches = new Map<string, Map<unknown, Tree<Message>>>();
+  return {
+    el(tag, ...children) {
+      const node: ElementTree<Message> = {
+        k: "el",
+        tag,
+        attrs: [],
+        props: [],
+        handlers: {},
+        kids: [],
+        on(event, message) {
+          node.handlers[event] = message;
+          return node;
+        },
+        attr(name, value) {
+          node.attrs.push([name, value]);
+          return node;
+        },
+        prop(name, value) {
+          node.props.push([name, value]);
+          return node;
+        },
+        children(...more) {
+          push(node.kids, more);
+          return node;
+        },
+      };
+      push(node.kids, children);
+      return node;
+    },
+    show(condition, branch) {
+      return { k: "show", on: Boolean(condition), branch: branch() };
+    },
+    for(...args) {
+      if (args.length === 2) {
+        const [items, row] = args;
+        return {
+          k: "for",
+          rows: items.map((item, index) => ({ key: item, tree: row(item, index) })),
+        };
+      }
+      const [key, items, row] = args;
+      const previous = caches.get(key);
+      const cache = new Map<unknown, Tree<Message>>();
+      const rows = items.map((item, index) => {
+        const tree = previous?.get(item) ?? row(item, index);
+        cache.set(item, tree);
+        return { key: item, tree };
+      });
+      caches.set(key, cache);
+      return { k: "for", rows };
+    },
+    t(strings, ...values) {
+      let value = "";
+      for (let index = 0; index < strings.length; index += 1) {
+        value += strings[index] ?? "";
+        if (index < values.length) value += String(values[index]);
+      }
+      return { k: "text", value };
+    },
+  };
+};

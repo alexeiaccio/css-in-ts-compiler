@@ -104,7 +104,7 @@ export const mount = <Model extends object, Message, Props>(
 
     let previous: Tree<Message> | undefined;
     createEffect(
-      () => component.view(h, store, props),
+      () => component.view(h, model(), props),
       (tree) => {
         if (previous === undefined) {
           if (options.hydrate === true) adoptRoot(tree, container, dom);

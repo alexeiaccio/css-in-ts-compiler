@@ -28,10 +28,14 @@ const at = <T>(items: ReadonlyArray<T>, index: number): T => {
   return item;
 };
 
-const anchor = <Message>(tree: Tree<Message>): Node => {
-  if (tree.k === "show" || tree.k === "for") return present(tree.start, `${tree.k} start`);
+const edge = <Message>(tree: Tree<Message>, side: "start" | "end"): Node => {
+  if (tree.k === "show" || tree.k === "for") return present(tree[side], `${tree.k} ${side}`);
   return present(tree.node, tree.k === "text" ? "text" : "element");
 };
+
+const anchor = <Message>(tree: Tree<Message>): Node => edge(tree, "start");
+
+const tail = <Message>(tree: Tree<Message>): Node => edge(tree, "end");
 
 const isHandler = <Message>(
   entry: HandlerEntry<Message>,
@@ -221,8 +225,8 @@ export const patch = <Message>(
     return;
   }
   if (oldTree.k === "for" && newTree.k === "for") {
-    const end = (newTree.end = present(oldTree.end, "for end"));
-    newTree.start = present(oldTree.start, "for start");
+    const start = (newTree.start = present(oldTree.start, "for start"));
+    newTree.end = present(oldTree.end, "for end");
     const before = new Map<unknown, Row<Message>>();
     for (const row of oldTree.rows) before.set(row.key, row);
     const rows: Array<Row<Message>> = [];
@@ -233,6 +237,10 @@ export const patch = <Message>(
         rows.push({ key: row.key, tree: row.tree });
         continue;
       }
+      if (previous.tree === row.tree) {
+        rows.push(previous);
+        continue;
+      }
       patch(parent, previous.tree, row.tree, dom);
       rows.push({ key: row.key, tree: previous.tree });
     }
@@ -240,7 +248,12 @@ export const patch = <Message>(
     for (const row of oldTree.rows) {
       if (!kept.has(row.key)) remove(row.tree);
     }
-    for (const row of rows) parent.insertBefore(anchor(row.tree), end);
+    let cursor: Node = start;
+    for (const row of rows) {
+      const node = anchor(row.tree);
+      if (node.previousSibling !== cursor) parent.insertBefore(node, cursor.nextSibling);
+      cursor = tail(row.tree);
+    }
     newTree.rows = rows;
     return;
   }
