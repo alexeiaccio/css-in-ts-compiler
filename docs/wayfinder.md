@@ -7895,3 +7895,43 @@ Fix: the smoke runs before the page (`The starter kit, end to end` moved above `
 Regenerate → smoke writes the records → the page asserts them → master commits the items and records, and
 the deploy job receives them as an artifact, so the deployed section agrees with the deployed files. One
 commit, no generated files in it; the next `ui` run writes them.
+
+## The bench harness measured a project that does not compile (2026-12-06)
+
+`bun run bench` failed before any budget comparison. The harness passed neither `--target` nor `--types`, so
+tsc 5.9 defaulted to ES5 — 15 `TS2802` over `frame.ts`, `surface.ts`, `plugins.ts`, `plugins-defs.ts`, the
+sources iterating `Effect` values in css-grammar's `browsers.ts`/`support.ts` — and the native compiler had
+no `process` (2 errors). The numbers in `packages/cssints/bench/budget.json` were never a clean run of the
+current sources.
+
+Measured on those four files, both compilers, four flag sets (`frame.ts` shown; the other three behave the
+same way):
+
+| flags             | tsc 5.9                 | native 7               |
+| ----------------- | ----------------------- | ---------------------- |
+| none              | 15 errors, 210 173 inst | 2 errors, 226 434 inst |
+| `--target es2022` | **0**, 211 229          | 2, 219 044             |
+| `--types node`    | 15, 210 149             | **0**, 224 640         |
+| both              | **0**, 211 221          | **0**, 217 903         |
+
+`es2022` is what both packages' tsconfigs already say (`target: ES2022`, `types: ["node"]`), so the harness
+now measures the project the editor and the package gates check. Instantiations move with the libs — the
+rebaseline in one `--update` per directory: `frame.ts` 199 827 → 211 221 (tsc, +5.7 %) and 216 252 → 217 903
+(native); `chain.ts` 273 741 → 274 557; `errors.ts` 322 932 → 330 326; css-grammar's `wide.ts` 955 747 →
+969 834, `b200.ts` 223 983 → 228 816. `expectedErrors` still describes the fixtures (`err.ts` 3,
+`errors.ts` 12, the rest 0), the check is green afterwards, and neither directory reports an "errors!" row.
+
+Nothing ran the bench in CI, which is how this survived two months: `.github/workflows/bench.yml` runs
+`bun run bench` on the two bench directories, the engines' sources and `bun.lock`.
+
+### The runtime moved out of the design system into `@cssints/tea` (2026-12-06)
+
+Two components on `define`/`make` made the runtime's own package worth it: `packages/tea` holds `define`, the `h`
+builder and the keyed patch, `mount` with the log, `replay` and `rewind`, commands with the dispatcher and cleanups,
+`renderServer` and the adopt host, and `src/devtools.tsx` behind the `@cssints/tea/devtools` subpath. `@cssints/ds`
+depends on it; the Dialog and AlertDialog are its consumers. The runtime's five gates moved with it
+(`packages/tea/test`), the ds workflow runs both packages, and `plainCode` and the diff-check exclusions now name
+`packages/tea`.
+
+The package is private on purpose: it is outside the release group of the published 35, so publishing it is a separate
+decision with a changeset, a README and a manifest pass, not a rename.

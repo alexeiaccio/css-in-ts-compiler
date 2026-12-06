@@ -1,0 +1,49 @@
+# The instantiation budgets of bench/ (the type cost a user's import pays), per compiler: tsc 5.9 and the
+# native 7, minus each directory's empty.ts baseline. A change that doubles a type's cost, or leaves the
+# harness with type errors it does not expect, fails here. Nothing ran `bun run bench` before this file,
+# which is how packages/cssints/bench/budget.json stayed stale: its numbers were recorded with a target of
+# ES5 and no node types, so frame.ts, surface.ts, plugins.ts and plugins-defs.ts held 15 (tsc) and 2
+# (native) errors against sources that have none.
+name: bench
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - packages/cssints/bench/**
+      - packages/css-grammar/bench/**
+      - packages/cssints/src/**
+      - packages/css-grammar/src/**
+      - packages/graph-layout/src/**
+      - packages/graph-layout/test/bench.mjs
+      - bun.lock
+      - .github/workflows/bench.yml
+  pull_request:
+    paths:
+      - packages/cssints/bench/**
+      - packages/css-grammar/bench/**
+      - packages/cssints/src/**
+      - packages/css-grammar/src/**
+      - packages/graph-layout/src/**
+      - packages/graph-layout/test/bench.mjs
+      - bun.lock
+      - .github/workflows/bench.yml
+  workflow_dispatch:
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      # both harnesses compile the sources through the `development` condition, so no build:packages is needed
+      - run: bun run bench
