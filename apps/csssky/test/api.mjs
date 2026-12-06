@@ -1,9 +1,8 @@
-// src/api.ts and src/paged.ts against recorded API responses (test/fixtures, made by scripts/record-fixtures.mjs): the
-// moderation rule, the screens' loaders, the cursor cap and the paging helper. fetch is replaced before api.ts loads (atcute
-// takes it then), so nothing here reaches the network. Run with --conditions=browser: Solid's client build.
+// src/api.ts against recorded API responses (test/fixtures, made by scripts/record-fixtures.mjs): the moderation rule, the
+// screens' loaders, the cursor cap and what a page is. fetch is replaced before api.ts loads (atcute takes it then), so
+// nothing here reaches the network. Run with --conditions=browser: Solid's client build.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
 
 const fixture = (name) =>
   JSON.parse(readFileSync(`${import.meta.dirname}/fixtures/${name}.json`, "utf8"));
@@ -22,14 +21,14 @@ globalThis.fetch = async (url) => {
   const params = Object.fromEntries(u.searchParams);
   requests.push({ method, params });
   const body = await answer(method, params);
+  if (body instanceof Response) return body;
   return new Response(JSON.stringify(body), {
     headers: { "content-type": "application/json" },
   });
 };
 
 const api = await import("../src/api.ts");
-const { createPaged } = await import("../src/paged.ts");
-const { createRoot, flush, resolve } = await import("solid-js");
+const { FEEDS } = await import("../src/home/feeds.ts");
 
 // ---- moderation ------------------------------------------------------------------------------
 const MOD = api.BSKY_MOD;
@@ -152,6 +151,14 @@ answer = () => ({
 });
 assert.equal((await api.threadScreen("bsky.app", "3x")).root.kind, "gone");
 
+// ---- the feeds the home screen offers --------------------------------------------------------
+assert.equal(FEEDS[0].uri, api.DISCOVER, "Discover is first");
+assert.ok(FEEDS.length >= 3 && FEEDS.length <= 4);
+assert.equal(new Set(FEEDS.map((f) => f.uri)).size, FEEDS.length);
+assert.ok(
+  FEEDS.every((f) => /^at:\/\/did:[a-z]+:[^/]+\/app\.bsky\.feed\.generator\/[^/]+$/.test(f.uri)),
+);
+
 // ---- paging ----------------------------------------------------------------------------------
 // Three pages as the server cuts them: the second is all opted-out authors, so moderation empties it.
 const feed = discover.feed;
@@ -163,42 +170,36 @@ const served = () => (_, p) => {
   return { feed: pages[n], cursor: n + 1 < pages.length ? String(n + 1) : undefined };
 };
 
+// the cursor the server hands out is what the next call is asked with, and an emptied page is still a
+// page: it arrives with its own cursor and the caller keeps going
 answer = served();
 requests.length = 0;
-await createRoot(async (dispose) => {
-  const {
-    feed: list,
-    loadMore,
-    loadingMore,
-  } = createPaged(
-    () => "discover",
-    (_, cursor) => api.homeScreen(cursor),
-  );
-  assert.equal(await resolve(() => list.items.length), pages[0].length, "the first page");
-  assert.equal(list.cursor, "1");
+const first = await api.homeScreen();
+assert.equal(first.items.length, pages[0].length, "the first page");
+assert.equal(first.cursor, "1");
+const second = await api.homeScreen(first.cursor);
+assert.deepEqual(
+  second,
+  { items: [], cursor: "2" },
+  "a page moderation empties still has a cursor",
+);
+const third = await api.homeScreen(second.cursor);
+assert.equal(third.items.length, pages[2].length);
+assert.equal(third.cursor, undefined, "the end of the feed");
+const uris = [...first.items, ...second.items, ...third.items].map((i) => i.post.uri);
+assert.equal(new Set(uris).size, uris.length, "no post twice");
+assert.deepEqual(
+  requests.map((r) => r.params.cursor),
+  [undefined, "1", "2"],
+  "the cursor of one page is the cursor of the next call",
+);
 
-  // two calls in one tick are one request
-  const calls = [loadMore(), loadMore()];
-  assert.equal(
-    loadingMore(),
-    false,
-    "a signal write waits for the flush, the guard is a plain variable",
-  );
-  flush();
-  await Promise.all(calls);
-  await sleep(5);
-  assert.equal(
-    requests.length,
-    3,
-    "first page, the empty page and the third: the empty page did not stop it",
-  );
-  assert.equal(list.items.length, okPosts.length, "pages appended, the emptied one skipped");
-  assert.equal(list.cursor, undefined, "the end of the feed");
+// 414 is the end of the feed, not an error: the cursor outgrew the URL
+answer = () => new Response("URI Too Long", { status: 414 });
+assert.deepEqual(await api.homeScreen("c", FEEDS[1].uri), { items: [], cursor: undefined });
+// a 500 is an error, and the caller retries with the cursor it already had
+answer = () => new Response("nope", { status: 500 });
+await assert.rejects(api.homeScreen("c", FEEDS[1].uri), "a 500 is an error, not the end");
 
-  await loadMore();
-  assert.equal(requests.length, 3, "no cursor, no request");
-  dispose();
-});
-
-console.log("sky api: moderation, loaders and paging ok");
+console.log("sky api: moderation, the loaders, the feeds and what a page is ok");
 process.exit(0);

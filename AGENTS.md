@@ -95,7 +95,7 @@ apps/csssky            the dogfood app for @cssints/tea: every screen is a `defi
                        message log — Undo is a rewind), the recorded posts (src/dev/, dev only). The card is one view module
                        (src/post/view.ts, no JSX); the data layer is src/api.ts (public AppView); the styles stay cssints.
                        Themes and the Mu column and rail live in src/theme.ts and the frame's classes.
-                       test/api.mjs (recorded fixtures), post.mjs (post model), home.mjs (tabs, paging), profile.mjs, thread.mjs,
+                       test/api.mjs (recorded fixtures, the loaders and what a page is), post.mjs (post model), profile.mjs, thread.mjs,
                        settings.mjs, contrast.mjs (the hue slider's range), build.mjs, dev.mjs (build, HMR), the tea gates
                        (host.mjs, home-tea.mjs, home-budget.mjs — the feed's message budget, profile-tea.mjs, thread-tea.mjs,
                        shell-tea.mjs, settings-tea.mjs, paged-tea.mjs, posts-tea.mjs), and Chrome: browser.mjs, posts-browser.mjs,
