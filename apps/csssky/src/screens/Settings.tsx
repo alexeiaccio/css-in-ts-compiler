@@ -6,6 +6,7 @@ import {
   borderRadius,
   cn,
   color,
+  cursor,
   display,
   flex,
   flexGrow,
@@ -18,10 +19,13 @@ import {
   width,
 } from "cssints" with { type: "cssints" };
 import { frame } from "cssints/frame" with { type: "cssints" };
-import { createSignal } from "solid-js";
+import { mount } from "@cssints/tea";
+import { onCleanup } from "solid-js";
 
 import { Header } from "../Shell.tsx";
-import { apply, load, MODES, save, type Settings } from "../settings.ts";
+import { apply, load, save } from "../settings.ts";
+import { SettingsPanel } from "../settings/panel.ts";
+import type { SettingsSkin } from "../settings/model.ts";
 import { t } from "../theme.ts" with { type: "cssints" };
 
 const section = cn(
@@ -80,91 +84,78 @@ const avatarSmall = cn(avatar, width("24px"), height("24px"), borderRadius(t.rad
 
 const fieldset = cn(border("0"), padding("0"), margin("0"), section);
 
+const root = cn(display("contents"));
+const undoRow = cn(
+  padding(t.gutter.base),
+  flex().alignItems("center").gap(3),
+  borderBottom(t.border.width, "solid", t.color.border),
+);
+const undoButton = cn(
+  padding(t.space.sm, t.space.md),
+  border(t.border.width, "solid", t.color.border),
+  borderRadius(t.radius.sm),
+  bg("transparent"),
+  color(t.color.text),
+  fontSize(t.fontSize.sm),
+  cursor("pointer"),
+);
+
+const skin: SettingsSkin = {
+  root,
+  section,
+  heading,
+  legend,
+  hint,
+  row,
+  option,
+  control,
+  slider,
+  swatch,
+  chips: swatches.map(([, cls]) => cls),
+  button,
+  buttonLabel,
+  avatarBig,
+  avatarSmall,
+  fieldset,
+};
+
 export default function SettingsScreen() {
-  // Solid 2 reads the committed value until the next flush, so two changes in one task would build on a stale s(): keep the
-  // latest here.
-  let current = load();
-  const [s, setS] = createSignal(current);
-  const set = (patch: Partial<Settings>) => {
-    const next = (current = { ...current, ...patch });
-    setS(next);
+  const pane = document.createElement("div");
+  const instance = mount(SettingsPanel, { skin }, pane, { model: load() });
+  onCleanup(() => instance.dispose());
+
+  const canUndo = () => {
+    instance.version();
+    return instance.log.length > 0;
+  };
+
+  const undo = () => {
+    if (instance.log.length === 0) return;
+    instance.rewind(instance.log.length - 2);
+    const next = instance.model();
     save(next);
     apply(next);
   };
+
   return (
     <>
       <Header title="Settings" />
-      <section class={section}>
-        <h2 class={heading}>Accent hue</h2>
-        <div class={row}>
-          <input
-            type="range"
-            class={slider}
-            min="-180"
-            max="180"
-            step="1"
-            aria-label="Accent hue"
-            value={s().hue}
-            onInput={(e) => set({ hue: e.currentTarget.valueAsNumber })}
-          />
-          <output data-testid="hue">{s().hue}</output>
-        </div>
-        <div class={row}>
-          {swatches.map(([name, cls]) => (
-            <div class={swatch}>
-              <span class={cls} data-testid={`swatch-${name}`} />
-              {name}
-            </div>
-          ))}
-        </div>
-        <p class={hint}>0 is the default pink. Every accent colour is derived from this one hue.</p>
-      </section>
-      <fieldset class={fieldset}>
-        <legend class={legend}>Theme</legend>
-        {MODES.map((m) => (
-          <label class={option}>
-            <input
-              type="radio"
-              class={control}
-              name="mode"
-              value={m}
-              checked={s().mode === m}
-              onChange={() => set({ mode: m })}
-            />
-            {m}
-          </label>
-        ))}
-        <p class={hint}>System follows the browser; dim is a soft black.</p>
-      </fieldset>
-      <section class={section}>
-        <h2 class={heading}>Shapes</h2>
-        <label class={option}>
-          <input
-            type="checkbox"
-            class={control}
-            checked={s().squareButtons}
-            onChange={(e) => set({ squareButtons: e.currentTarget.checked })}
-          />
-          Square buttons
-        </label>
-        <label class={option}>
-          <input
-            type="checkbox"
-            class={control}
-            checked={s().squareAvatars}
-            onChange={(e) => set({ squareAvatars: e.currentTarget.checked })}
-          />
-          Square avatars
-        </label>
-        <div class={row}>
-          <span class={button} data-testid="button">
-            <span class={buttonLabel} data-testid="button-label">
-              Button
-            </span>
-          </span>
-          <span class={avatarBig} data-testid="avatar" />
-          <span class={avatarSmall} data-testid="avatar-small" />
-        </div>
+      <div
+        ref={(element) => {
+          element.appendChild(pane);
+        }}
+      />
+      <section class={undoRow}>
+        <button
+          type="button"
+          class={undoButton}
+          data-testid="undo"
+          disabled={!canUndo()}
+          onClick={undo}
+        >
+          Undo
+        </button>
+        <span class={hint}>One step back through the settings log.</span>
       </section>
     </>
   );

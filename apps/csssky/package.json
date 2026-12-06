@@ -6,7 +6,7 @@
     "dev": "vp dev",
     "build": "vp build",
     "typecheck": "node scripts/tokens-types.mjs --check && node ../../scripts/typecheck.mjs && node ../../node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
-    "test": "node --conditions=browser test/api.mjs && node --conditions=browser test/post.mjs && node --conditions=browser test/home.mjs && node --conditions=browser test/profile.mjs && node --conditions=browser test/thread.mjs && node test/settings.mjs && node test/contrast.mjs && node test/build.mjs && node test/dev.mjs",
+    "test": "node --conditions=browser test/api.mjs && node --conditions=browser test/post.mjs && node --conditions=browser test/home.mjs && node --conditions=browser test/profile.mjs && node --conditions=browser test/thread.mjs && node test/settings.mjs && node --conditions=browser --conditions=development test/settings-tea.mjs && node test/contrast.mjs && node test/build.mjs && node test/dev.mjs",
     "test:browser": "node test/browser.mjs",
     "test:old-browser": "node test/old-browser.mjs",
     "test:safari": "node test/safari.mjs",
@@ -26,6 +26,7 @@
     "@atcute/lexicons": "^2.1.1",
     "@cssints/icons": "workspace:*",
     "@cssints/reset": "workspace:*",
+    "@cssints/tea": "workspace:*",
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
     "cssints": "workspace:*",
@@ -36,6 +37,7 @@
     "@iconify-json/ph": "catalog:",
     "@opencode/client": "2.4.5",
     "@solidjs/vite-plugin": "catalog:",
+    "happy-dom": "catalog:",
     "lightningcss": "catalog:",
     "vite": "catalog:"
   }
