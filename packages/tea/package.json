@@ -16,7 +16,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "node --conditions=browser --conditions=development test/runtime.mjs && node --conditions=browser --conditions=development test/log.mjs && node --conditions=browser --conditions=development test/commands.mjs && node --conditions=browser --conditions=development test/ssr.mjs && node --conditions=browser --conditions=development test/props.mjs",
+    "test": "node --conditions=browser --conditions=development test/runtime.mjs && node --conditions=browser --conditions=development test/log.mjs && node --conditions=browser --conditions=development test/commands.mjs && node --conditions=browser --conditions=development test/ssr.mjs && node --conditions=browser --conditions=development test/props.mjs && node --conditions=browser --conditions=development test/query.mjs",
     "typecheck": "node ../../scripts/typecheck.mjs"
   },
   "devDependencies": {

@@ -1,4 +1,5 @@
 export {
+  applyUpdate,
   define,
   isStep,
   stepOf,
@@ -30,4 +31,5 @@ export {
 export { createDom, type Dom } from "./dom.ts";
 export { mount, type Instance, type MountOptions } from "./instance.ts";
 export { replay, type Entry, type Log } from "./log.ts";
+export { failed, idle, loading, type Paged, paged, query, ready, type Remote } from "./query.ts";
 export { renderServer, type ServerRender } from "./ssr.ts";
