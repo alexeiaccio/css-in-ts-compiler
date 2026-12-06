@@ -2,7 +2,7 @@ import type { Meta, Story } from "@cssints/stories";
 import { Show } from "solid-js";
 
 import { Dialog, type DialogProps } from "./dialog.ts";
-import { devtoolsSkin, dialogSkin, storyStack } from "./dialog-skin.ts";
+import { devtoolsSkin, dialogSkin, storyStack } from "./dialog-skin.ts" with { type: "cssints" };
 import { RuntimeDevtools } from "./devtools.tsx";
 import { useStoryHost } from "./story-host.tsx";
 

@@ -1,7 +1,7 @@
 import type { Meta, Story } from "@cssints/stories";
 
 import { AlertDialog, type AlertDialogProps } from "./alert-dialog.ts";
-import { dialogSkin } from "./dialog-skin.ts";
+import { dialogSkin } from "./dialog-skin.ts" with { type: "cssints" };
 import { useStoryHost } from "./story-host.tsx";
 
 const AlertDialogView = (props: AlertDialogProps) => {
