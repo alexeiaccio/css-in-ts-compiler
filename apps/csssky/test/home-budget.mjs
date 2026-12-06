@@ -96,14 +96,15 @@ const Counted = {
 };
 
 const nodes = { created: 0 };
-const { createElement, createTextNode } = document;
+const createElement = document.createElement.bind(document);
+const createTextNode = document.createTextNode.bind(document);
 document.createElement = (...args) => {
   nodes.created += 1;
-  return createElement.apply(document, args);
+  return createElement(...args);
 };
 document.createTextNode = (...args) => {
   nodes.created += 1;
-  return createTextNode.apply(document, args);
+  return createTextNode(...args);
 };
 
 const sentinel = { look: () => {}, dispose: () => {} };
