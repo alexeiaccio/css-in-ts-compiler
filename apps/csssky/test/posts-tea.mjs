@@ -57,7 +57,7 @@ const Card = define({
     }),
 }).make();
 
-// the article is the adapter's (see src/post/card.tsx): the tea view draws its contents
+// the article is the screen's: the tea view draws its contents
 const host = () => {
   const element = document.createElement("article");
   element.setAttribute("class", postCell);
