@@ -58,6 +58,17 @@ const title = css.cn(css.margin("0"), css.fontSize(t.font.sizeLg));
 
 const body = css.cn(css.margin("0"), css.color(t.color.muted), css.fontSize(t.font.size));
 
+const accept = css.cn(
+  css.padding(t.space.sm, t.space.md),
+  css.border("1px solid", t.color.accent),
+  css.borderRadius(t.radius.md),
+  css.bg(t.color.accent),
+  css.color(t.color.onAccent),
+  css.fontSize(t.font.sizeSm),
+  css.cursor("pointer"),
+  css.focusVisible(css.outline("2px solid", t.color.focusRing), css.outlineOffset("2px")),
+);
+
 const dismiss = css.cn(
   css.justifySelf("end"),
   css.padding(t.space.sm, t.space.md),
@@ -70,7 +81,7 @@ const dismiss = css.cn(
   css.focusVisible(css.outline("2px solid", t.color.focusRing), css.outlineOffset("2px")),
 );
 
-const skin = { root, trigger, backdrop, dialog, title, body, dismiss };
+const skin = { root, trigger, backdrop, dialog, title, body, confirm: accept, dismiss };
 
 const stack = css.cn(css.display("grid"), css.gap(t.space.lg));
 
@@ -192,6 +203,7 @@ export default {
     description: "A modal dialog: Escape closes it and the focus returns to the trigger.",
     children: "The open state is the model, so the log can replay and rewind it.",
     trigger: "Open dialog",
+    confirm: "Save",
     skin,
   },
 } satisfies Meta<DialogProps>;

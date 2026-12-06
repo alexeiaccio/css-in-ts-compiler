@@ -7832,3 +7832,8 @@ The Dialog slice is the proof the runtime carries a real APG component: model `{
 escape and the backdrop, focus commands after the render, `replay` over the log and `rewind` back through it, SSR to
 HTML, seroval over the model, and adoption with zero created nodes. Not covered: the Tab focus trap and nested dialog
 stacks of `dialog-modal.qnt` (the headless primitive leaves the trap to its fixture too).
+
+The Tab trap followed: `DialogMessage` gained `{ type: "tab", shift }`; the view cancels Tab and dispatches it, and
+`update` returns a command that wraps focus over the dialog's focusables (confirm, then dismiss) after the flush. The
+node test presses Tab and Shift+Tab through both and back, checks the event is canceled (`dispatchEvent` returns
+`false`), and that focus never leaves the dialog. Nested dialog stacks remain out of scope.

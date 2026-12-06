@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: high
 created_at: 2026-12-05T16:05:47Z
-updated_at: 2026-12-05T18:02:41Z
+updated_at: 2026-12-06T03:22:23Z
 ---
 
 define/make on Solid with Model as one value, a message log, replay and rewind; first slice is Dialog on headless dialog-modal.
@@ -114,3 +114,7 @@ Not covered: the Tab focus trap and nested dialog stacks of `dialog-modal.qnt` (
 ## Summary of Changes
 
 The TEA runtime for `@cssints/ds` is in `packages/ds/src/runtime` (define/make, h descriptors, keyed DOM patch, adopt host, mount with log and rewind, `replay`, `renderServer`), with the Dialog slice (`src/dialog.ts`, `src/dialog.stories.tsx`, `dialog--with-the-log`) and the devtools panel (`src/devtools.ts`, `src/devtools.tsx`). Gates: `test/runtime.mjs`, `test/log.mjs`, `test/dialog.mjs`, `test/ssr.mjs`, `test/devtools.mjs`, all node + happy-dom and in the package `test` script. SSR travels through seroval and hydrates with zero created nodes. The boundary decision and the uncovered Tab trap are in `docs/wayfinder.md`.
+
+## Progress
+
+Follow-up on Ф3: the Tab trap. `DialogMessage` is now a union with `{ type: "tab", shift }`; the view calls `preventDefault` on Tab and dispatches it, and `update` returns a focus command that wraps over the dialog focusables (confirm, then dismiss) after the flush. `props.confirm` adds a Save button that closes. `test/dialog.mjs` presses Tab three times and Shift+Tab twice through confirm and dismiss and back, asserts the event is canceled and that focus stays inside; `dialog--with-the-log` and the default story carry the Save button. Nested stacks remain out of scope.

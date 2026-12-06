@@ -4,9 +4,9 @@ export interface DialogModel {
   readonly open: boolean;
 }
 
-export type DialogMessage = {
-  readonly type: "open" | "close" | "escape" | "backdrop";
-};
+export type DialogMessage =
+  | { readonly type: "open" | "close" | "escape" | "backdrop" | "confirm" }
+  | { readonly type: "tab"; readonly shift: boolean };
 
 export interface DialogSkin {
   readonly root?: string;
@@ -15,6 +15,7 @@ export interface DialogSkin {
   readonly dialog?: string;
   readonly title?: string;
   readonly body?: string;
+  readonly confirm?: string;
   readonly dismiss?: string;
 }
 
@@ -27,6 +28,7 @@ export interface DialogProps {
   readonly defaultOpen?: boolean;
   readonly dismissable?: boolean;
   readonly keyboardDismissDisabled?: boolean;
+  readonly confirm?: string;
   readonly skin?: DialogSkin;
 }
 
@@ -53,6 +55,32 @@ const focusId = (id: string) => () => {
   document.getElementById(id)?.focus();
 };
 
+const FOCUSABLE = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+const tabIn = (id: string, shift: boolean) => () => {
+  const dialog = document.getElementById(id);
+  if (dialog === null) return;
+  const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  const current = items.findIndex((item) => item === document.activeElement);
+  const last = items.length - 1;
+  const next = shift
+    ? current <= 0
+      ? last
+      : current - 1
+    : current < 0 || current === last
+      ? 0
+      : current + 1;
+  if (next < 0) dialog.focus();
+  else items[next]?.focus();
+};
+
 const close = ($: UpdateContext<DialogModel, DialogMessage, DialogProps>, parts: Parts) =>
   $.model.open ? $.set({ open: false }).run(focusId(parts.trigger)) : $.model;
 
@@ -75,6 +103,8 @@ export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define
         return $.props.keyboardDismissDisabled === true ? $.model : close($, parts);
       case "backdrop":
         return $.props.dismissable === false ? $.model : close($, parts);
+      case "tab":
+        return $.model.open ? $.run(tabIn(parts.dialog, message.shift)) : $.model;
       default:
         return close($, parts);
     }
@@ -115,9 +145,13 @@ export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define
           .attr("aria-describedby", props.description === undefined ? undefined : parts.description)
           .attr("tabindex", -1)
           .attr("hidden", !open)
-          .on("keydown", (event) =>
-            (event as KeyboardEvent).key === "Escape" ? { type: "escape" } : undefined,
-          )
+          .on("keydown", (event) => {
+            const key = (event as KeyboardEvent).key;
+            if (key === "Escape") return { type: "escape" };
+            if (key !== "Tab") return undefined;
+            event.preventDefault();
+            return { type: "tab", shift: (event as KeyboardEvent).shiftKey };
+          })
           .children(
             h.el("h2").attr("id", parts.title).attr("class", skin?.title).children(props.title),
             props.description === undefined
@@ -126,6 +160,15 @@ export const Dialog: Component<DialogModel, DialogMessage, DialogProps> = define
             props.children === undefined
               ? null
               : h.el("p").attr("class", skin?.body).children(props.children),
+            props.confirm === undefined
+              ? null
+              : h
+                  .el("button")
+                  .attr("data-part", "confirm")
+                  .attr("class", skin?.confirm)
+                  .attr("type", "button")
+                  .on("click", { type: "confirm" })
+                  .children(props.confirm),
             h
               .el("button")
               .attr("data-part", "dismiss")

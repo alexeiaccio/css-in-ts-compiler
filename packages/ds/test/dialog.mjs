@@ -14,6 +14,7 @@ const props = {
   title: "Add delivery address",
   description: "A modal dialog.",
   children: "The open state is the model.",
+  confirm: "Save",
 };
 
 const container = document.createElement("section");
@@ -24,11 +25,13 @@ const trigger = container.querySelector('[data-part="trigger"]');
 const dialog = container.querySelector('[data-part="dialog"]');
 const backdrop = container.querySelector('[data-part="backdrop"]');
 const dismiss = container.querySelector('[data-part="dismiss"]');
+const confirm = container.querySelector('[data-part="confirm"]');
 
 assert.ok(trigger instanceof window.HTMLButtonElement);
 assert.ok(dialog instanceof window.HTMLElement);
 assert.ok(backdrop instanceof window.HTMLElement);
 assert.ok(dismiss instanceof window.HTMLButtonElement);
+assert.ok(confirm instanceof window.HTMLButtonElement);
 
 assert.equal(app.model().open, false);
 assert.equal(trigger.getAttribute("aria-expanded"), "false");
@@ -46,6 +49,28 @@ assert.equal(dialog.hasAttribute("hidden"), false);
 assert.equal(dialog.getAttribute("aria-modal"), "true");
 assert.equal(document.activeElement, dialog);
 
+const pressTab = (shift = false) =>
+  dialog.dispatchEvent(
+    new window.KeyboardEvent("keydown", {
+      key: "Tab",
+      shiftKey: shift,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+assert.equal(pressTab(), false);
+assert.equal(document.activeElement, confirm);
+assert.equal(pressTab(), false);
+assert.equal(document.activeElement, dismiss);
+assert.equal(pressTab(), false);
+assert.equal(document.activeElement, confirm);
+assert.equal(pressTab(true), false);
+assert.equal(document.activeElement, dismiss);
+assert.equal(pressTab(true), false);
+assert.equal(document.activeElement, confirm);
+assert.ok(container.contains(document.activeElement));
+
 dialog.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
 assert.equal(app.model().open, false);
 assert.equal(dialog.hasAttribute("hidden"), true);
@@ -59,10 +84,28 @@ trigger.dispatchEvent(new window.Event("click"));
 dismiss.dispatchEvent(new window.Event("click"));
 assert.equal(app.model().open, false);
 
+trigger.dispatchEvent(new window.Event("click"));
+confirm.dispatchEvent(new window.Event("click"));
+assert.equal(app.model().open, false);
+
 const messages = app.log.map((entry) => entry.message);
 assert.deepEqual(
   messages.map((message) => message.type),
-  ["open", "escape", "open", "backdrop", "open", "close"],
+  [
+    "open",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "escape",
+    "open",
+    "backdrop",
+    "open",
+    "close",
+    "open",
+    "confirm",
+  ],
 );
 assert.deepEqual(replay(Dialog, props, messages), app.model());
 
