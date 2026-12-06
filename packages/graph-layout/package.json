@@ -1,6 +1,6 @@
 {
   "name": "@cssints/graph-layout",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "Layered graph layout: cycle breaking by model order, longest-path layering and model-order ranks \u2014 the discrete pipeline ELK runs, checked against its Quint spec and against elk-rs",
   "license": "MIT",
   "repository": {
