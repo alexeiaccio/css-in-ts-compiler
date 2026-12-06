@@ -35,6 +35,7 @@ assert.equal(screen().length, 1);
 assert.equal(screen()[0].textContent, "a");
 const first = host.instance();
 const firstPane = screen()[0].parentElement;
+assert.equal(host.pane(), firstPane, "the pane is the element the view was drawn into");
 assert.equal(page.childElementCount, 1);
 assert.equal(page.firstElementChild.childElementCount, 1);
 
@@ -47,6 +48,7 @@ assert.notEqual(host.instance(), first);
 assert.equal(screen().length, 1);
 assert.equal(screen()[0].textContent, "b");
 assert.equal(firstPane.contains(screen()[0]), false, "the old pane left the page");
+assert.equal(host.pane(), screen()[0].parentElement, "the pane follows the remount");
 assert.equal(page.childElementCount, 1);
 assert.equal(page.firstElementChild.childElementCount, 1);
 
