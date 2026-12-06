@@ -293,13 +293,17 @@ export default function Thread(props: { handle: string; rkey: string }) {
 }
 
 // Focus the element once the screen behind the thread is drawn (it may still be loading its first page), giving up after a
-// second; the feed is kept mounted, so usually it is there at once.
+// second; the feed is kept mounted, so usually it is there at once. A card draws its contents on the flush after its row
+// exists, so the element found on one frame can be replaced on the next: the search holds until the focus sticks, and lets
+// go as soon as something else takes it.
 function find(selector: string) {
   let frames = 0;
   const look = () => {
     const el = document.querySelector<HTMLElement>(selector);
     if (el) el.focus();
-    else if (++frames < 60) requestAnimationFrame(look);
+    if (el !== null && document.activeElement === el) return;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    if (++frames < 60) requestAnimationFrame(look);
   };
   requestAnimationFrame(look);
 }

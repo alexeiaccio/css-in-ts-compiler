@@ -368,6 +368,11 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForURL(base);
     await page.waitForFunction(() => scrollY === 1200);
+    await page.waitForFunction(
+      (href) => document.activeElement?.matches(`main a[href="${href}"]`) ?? false,
+      href,
+      { timeout: 5000 },
+    );
     const back = await page.evaluate((href) => {
       const aside = document.querySelector("aside");
       return {
