@@ -20,7 +20,7 @@ import {
 } from "cssints" with { type: "cssints" };
 import { frame } from "cssints/frame" with { type: "cssints" };
 
-import { Header } from "../Shell.tsx";
+import { Header } from "./Header.tsx";
 import { createTeaHost } from "../host.ts";
 import { apply, load, save } from "../settings.ts";
 import { SettingsPanel } from "../settings/panel.ts";

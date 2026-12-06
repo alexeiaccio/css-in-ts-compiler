@@ -113,7 +113,11 @@ assert.ok(existsSync("public/fonts/inter/OFL.txt"));
 assert.ok(existsSync("public/fonts/inter/inter-latin-wght-normal.woff2"));
 
 const js = files.find((f) => f.fileName.endsWith(".js"));
-assert.match(js.code, /<main class="_\w+( _\w+)+">/, "Solid kept the classes in its template");
+assert.match(js.code, /h\.el\("main"\)/, "the frame's <main> is a tag the tea view writes");
+assert.ok(
+  !js.code.includes('<main class="'),
+  "the frame is not a Solid template: shell/view.ts builds the tree",
+);
 assert.match(js.code, /\bbase"?:\s*"_/, "the cv() config is class strings");
 assert.ok(!/createTokens|css-grammar|toDecls/.test(js.code), "no engine code in the client");
 const all = files

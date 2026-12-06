@@ -1,7 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { createEffect } from "solid-js";
 
-import { Header } from "../Shell.tsx";
+import { Header } from "./Header.tsx";
 import { createTeaHost } from "../host.ts";
 import { ThreadPanel } from "../thread/view.ts";
 

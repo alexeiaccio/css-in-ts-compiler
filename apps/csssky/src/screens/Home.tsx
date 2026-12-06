@@ -2,7 +2,7 @@ import { onCleanup } from "solid-js";
 
 import { createSentinel, HomeView } from "../home/view.ts";
 import { createTeaHost } from "../host.ts";
-import { Header } from "../Shell.tsx";
+import { Header } from "./Header.tsx";
 
 export default function Home() {
   const sentinel = createSentinel();

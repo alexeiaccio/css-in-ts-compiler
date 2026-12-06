@@ -1,6 +1,6 @@
 import { onCleanup } from "solid-js";
 
-import { Header } from "../Shell.tsx";
+import { Header } from "./Header.tsx";
 import { createTeaHost } from "../host.ts";
 import { ProfileScreen, titleOf } from "../profile/view.ts";
 

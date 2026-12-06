@@ -15,6 +15,8 @@ export interface TeaHostOptions<Model, Key> {
 export interface TeaHost<Model extends object, Message> {
   /** The mounted instance: a new one after a remount, so call it rather than holding it. */
   readonly instance: Accessor<Instance<Model, Message>>;
+  /** The element the mounted view lives in: the frame reads its panes before `attach` puts it on the page. */
+  readonly pane: Accessor<HTMLDivElement>;
   /** Draws the screen: `<div ref={host.attach} />`. */
   readonly attach: (element: Element) => void;
 }
@@ -51,6 +53,7 @@ export const createTeaHost = <Model extends object, Message, Props, Key = unknow
 
   const first = make(options.key());
   const [instance, setInstance] = createSignal(first.instance);
+  const [pane, setPane] = createSignal(first.pane);
   let current = first;
   let target: Element | undefined;
   let booted = false;
@@ -72,6 +75,7 @@ export const createTeaHost = <Model extends object, Message, Props, Key = unknow
       previous.pane.remove();
       target?.replaceChildren(next.pane);
       setInstance(() => next.instance);
+      setPane(() => next.pane);
     },
   );
 
@@ -82,6 +86,7 @@ export const createTeaHost = <Model extends object, Message, Props, Key = unknow
 
   return {
     instance,
+    pane,
     attach: (element) => {
       target = element;
       element.replaceChildren(current.pane);
