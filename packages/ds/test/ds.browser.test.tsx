@@ -139,8 +139,9 @@ describe("stories", () => {
     expect(ids).toContain("field--with-a-hint-and-an-error");
     expect(ids).toContain("switch--on");
     expect(ids).toContain("tabs--opened-on-the-second");
+    expect(ids).toContain("dialog--with-the-log");
     expect(new Set(stories.map((entry) => entry.item))).toEqual(
-      new Set(["button", "field", "switch", "tabs"]),
+      new Set(["button", "dialog", "field", "switch", "tabs"]),
     );
     expect(stories.every((entry) => typeof entry.view === "function")).toBe(true);
   });
