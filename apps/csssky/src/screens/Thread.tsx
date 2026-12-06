@@ -25,16 +25,7 @@ import {
   top,
   width,
 } from "cssints" with { type: "cssints" };
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  Errored,
-  For,
-  Loading,
-  onSettled,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 
@@ -221,12 +212,11 @@ function View(props: { data: Awaited<ReturnType<typeof threadScreen>> }) {
   const replies = createMemo(() => branches(repliesOf(root())));
 
   // the parents are above the post: bring the post itself into view, below the sticky header (a block body: Chrome's
-  // scrollIntoView returns a promise, and an effect callback's return value is its cleanup); the card is a tea view, so
-  // its height lands on the flush that draws the row, and the scroll waits for the scope to settle
+  // scrollIntoView returns a promise, and an effect callback's return value is its cleanup)
   createEffect(
     () => props.data,
     () => {
-      onSettled(() => focused?.scrollIntoView({ block: "start" }));
+      focused?.scrollIntoView({ block: "start" });
     },
   );
   createEffect(
