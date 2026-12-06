@@ -33,6 +33,13 @@ const tabs = {
 };
 const head = fixture("profile-head");
 
+// Two more accounts for the route's own remount: different names and different feeds.
+const people = {
+  "a.test": { ...JSON.parse(head), handle: "a.test", displayName: "Alice" },
+  "b.test": { ...JSON.parse(head), handle: "b.test", displayName: "Bob" },
+};
+const ownFeed = { "a.test": tabs.posts_no_replies, "b.test": tabs.posts_with_replies };
+
 const outDir = "node_modules/.sky-browser";
 const config = { root, logLevel: "warn", build: { outDir, emptyOutDir: true } };
 await build(config);
@@ -91,9 +98,11 @@ async function open(path, { viewport = { width: 1000, height: 900 }, settings, e
         case "down.test":
           return route.abort("connectionrefused");
         default:
-          return json(route, head);
+          return json(route, people[params.actor] ?? head);
       }
     }
+    const own = ownFeed[params.actor];
+    if (own) return json(route, params.cursor ? { ...own, cursor: undefined } : own);
     const feed = params.cursor ? tabs.posts_with_replies : tabs[params.filter];
     return json(route, params.cursor ? { ...feed, cursor: undefined } : feed);
   });
@@ -253,6 +262,38 @@ try {
       "the last page has no cursor: no sentinel",
     );
     out.pages = [before, await cards.count()];
+    await close();
+  }
+
+  // ---- another profile is another instance: B's header and B's posts, not A's ------------------------
+  {
+    const { page, requests, close } = await open("profile/a.test", { errors });
+    await page.locator("article").first().waitFor();
+    assert.equal(await page.locator("header:has([data-profile-avatar]) h2").innerText(), "Alice");
+    assert.equal(await page.getByText("Pinned", { exact: true }).count(), 1);
+    assert.equal(await page.getByText(/^Replying to @/).count(), 0);
+    await page.evaluate(() => {
+      const a = Object.assign(document.createElement("a"), {
+        href: "/profile/b.test",
+        id: "next",
+        textContent: "next",
+      });
+      document.querySelector("main").append(a);
+    });
+    await page.locator("#next").click();
+    await page.waitForFunction(() => document.title.includes("Bob"));
+    assert.equal(await page.locator("header:has([data-profile-avatar]) h2").innerText(), "Bob");
+    assert.match(await page.locator("header:has([data-profile-avatar])").innerText(), /@b\.test/);
+    assert.equal(await page.getByText("Alice").count(), 0, "the old header left the page");
+    assert.equal(await page.getByText("Pinned", { exact: true }).count(), 0);
+    await page
+      .getByText(/^Replying to @/)
+      .first()
+      .waitFor();
+    assert.equal(await page.getByRole("tab", { selected: true }).innerText(), "Posts");
+    const calls = requests.filter((r) => r.method === "feed.getAuthorFeed");
+    assert.equal(calls.at(-1).params.actor, "b.test");
+    assert.equal(calls.at(-1).params.filter, "posts_no_replies");
     await close();
   }
 
