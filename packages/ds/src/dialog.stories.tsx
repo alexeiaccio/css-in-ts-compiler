@@ -1,7 +1,5 @@
 import type { Meta, Story } from "@cssints/stories";
 import * as css from "cssints" with { type: "cssints" };
-import { Show } from "solid-js";
-
 import type { DialogSkin } from "./dialog-core.ts";
 import { Dialog, type DialogProps } from "./dialog.ts";
 import { RuntimeDevtools, type DevtoolsSkin } from "./devtools.tsx";
@@ -177,15 +175,11 @@ const DialogLogView = (props: DialogProps) => {
   return (
     <div class={stack}>
       <div ref={dialog.attach} />
-      <Show when={dialog.instance()}>
-        {(instance) => (
-          <RuntimeDevtools
-            instance={instance()}
-            label={(message) => message.type}
-            skin={devtoolsSkin}
-          />
-        )}
-      </Show>
+      <RuntimeDevtools
+        instance={dialog.instance}
+        label={(message) => message.type}
+        skin={devtoolsSkin}
+      />
     </div>
   );
 };

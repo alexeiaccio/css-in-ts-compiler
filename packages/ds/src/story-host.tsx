@@ -1,27 +1,16 @@
-import { createSignal, onCleanup, onSettled } from "solid-js";
+import { onCleanup } from "solid-js";
 
-import { type Component, type Instance, mount } from "./runtime/index.ts";
-
-interface Mounted<Model, Message> {
-  host?: HTMLDivElement;
-  instance?: Instance<Model, Message>;
-}
+import { type Component, mount } from "./runtime/index.ts";
 
 export const useStoryHost = <Model extends object, Message, Props>(
   component: Component<Model, Message, Props>,
   props: Props,
 ) => {
-  const [instance, setInstance] = createSignal<Instance<Model, Message>>();
-  const mounted: Mounted<Model, Message> = {};
-  onCleanup(() => mounted.instance?.dispose());
-  onSettled(() => {
-    if (mounted.host !== undefined && mounted.instance === undefined) {
-      mounted.instance = mount(component, { ...props }, mounted.host);
-      setInstance(mounted.instance);
-    }
-  });
+  const host = document.createElement("div");
+  const instance = mount(component, { ...props }, host);
+  onCleanup(() => instance.dispose());
   const attach = (element: HTMLDivElement) => {
-    mounted.host = element;
+    element.appendChild(host);
   };
   return { instance, attach };
 };
