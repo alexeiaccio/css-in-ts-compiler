@@ -12,7 +12,7 @@ export default function Thread(props: { handle: string; rkey: string }) {
   const { attach } = createTeaHost(
     ThreadPanel,
     () => ({ handle: props.handle, rkey: props.rkey }),
-    { key },
+    { key, log: false },
   );
   const navigate = useNavigate();
   let heading: HTMLHeadingElement | undefined;

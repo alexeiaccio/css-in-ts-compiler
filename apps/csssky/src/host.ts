@@ -8,6 +8,8 @@ export interface TeaHostOptions<Model, Key> {
   readonly key: Accessor<Key>;
   /** Seeds each mount instead of the component's `init`; called with the key it is mounted for. */
   readonly model?: (key: Key) => Model;
+  /** How many messages the instance keeps: a screen with history asks for a window, a feed asks for none. */
+  readonly log?: number | false;
 }
 
 export interface TeaHost<Model extends object, Message> {
@@ -27,7 +29,7 @@ export interface TeaHost<Model extends object, Message> {
  *
  * @param {Component<Model, Message, Props>} component - the tea component to mount
  * @param {(key: Key) => Props} props - its props, built at each mount from the key it is mounted for
- * @param {TeaHostOptions<Model, Key>} options - the key a remount follows and an optional model seed
+ * @param {TeaHostOptions<Model, Key>} options - the key a remount follows, an optional model seed and the log window
  * @returns {TeaHost<Model, Message>} the mounted instance (an accessor) and the ref callback that draws it
  */
 export const createTeaHost = <Model extends object, Message, Props, Key = unknown>(
@@ -40,7 +42,10 @@ export const createTeaHost = <Model extends object, Message, Props, Key = unknow
   ): { readonly pane: HTMLDivElement; readonly instance: Instance<Model, Message> } => {
     const pane = document.createElement("div");
     const model = options.model?.(key);
-    const instance = mount(component, props(key), pane, model === undefined ? {} : { model });
+    const instance = mount(component, props(key), pane, {
+      ...(model === undefined ? {} : { model }),
+      ...(options.log === undefined ? {} : { log: options.log }),
+    });
     return { pane, instance };
   };
 

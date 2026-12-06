@@ -40,6 +40,7 @@ function watchSentinel(element: Element, more: () => void): () => void {
 export default function Profile(props: { handle: string }) {
   const { instance, attach } = createTeaHost(ProfileScreen, (handle) => ({ handle }), {
     key: () => props.handle,
+    log: false,
   });
   let stop: (() => void) | undefined;
   onCleanup(() => stop?.());

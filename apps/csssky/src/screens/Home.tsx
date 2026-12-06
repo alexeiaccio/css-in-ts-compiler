@@ -7,7 +7,10 @@ import { Header } from "../Shell.tsx";
 export default function Home() {
   const sentinel = createSentinel();
   onCleanup(() => sentinel.dispose());
-  const { attach } = createTeaHost(HomeView, () => ({ sentinel }), { key: () => "home" });
+  const { attach } = createTeaHost(HomeView, () => ({ sentinel }), {
+    key: () => "home",
+    log: false,
+  });
 
   return (
     <>

@@ -67,9 +67,45 @@ flush();
 assert.equal(host.instance().model().key, "c");
 assert.equal(screen()[0].textContent, "c");
 
+// a feed asks for no history at all: the messages it dispatches on scroll must not pile up
+const [feedKey] = createSignal("feed");
+const feedPage = document.createElement("section");
+document.body.appendChild(feedPage);
+let feed;
+let stop;
+createRoot((teardown) => {
+  stop = teardown;
+  feed = createTeaHost(Screen, () => ({}), { key: feedKey, log: false });
+  feed.attach(feedPage);
+});
+for (const step of ["a", "b", "c"]) feed.instance().dispatch({ key: step });
+flush();
+assert.equal(feed.instance().model().key, "c");
+assert.equal(feed.instance().log.length, 0, "log: false keeps nothing");
+assert.equal(feedPage.querySelectorAll('[data-testid="screen"]').length, 1);
+stop();
+
+// a window keeps the tail and the model it starts from, so replay still equals the model
+const [windowKey] = createSignal("window");
+const windowPage = document.createElement("section");
+document.body.appendChild(windowPage);
+let windowed;
+let stopWindow;
+createRoot((teardown) => {
+  stopWindow = teardown;
+  windowed = createTeaHost(Screen, () => ({}), { key: windowKey, log: 2 });
+  windowed.attach(windowPage);
+});
+for (const step of ["a", "b", "c"]) windowed.instance().dispatch({ key: step });
+flush();
+assert.equal(windowed.instance().log.length, 2, "log: 2 keeps two entries");
+assert.equal(windowed.instance().log.base.key, "a", "and the model before the oldest it kept");
+assert.equal(windowed.instance().replay().key, "c", "replay folds from that model");
+stopWindow();
+
 dispose();
 assert.equal(screen().length, 0);
 
 console.log(
-  "host tea: keyed remount, fresh model and log, the old instance inert, one screen's nodes",
+  "host tea: keyed remount, fresh model and log, the old instance inert, one screen's nodes, a feed keeps no log",
 );
