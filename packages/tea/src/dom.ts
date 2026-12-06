@@ -1,4 +1,4 @@
-import type { Attr, HandlerEntry, HandlerMap, Row, Tree } from "./h.ts";
+import type { Attr, HandlerEntry, HandlerMap, Prop, Row, Tree } from "./h.ts";
 
 export interface Dom<Message> {
   readonly dispatch: (message: Message) => void;
@@ -60,6 +60,26 @@ const writeAttrs = (node: Element, attrs: ReadonlyArray<Attr>): void => {
   }
 };
 
+const writeProps = (node: Element, props: ReadonlyArray<Prop>): void => {
+  for (const [name, value] of props) {
+    if (value === null || value === undefined) continue;
+    Object.assign(node, { [name]: value });
+  }
+};
+
+const applyProps = (
+  node: Element,
+  previous: ReadonlyArray<Prop>,
+  next: ReadonlyArray<Prop>,
+): void => {
+  const before = new Map(previous);
+  for (const [name, value] of next) {
+    if (before.get(name) === value) continue;
+    if (value === null || value === undefined) continue;
+    Object.assign(node, { [name]: value });
+  }
+};
+
 const applyAttrs = (
   node: Element,
   previous: ReadonlyArray<Attr>,
@@ -93,6 +113,7 @@ export const materialize = <Message>(
       const node = document.createElement(tree.tag);
       tree.node = node;
       writeAttrs(node, tree.attrs);
+      writeProps(node, tree.props);
       dom.bindings.set(node, tree.handlers);
       for (const event of Object.keys(tree.handlers)) listen(node, event, dom);
       parent.appendChild(node);
@@ -170,6 +191,7 @@ export const patch = <Message>(
     }
     const node = (newTree.node = present(oldTree.node, "element"));
     applyAttrs(node, oldTree.attrs, newTree.attrs);
+    applyProps(node, oldTree.props, newTree.props);
     dom.bindings.set(node, newTree.handlers);
     for (const event of Object.keys(newTree.handlers)) listen(node, event, dom);
     const shared = Math.min(oldTree.kids.length, newTree.kids.length);
@@ -260,6 +282,7 @@ export const adopt = <Message>(tree: Tree<Message>, cursor: Cursor, dom: Dom<Mes
       }
       tree.node = element;
       writeAttrs(tree.node, tree.attrs);
+      writeProps(tree.node, tree.props);
       dom.bindings.set(tree.node, tree.handlers);
       for (const event of Object.keys(tree.handlers)) listen(tree.node, event, dom);
       const inner: Cursor = { nodes: [...tree.node.childNodes], i: 0 };
@@ -332,7 +355,16 @@ export const stringOf = <Message>(tree: Tree<Message>): string => {
             : ` ${name}="${escape(String(value))}"`,
         )
         .join("");
-      return `<${tree.tag}${attrs}>${tree.kids.map(stringOf).join("")}</${tree.tag}>`;
+      const props = tree.props
+        .map(([name, value]) =>
+          value === null || value === undefined || value === false
+            ? ""
+            : value === true
+              ? ` ${name}`
+              : ` ${name}="${escape(String(value))}"`,
+        )
+        .join("");
+      return `<${tree.tag}${attrs}${props}>${tree.kids.map(stringOf).join("")}</${tree.tag}>`;
     }
     case "show":
       return `<!--show-->${tree.on ? stringOf(tree.branch) : ""}<!--/show-->`;

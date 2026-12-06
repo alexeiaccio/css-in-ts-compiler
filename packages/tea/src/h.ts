@@ -2,6 +2,8 @@ export type AttrValue = string | number | boolean | null | undefined;
 
 export type Attr = readonly [name: string, value: AttrValue];
 
+export type Prop = readonly [name: string, value: AttrValue];
+
 export type Handler<Message> = (event: Event) => Message | undefined;
 
 export type HandlerEntry<Message> = Message | Handler<Message>;
@@ -18,11 +20,13 @@ export interface ElementTree<Message> {
   readonly k: "el";
   readonly tag: string;
   readonly attrs: Array<Attr>;
+  readonly props: Array<Prop>;
   readonly handlers: HandlerMap<Message>;
   readonly kids: Array<Tree<Message>>;
   node?: Element;
   on(event: string, message: HandlerEntry<Message>): ElementTree<Message>;
   attr(name: string, value: AttrValue): ElementTree<Message>;
+  prop(name: string, value: AttrValue): ElementTree<Message>;
   children(...children: ReadonlyArray<Child<Message>>): ElementTree<Message>;
 }
 
@@ -95,6 +99,7 @@ export const createH = <Message>(): H<Message> => ({
       k: "el",
       tag,
       attrs: [],
+      props: [],
       handlers: {},
       kids: [],
       on(event, message) {
@@ -103,6 +108,10 @@ export const createH = <Message>(): H<Message> => ({
       },
       attr(name, value) {
         node.attrs.push([name, value]);
+        return node;
+      },
+      prop(name, value) {
+        node.props.push([name, value]);
         return node;
       },
       children(...more) {
