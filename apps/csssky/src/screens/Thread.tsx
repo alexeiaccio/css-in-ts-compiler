@@ -25,15 +25,23 @@ import {
   top,
   width,
 } from "cssints" with { type: "cssints" };
-import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  Errored,
+  For,
+  Loading,
+  onSettled,
+  Show,
+} from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 
 import { threadScreen } from "../api.ts";
 import type { ThreadNode } from "../api.ts";
-import { Feed } from "../post/Feed.tsx";
+import { Card, Feed, Tomb } from "../post/card.tsx";
 import { wide } from "../post/layout.ts" with { type: "cssints" };
-import { Post, Tomb } from "../post/Post.tsx";
 import { Header } from "../Shell.tsx";
 import { t } from "../theme.ts" with { type: "cssints" };
 import { branches, goneText, moreLabel, repliesOf, titleOf } from "../thread/model.ts";
@@ -139,7 +147,7 @@ function Row(props: {
         when={props.node.kind === "post" ? props.node.post : undefined}
         fallback={<Tomb>{gone(props.node)}</Tomb>}
       >
-        {(post) => <Post post={post()} focus={props.focus} />}
+        {(post) => <Card post={post()} focus={props.focus} />}
       </Show>
       <Show when={props.down}>
         <span class={down} aria-hidden="true" />
@@ -213,11 +221,12 @@ function View(props: { data: Awaited<ReturnType<typeof threadScreen>> }) {
   const replies = createMemo(() => branches(repliesOf(root())));
 
   // the parents are above the post: bring the post itself into view, below the sticky header (a block body: Chrome's
-  // scrollIntoView returns a promise, and an effect callback's return value is its cleanup)
+  // scrollIntoView returns a promise, and an effect callback's return value is its cleanup); the card is a tea view, so
+  // its height lands on the flush that draws the row, and the scroll waits for the scope to settle
   createEffect(
     () => props.data,
     () => {
-      focused?.scrollIntoView({ block: "start" });
+      onSettled(() => focused?.scrollIntoView({ block: "start" }));
     },
   );
   createEffect(

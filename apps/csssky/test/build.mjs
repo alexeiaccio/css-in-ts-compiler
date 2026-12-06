@@ -34,12 +34,17 @@ assert.match(sheet, /@container style\(--frame-c: ?e\)/); // the frame kernel
 assert.match(sheet, /\._\w+\{--surface-d:\.04\}/); // surface().lighten(0.04): the card above the feed
 assert.match(sheet, /\._\w+\{--surface-d:calc\(\.03 \* clamp\(/); // surface().contrast(0.03): the quote away from the card
 assert.match(sheet, /@container style\(--surface-p: ?e\)/); // the surface kernel
-const embeds = readFileSync("src/post/Embed.tsx", "utf8");
-assert.ok(
-  !embeds.includes(".radius("),
-  "no frame of the quote or the media has a radius of its own",
+const view = readFileSync("src/post/view.ts", "utf8");
+assert.equal(
+  view.match(/frame\(\)\.radius\(/g).length,
+  2,
+  "only the card and the tombstone write a radius on a frame: the quote and the media get theirs from the kernel",
 );
-assert.equal(embeds.match(/borderRadius\(/g).length, 1, "only the play mark's disc");
+assert.equal(
+  view.match(/borderRadius\(/g).length,
+  4,
+  "the two avatar discs, the reveal button and the play mark",
+);
 
 // the home screen: the skeleton's shimmer is a keyframes() rule used by one class, and prefers-reduced-motion switches it
 // (and the tab indicator's slide) off; the tab bar sticks under the 52 px header and slides its indicator with a transition
@@ -117,8 +122,8 @@ const all = files
   .join("");
 assert.match(
   all,
-  /class="_frame-core _surface-core _\w+( _\w+)*"/,
-  "the card's classes are in Solid's template",
+  /"_frame-core _surface-core _\w+( _\w+)*"/,
+  "the card's classes are build-time strings the tea view writes as one",
 );
 assert.ok(!all.includes("quoteDetached"), "the dev page and its recorded posts are not in a build");
 // the thread screen: the focused post is a cv() variant of the card (class strings in the config, its font size in the sheet), and

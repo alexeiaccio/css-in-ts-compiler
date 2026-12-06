@@ -2,8 +2,7 @@ import { calc, token, width } from "cssints" with { type: "cssints" };
 import { createMemo, For, Loading } from "solid-js";
 import type { AppBskyFeedDefs } from "@atcute/bluesky";
 
-import { Feed } from "../post/Feed.tsx";
-import { Post } from "../post/Post.tsx";
+import { Card, Feed } from "../post/card.tsx";
 import { Header } from "../Shell.tsx";
 import { t } from "../theme.ts" with { type: "cssints" };
 
@@ -67,7 +66,7 @@ export default function DevPosts() {
             <For each={Object.entries(posts())}>
               {([name, post]) => (
                 <div data-sample={name}>
-                  <Post post={post} />
+                  <Card post={post} />
                 </div>
               )}
             </For>

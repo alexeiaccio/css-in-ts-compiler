@@ -25,8 +25,7 @@ import { createEffect, createMemo, createSignal, Errored, For, Loading, Show } f
 
 import { loadAuthorFeed, loadProfile } from "../api.ts";
 import { createPaged } from "../paged.ts";
-import { Feed } from "../post/Feed.tsx";
-import { Post } from "../post/Post.tsx";
+import { Card, Feed } from "../post/card.tsx";
 import { ProfileHeader } from "../profile/Header.tsx";
 import { failure, pinnedFirst, reason, TABS, titleOf } from "../profile/model.ts";
 import type { Failure } from "../profile/model.ts";
@@ -173,7 +172,7 @@ function Posts(props: { handle: string }) {
                 {(item) => (
                   <div>
                     <Show when={reason(item)}>{(r) => <div class={reasonLine}>{r()}</div>}</Show>
-                    <Post post={item.post} />
+                    <Card post={item.post} />
                   </div>
                 )}
               </For>

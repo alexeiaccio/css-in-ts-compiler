@@ -25,7 +25,7 @@ import { Show } from "solid-js";
 import type { AppBskyActorDefs } from "@atcute/bluesky";
 
 import { narrow } from "../layout.ts" with { type: "cssints" };
-import { RichText } from "../post/RichText.tsx";
+import { RichText } from "../post/card.tsx";
 import { t } from "../theme.ts" with { type: "cssints" };
 import { bioFacets, stat } from "./model.ts";
 

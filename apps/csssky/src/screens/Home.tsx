@@ -15,8 +15,7 @@ import { Skeletons, SkeletonPost } from "../home/Skeleton.tsx";
 import { TabBar } from "../home/TabBar.tsx";
 import { createTabs, FEEDS } from "../home/tabs.ts";
 import { createPaged } from "../paged.ts";
-import { Feed } from "../post/Feed.tsx";
-import { Post } from "../post/Post.tsx";
+import { Card, Feed } from "../post/card.tsx";
 import { Header } from "../Shell.tsx";
 import { t } from "../theme.ts" with { type: "cssints" };
 
@@ -72,7 +71,7 @@ function Panel(props: { uri: ResourceUri; name: string; active: boolean }) {
           )}
         >
           <Loading fallback={<Skeletons />}>
-            <For each={feed.items}>{(item) => <Post post={item.post} />}</For>
+            <For each={feed.items}>{(item) => <Card post={item.post} />}</For>
             <Show
               when={feed.cursor !== undefined}
               fallback={
