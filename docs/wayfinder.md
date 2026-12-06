@@ -7872,3 +7872,26 @@ Correction: the skins cannot live in a cssints module that a story imports for i
 from the client, so `dialogSkin` is undefined at run time. Each story defines its own `css.cn` classes (the same reason
 `theme.ts` tokens only flow into build-time calls); `dialog-skin.ts` is gone, and both story files import cssints directly
 so the runner makes their JSX inert in the SSR evaluation.
+
+## The ui workflow's two steps disagreed about one tree (2026-12-06)
+
+`ui` has been red on master since 2026-12-02 (run 46881019493; still red on 47513458690, 2026-12-05), always
+at `The site in Chrome`, never at a test of the components:
+
+```
+locator.waitFor: Timeout 300000ms exceeded.
+waiting for locator('.docs__section h2').filter({ hasText: 'Conformance' }) to be visible
+at apps/ui/test/site.mjs:237
+```
+
+The page hides the Conformance section when the item's files no longer match the record's fingerprint —
+deliberately, so a stale record cannot lie. The workflow regenerates `apps/ui/public/r` before the site
+test (69 of 72 items differ by one line each: the embedded `theme.ts` lost a comment its source no longer
+has), which invalidates every committed `*.result.json`, and then ran the site test **before** the smoke —
+the only writer of those records. So the step that invalidates the records ran before the one that
+rewrites them: a deadlock, not a flake, and one that no local run reproduces without a browser.
+
+Fix: the smoke runs before the page (`The starter kit, end to end` moved above `The site in Chrome`).
+Regenerate → smoke writes the records → the page asserts them → master commits the items and records, and
+the deploy job receives them as an artifact, so the deployed section agrees with the deployed files. One
+commit, no generated files in it; the next `ui` run writes them.

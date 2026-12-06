@@ -97,6 +97,14 @@ jobs:
       - name: The starters' own conformance
         working-directory: apps/ui
         run: bun run test
+      # The starter kit, end to end, and *before* the page: the smoke is the only writer of
+      # `public/r/<name>.result.json`, and "The site in Chrome" asserts that `#accordion` shows its Conformance
+      # section. The step above regenerated the items, so a record from an earlier run no longer matches their
+      # fingerprint, the page hides the section on purpose, and the test waits 300 s for it and dies. This order
+      # is what makes the two steps describe one tree: smoke writes the records, the page reads them, and master
+      # commits both below.
+      - name: The starter kit, end to end
+        run: bun scripts/starter-smoke.mjs
       # The site in Chrome: every page's story and its id, a control remounting it, the sink, the catalog and a screen.
       # It is also where Solid's dev-build relay diagnosis is caught — a primitive that keeps derived state in a signal
       # written by an effect answers a frame late (the site test fails on `EFFECT_RELAY_TEAR`).
@@ -104,8 +112,6 @@ jobs:
         working-directory: apps/ui
         timeout-minutes: 15
         run: bun run test:site
-      - name: The starter kit, end to end
-        run: bun scripts/starter-smoke.mjs
       # The smoke wrote the conformance record of every item it passed (`public/r/<name>.result.json`).
       # Master commits it, so the docs page shows a section about the files that are committed, not about
       # whoever released last; a pull request writes the files into its own checkout and stops there, since
