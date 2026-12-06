@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-06T07:05:37Z
-updated_at: 2026-12-06T08:57:22Z
+updated_at: 2026-12-06T09:46:11Z
 ---
 
 ## Progress (2026-12-06)
@@ -28,3 +28,15 @@ Next: `cssints-ebm9` (post card views) and `cssints-dc6m` (Home), both now unblo
 - The dogfooding already paid for itself in the runtime: `mount` draws before it returns (`803d0fe3`). A card mounted inside a Solid component found an empty container, which broke a scroll (rows measured before their cards were drawn) and a focus restore (the link it focused was replaced a frame later). The first tree is drawn eagerly and the effect's first run returns it, so a mount is still one view run.
 - The dev-server walk caught what the production suites cannot: `onSettled` inside an effect callback throws `SETTLED_CLEANUP_UNOWNED` in dev and the thread never drew. The thread's scroll is back on plain code and `find()` retries while the focus is on the body.
 - CI: csssky green at `7db176dc` (node suite, settings, one suite per screen), ds green.
+
+## Progress 3 (2026-12-06)
+
+Every screen is a tea component now, and the card adapter is gone:
+
+- Home (`b5291be7`), Thread (`9bc5f6a1`), Profile (`2057ba71`), the recorded posts screen (`88bab387`); `src/post/card.tsx` deleted (`cdd8c1bb`). `src/screens/*.tsx` are 5-64 lines each (Settings 158 with its Undo chrome): mount, dispose, the app's `<Header>`.
+- The log is bounded in the app, not just the runtime (`daa8bb4d`): Home, Profile, Thread and DevPosts mount with `log: false`; Settings keeps its history because Undo is made of it. `test/host.mjs` covers both ends.
+- The feed has a budget (`13f30eeb`, numbers in `docs/wayfinder.md`): 200 posts, one view run per message, 0 feed rows rebuilt for a message that changes none, 1 for a reveal, 20 for an append, and 100 messages that leave no log entry and no node. A tab bar is the only unkeyed list left.
+
+Findings written down along the way: the patch compares children by position (Home's skeletons swapped into the sentinel), `h.for` memory collides with reveal state (the list key carries it), a tea view hands out no refs (sentinel observers live in the route), a module-level `define().make()` defeats tree-shaking (DevPosts builds its component in a function), and `onSettled` inside an effect callback throws in dev only — which is why the dev-server walk stays in CI.
+
+Remaining: the Shell (`cssints-yk86`, in progress), the docs pass (`cssints-5p7u`), and a cleanup of the two Solid helpers nothing imports any more (`cssints-3wtr`).
