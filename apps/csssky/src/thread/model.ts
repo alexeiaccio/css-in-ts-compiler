@@ -19,17 +19,26 @@ export const repliesOf = (n: ThreadNode) => (n.kind === "post" ? n.replies : [])
 export const countAll = (nodes: ThreadNode[]): number =>
   nodes.reduce((sum, n) => sum + 1 + countAll(repliesOf(n)), 0);
 
-// Cut the replies at MAX_DEPTH levels. "Show more" starts a new tree from `rest` at level 1.
-export function branches(nodes: ThreadNode[], depth = 1): Branch[] {
+export const keyOf = (n: ThreadNode) => (n.kind === "post" ? n.post.uri : n.uri);
+
+const NONE: ReadonlySet<string> = new Set();
+
+// Cut the replies at MAX_DEPTH levels. "Show more" starts a new tree from `rest` at level 1, in place of the node's
+// button: `open` holds the nodes whose rest was opened.
+export function branches(
+  nodes: ThreadNode[],
+  depth = 1,
+  open: ReadonlySet<string> = NONE,
+): Branch[] {
   return nodes.map((node) => {
     const kids = repliesOf(node);
-    return depth < MAX_DEPTH
-      ? { node, replies: branches(kids, depth + 1) }
-      : {
-          node,
-          replies: [],
-          more: kids.length ? { count: countAll(kids), rest: kids } : undefined,
-        };
+    if (depth < MAX_DEPTH) return { node, replies: branches(kids, depth + 1, open) };
+    if (open.has(keyOf(node))) return { node, replies: branches(kids, 1, open) };
+    return {
+      node,
+      replies: [],
+      more: kids.length ? { count: countAll(kids), rest: kids } : undefined,
+    };
   });
 }
 
@@ -41,6 +50,10 @@ export const goneText = {
   notFound: "Post deleted or not found",
   hidden: "Post hidden",
 } as const;
+
+// The whole screen's title, and the same words on its tombstone.
+export const threadTitle = (n: ThreadNode) =>
+  n.kind === "post" ? titleOf(n.post) : goneText[n.why];
 
 // The document title: the opening of the post's text (one line, 80 characters), or its author when there is no text.
 export function titleOf(p: AppBskyFeedDefs.PostView) {
