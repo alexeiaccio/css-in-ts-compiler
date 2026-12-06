@@ -41,7 +41,10 @@ const shots = process.env.SHOTS ?? join(repo, "node_modules/.safari-shots");
 mkdirSync(shots, { recursive: true });
 const load = (file) => import(pathToFileURL(file).href);
 const modules = join(repo, "node_modules/.bun");
-const pw = readdirSync(modules).find((d) => d.startsWith("playwright-core@"));
+const pw = readdirSync(modules)
+  .filter((d) => d.startsWith("playwright-core@"))
+  .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+  .at(-1);
 // this repo's Playwright first: its WebKit is in the default browsers path, the old ones in the scratch one
 const current = await load(join(modules, pw, "node_modules/playwright-core/index.mjs"));
 process.env.PLAYWRIGHT_BROWSERS_PATH = join(scratch, "browsers");

@@ -26,7 +26,10 @@ import tokens from "../src/tokens.json" with { type: "json" };
 const root = join(import.meta.dirname, "..");
 process.chdir(root);
 const modules = join(root, "../../node_modules/.bun");
-const pw = readdirSync(modules).find((d) => d.startsWith("playwright-core@"));
+const pw = readdirSync(modules)
+  .filter((d) => d.startsWith("playwright-core@"))
+  .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+  .at(-1);
 const { chromium } = await import(
   pathToFileURL(join(modules, pw, "node_modules/playwright-core/index.mjs")).href
 );

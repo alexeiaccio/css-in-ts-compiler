@@ -33,7 +33,10 @@ delete process.env.BROWSERSLIST;
 const scratch = join(root, "../../node_modules/.old-browsers");
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(scratch, "browsers");
 const modules = join(root, "../../node_modules/.bun");
-const pw = readdirSync(modules).find((d) => d.startsWith("playwright-core@"));
+const pw = readdirSync(modules)
+  .filter((d) => d.startsWith("playwright-core@"))
+  .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+  .at(-1);
 const load = (file) => import(pathToFileURL(file).href);
 const kind = process.env.BROWSER ?? "chromium";
 const old = await load(
