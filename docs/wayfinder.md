@@ -7973,3 +7973,8 @@ Fixed at the source the item is generated from (`apps/ui/src/registry/menubar/me
 the animation list is now asked through a bounded `vi.waitFor` — the signal is the animation, not a count
 of frames — which fails after its timeout if the transition really never starts. `tsc` 5.9 on apps/ui
 passes; `lint:flakes` stays clean (a bounded wait is not an unsignaled poll, so no allowlist entry).
+
+Correction: the Chrome suite did run. The machine has no Google Chrome, but it has Playwright's Chromium (143) in a
+browsers cache, and the settings suite passes on it — the throwaway copy that ran it only dropped `channel: "chrome"` and
+used the `playwright-core` whose revision matches the cached build. It covered the four hue modes, the square flags, the
+radii, the reload and the first-frame classes, so the TEA screen holds the app's DOM contract in a real browser.
