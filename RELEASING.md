@@ -168,6 +168,9 @@ Then, per package, Settings, Publishing access: "Require two-factor authenticati
 ## Later releases, from CI
 
 1. In a branch that changes a package, run `bun run changeset`: pick the packages (any one bumps all 29), the bump (`patch` or `minor`; on 0.x a breaking change is a `minor`) and write one line for the changelog. Commit the file in `.changeset/` with the change. `bunx changeset --empty` is for a change that releases nothing.
+
+   **A changeset names only a released package.** Changesets skips a private one (`@cssints/ds`, `@cssints/tea`, the apps) and, because it skips it, never deletes the changeset — the file stays on master and every version pull request is stale by `scripts/version-pr-fresh.sh` until someone removes it (0.50.0 hit this with `ds-contrast-pairs.md`). A private package's note goes in the commit message.
+
 2. Merge to master. The `release` workflow opens or updates the pull request "Version Packages": `changeset version` (versions, `CHANGELOG.md` files, peer ranges), the release's entry at the top of the root `CHANGELOG.md` (`scripts/changelog.mjs`, from the changesets' summaries: for a breaking change, add the migration in that pull request before merging it) and `bun install --lockfile-only` (bun.lock records the workspace versions).
 3. Merge that pull request. The workflow runs on master with no changesets left: `bun install --frozen-lockfile`, `bun run release:check` (build, stage, check, dist freshness), then `changeset publish` through trusted publishing, then pushes the tags.
 
