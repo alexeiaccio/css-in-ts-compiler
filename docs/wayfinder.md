@@ -7867,3 +7867,8 @@ script (`error TS2322`, exit 1) and passes without the flag (0 diagnostics, exit
 **50818d22** is 51/51 with 0 TypeScript diagnostics; all 43 workspaces (35 packages, 5 apps, 3 tools) route
 through the script. The summary's "0 files checked" counts Effect-relevant files, not the project's — the
 files it did check included the probe, since the error was reported.
+
+Correction: the skins cannot live in a cssints module that a story imports for its `args` — the attribute import is removed
+from the client, so `dialogSkin` is undefined at run time. Each story defines its own `css.cn` classes (the same reason
+`theme.ts` tokens only flow into build-time calls); `dialog-skin.ts` is gone, and both story files import cssints directly
+so the runner makes their JSX inert in the SSR evaluation.
