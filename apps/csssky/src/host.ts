@@ -1,0 +1,85 @@
+import type { Accessor } from "solid-js";
+import { createEffect, createSignal, onCleanup } from "solid-js";
+
+import { type Component, type Instance, mount } from "@cssints/tea";
+
+export interface TeaHostOptions<Model, Key> {
+  /** What the screen is mounted for: a route's params, a handle, a tab. A new value remounts it. */
+  readonly key: Accessor<Key>;
+  /** Seeds each mount instead of the component's `init`; called with the key it is mounted for. */
+  readonly model?: (key: Key) => Model;
+}
+
+export interface TeaHost<Model extends object, Message> {
+  /** The mounted instance: a new one after a remount, so call it rather than holding it. */
+  readonly instance: Accessor<Instance<Model, Message>>;
+  /** Draws the screen: `<div ref={host.attach} />`. */
+  readonly attach: (element: Element) => void;
+}
+
+/**
+ * Mounts a tea component into an element the host owns, and mounts a fresh one (a fresh model, an
+ * empty log) when `key` changes, disposing the previous one there and then.
+ *
+ * The first instance is mounted here, in the component body; a remount is mounted in the compute of
+ * an effect, because Solid 2 forbids creating a root in the effect phase (`onSettled` and an
+ * effect's own callback are leaf scopes).
+ *
+ * @param {Component<Model, Message, Props>} component - the tea component to mount
+ * @param {Props} props - its props, read at each mount: pass the props object itself, not a copy of it
+ * @param {TeaHostOptions<Model, Key>} options - the key a remount follows and an optional model seed
+ * @returns {TeaHost<Model, Message>} the mounted instance (an accessor) and the ref callback that draws it
+ */
+export const createTeaHost = <Model extends object, Message, Props, Key = unknown>(
+  component: Component<Model, Message, Props>,
+  props: Props,
+  options: TeaHostOptions<Model, Key>,
+): TeaHost<Model, Message> => {
+  const make = (
+    key: Key,
+  ): { readonly pane: HTMLDivElement; readonly instance: Instance<Model, Message> } => {
+    const pane = document.createElement("div");
+    const model = options.model?.(key);
+    const instance = mount(component, props, pane, model === undefined ? {} : { model });
+    return { pane, instance };
+  };
+
+  const first = make(options.key());
+  const [instance, setInstance] = createSignal(first.instance);
+  let current = first;
+  let target: Element | undefined;
+  let booted = false;
+
+  createEffect(
+    () => {
+      const key = options.key();
+      if (!booted) {
+        booted = true;
+        return undefined;
+      }
+      return make(key);
+    },
+    (next) => {
+      if (next === undefined) return;
+      const previous = current;
+      current = next;
+      previous.instance.dispose();
+      previous.pane.remove();
+      target?.replaceChildren(next.pane);
+      setInstance(() => next.instance);
+    },
+  );
+
+  onCleanup(() => {
+    current.instance.dispose();
+    current.pane.remove();
+  });
+
+  return {
+    instance,
+    attach: (element) => {
+      target = element;
+      element.replaceChildren(current.pane);
+    },
+  };
+};
