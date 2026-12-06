@@ -8034,3 +8034,47 @@ machine.
 The nine rows a message rebuilds at all are the tab bar's: it is an unkeyed `h.for`, so its tabs are
 rebuilt on every run. At that size it is cheaper than a key, but it is the one row count in the
 screen that is not zero.
+
+### The whole app on the runtime: what csssky taught (2026-12-06)
+
+csssky is a `define` component per screen now — home, profile, thread, settings, the recorded posts
+screen — and the frame is one too. Solid kept exactly two things: the router (`src/router.tsx`) and
+the screen chrome (`src/screens/Header.tsx`). Every route file is a host: `createTeaHost`
+(`src/host.ts`) mounts the component into an element it owns, disposes it on cleanup, and remounts
+it — a fresh model, an empty log — when the key (the route's params) changes. The frame owns the DOM
+skeleton and its two panes, and the router's children are drawn into them through a `Portal`, which
+is what keeps `useNavigate` and the screens' owner inside the frame.
+
+The boundary, in one line: **tea owns a screen's state and DOM; Solid owns the app.** A screen's
+`update` is the only place that knows its messages, and the frame's model is the only place that
+knows the split, the rail and the scroll offsets.
+
+#### What the dogfood found, in the order it bit
+
+- `h.for` had to memoise **by item reference**, and an item is therefore immutable: a reveal clones
+  the one post it changed, because the list hands back the tree of every row it did not.
+- A `for` compares rows by key and a parent compares children **by position**: swapping a three-div
+  loading body for a `for` plus a sentinel patched a skeleton into the sentinel and the feed loaded
+  two pages by itself. Branch shapes are part of the contract, not an implementation detail.
+- A tea view hands out **no refs**. Everything that measures the DOM — the paged sentinel of two
+  screens, the scroll restore — lives in the route and is driven back into the model as a message.
+- `mount` used to draw on the effect's apply phase, which lands after the component that mounted it
+  returns. Two suites caught it from opposite sides (a scroll measured short rows; a focus restore
+  targeted a link that was replaced a frame later). `mount` now draws before it returns.
+- A module-level `define(...).make()` is a call the bundler cannot prove pure, so the dev-only
+  screen survived tree-shaking into the client build until it was built by a function.
+- Solid 2's dev build **throws** on `onSettled` inside an effect callback
+  (`SETTLED_CLEANUP_UNOWNED`), on a signal write inside an owned scope
+  (`REACTIVE_WRITE_IN_OWNED_SCOPE`), and on a primitive created in an effect callback. The
+  production suites cannot see any of it; `dev-browser`, which walks every route on the dev server,
+  can, and it is why that job is in CI.
+
+#### What it cost, and the one budget that keeps it honest
+
+One view run per message is the contract, and the keyed list is what makes it affordable: on a
+200-post feed a message builds about a hundred descriptors — the frame, the tab bar and its own row —
+and writes no node at all when nothing changed (`test/home-budget.mjs`, the numbers above). A feed
+keeps **no** message log (`log: false`); settings keeps one, because Undo is a rewind.
+
+The tab bar is the only unkeyed list left in the app: it rebuilds three or four rows per message and
+that is cheaper than the key.

@@ -85,8 +85,22 @@ apps/ui                the starters' site (Solid 2 + cssints): one page per regi
                        itself (Tabs for the stories, Switch for the theme, RadioGroup for the tint, Button for the copies, the add
                        command and the conformance record the starter smoke wrote for the item's files); scripts/registry-json.ts regenerates r/*.json;
                        deploy is Cloudflare static assets (alchemy.run.ts); test/site.mjs drives the dev server in Chrome (not in `test`)
-apps/csssky            Solid 2 app on the plugin (solid-js 2.0.0-rc.13, @solidjs/router 2.0.0-next.35, atcute): Mu's shell (nav, 600 px column, rail, bottom bar), routes, themes, appearance settings (/settings), the post card and embeds (src/post/, /dev/posts in dev), the home feed with tabs (src/home/), the profile (src/profile/), the thread (src/thread/),
-                       src/api.ts (public AppView) and paged.ts; test/api.mjs (recorded fixtures), post.mjs (post model), home.mjs (tabs, paging), profile.mjs, thread.mjs, settings.mjs, contrast.mjs (the hue slider's range), build.mjs, dev.mjs (build, HMR), browser.mjs, posts-browser.mjs, home-browser.mjs, profile-browser.mjs, thread-browser.mjs and dev-browser.mjs (Chrome)
+apps/csssky            the dogfood app for @cssints/tea: every screen is a `define` component (init/update/view over the `h`
+                       builder) and every file in src/screens/ is a host — `createTeaHost` (src/host.ts) mounts it, disposes it, and
+                       remounts it when the route's key changes — while Solid keeps the router (src/router.tsx) and the screen
+                       chrome (src/screens/Header.tsx). The frame is tea too (src/shell/: nav, rail, bottom bar, the two panes, the
+                       split, the feed's scroll restored by messages), and it draws the router's children into its panes with a
+                       `Portal`. The screens: the home feed with tabs (src/home/, the query/paging recipe, keyed rows), the profile
+                       (src/profile/), the thread (src/thread/), the appearance settings (src/settings/, the only screen with a
+                       message log — Undo is a rewind), the recorded posts (src/dev/, dev only). The card is one view module
+                       (src/post/view.ts, no JSX); the data layer is src/api.ts (public AppView); the styles stay cssints.
+                       Themes and the Mu column and rail live in src/theme.ts and the frame's classes.
+                       test/api.mjs (recorded fixtures), post.mjs (post model), home.mjs (tabs, paging), profile.mjs, thread.mjs,
+                       settings.mjs, contrast.mjs (the hue slider's range), build.mjs, dev.mjs (build, HMR), the tea gates
+                       (host.mjs, home-tea.mjs, home-budget.mjs — the feed's message budget, profile-tea.mjs, thread-tea.mjs,
+                       shell-tea.mjs, settings-tea.mjs, paged-tea.mjs, posts-tea.mjs), and Chrome: browser.mjs, posts-browser.mjs,
+                       home-browser.mjs, profile-browser.mjs, thread-browser.mjs and dev-browser.mjs (every route on the dev
+                       server, where Solid's diagnostics throw)
 apps/csssky-tui        csssky in a terminal: OpenTUI + Solid 1.9 (@opentui/solid 0.5.17), Vite SSR build (universal Solid) to dist/main.js run by Bun; reuses csssky's api.ts, post and thread models by relative import;
                        src/model.ts (the thread rows and the embed text, no renderer: the docs' /tui page draws them on bomb.sh), src/App.tsx (home feed with tabs, thread, keys and mouse), Post.tsx (the card), styles.ts (every style on cssints/tui: tokens, the light theme, hover/focus, cursor; put on renderables by `use()` of @cssints/tui/opentui);
                        test/build.mjs (the build check, then under Bun test/screens.mjs: csssky's fixtures on OpenTUI's test renderer)
