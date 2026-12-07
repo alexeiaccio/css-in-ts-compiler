@@ -11,7 +11,7 @@ Every `ts` block here is type-checked against the workspace `cssints` types by `
 - **Numbers.** A bare number is a spacing step of 0.25rem in `padding*`, `margin*`, `gap*` and `inset*` (`p(4)` is `1rem`). In any other property it is a CSS `<number>`: `opacity(0.5)`, `zIndex(3)`.
 - **Values.** A property takes one or more parts joined by a space. Each part is a string or a Typed OM value: `border("1px solid", accent)`, `padding(CSS.rem(1), CSS.rem(2))`, `padding("1rem 2rem")`. Parts are checked against the mdn grammar in types and again at build time. `CSS.px`, `rem`, `em`, `percent`, `number`, `CSSUnitValue` and `CSSColorValue` come from `cssints`, imported with the attribute.
 - **Editor.** A bad part is marked on that part: `padding("2px", "red")` puts the error on `"red"`, with the message of the whole value. While a string is not a value yet, the editor offers the keywords of the property that the word under the cursor begins (`display("fl…")` gives `flex`, `flow`, `flow-root`; `border("1px", "so…")` gives `solid`), and all of them in an empty part (`border("1px", "")`; an empty part is an error). The offer is the keywords of the whole grammar, not only those that fit at that point, it stops once the string is valid, and functions such as `rgb(` are not offered.
-- **Math.** `calc()`, `min()`, `max()`, `clamp()` and the other CSS Values 4 math functions are accepted wherever their type is, as strings (`width("calc(100% - 2rem)")`, checked by the build: `calc(1px + 2s)` is an error) and as calls that take tokens (`calc(t.space.md, "*", 2)`, see "Functions").
+- **Math.** `calc()`, `min()`, `max()`, `clamp()` and the other CSS Values 4 math functions are accepted wherever their type is, as strings (`width("calc(100% - 2rem)")`, checked by the build: `calc(1px + 2s)` is an error) and as calls that take tokens (`calc(t.space.md, "*", 2)`, see "Functions"). Values 5's `progress()` is a number (0 to 1, `no-clamp` keeps it outside) and `random()` has the kind of its arguments (`random(0.2, 0.8)` a number, `random(10px, 20px)` a length, with an optional `--seed` first); both are strings, checked by the build like any math call.
 - **Layout contexts.** `flex()` and `grid()` without arguments set `display` and chain only their container properties. Names drop only the context prefix: `flex().direction("column").wrap("wrap").alignItems("center").justifyContent("space-between")`, `grid().templateColumns("1fr 2fr").gap(4)`. Plain styles do not chain; merge them with `cn(...)`, or write the style as a `sx()` (below), which chains every property. Item properties (`flexGrow`, `alignSelf`, `gridColumn`, `order`) are plain functions.
 - **`flex(...parts)` and `grid(...parts)` are the shorthand properties.** With at least one argument the call is the `flex` (or `grid`) property, checked by its grammar like any member: `flex("1")`, `flex(1)` and `flex("1 1 0")` are `flex: 1`, `flex: 1` and `flex: 1 1 0`, `grid("auto / 1fr 1fr")` is `grid: auto / 1fr 1fr`. A bare number is a `<number>` here, not a spacing step. The result is a plain style: it sets no `display` and does not chain. The types tell the two forms apart by overload.
 - **`container` is the condition.** `container("sidebar (width < 30rem)")` is a query; the `container` shorthand property is written with its longhands `containerName` and `containerType`. The query also asks which fallback an anchored element got, `container("anchored(fallback: flip-block)")` (CSS Anchor Positioning 2; `containerType("anchored")` makes the container), and the browsers that lack it say so in a support warning.
@@ -303,7 +303,7 @@ css.token.set(muted, "red"); // error: private tokens cannot be set
 
 - **`style()` and `token.set()`** are build-time and take static values; the result is a style object, custom properties first. A dynamic value is set with a plain `style={{ "--color-primary": value }}`; a typed runtime setter is not part of 0.1.
 - **A token of the wrong type** is an error that names the token: `color: unexpected "1px" in "1px", expected <color> ("var(--gap)" is checked as "1px": a token stands for a value of its type)`.
-- **A raw `env()`, `if()` or typed `attr()`** in a string part (`margin("env(safe-area-inset-top)", "auto")`) stands for any run of values, commas included, in any property, and the rest of the value is still checked: `margin("env(x)", "red")` is an error. Only the call's shape is checked (the conditions of an `if()`, the `type()` of an `attr()`), not the place it stands in: `width("attr(data-w type(<length>), 10px)")` passes, and `width("attr(data-w type(<color>))")` passes too — the browser drops that declaration at computed-value time rather than at parse time, which is the one check the compiler cannot make for a value written outside the stylesheet. **A raw `var(--name)`** is for a token, and a token is already its `var()`: a string that writes the `var()` of a declared token is a build warning that names the token to pass (`padding: "var(--space-sm)" is the token space.sm: pass the token itself, and css.var(token, fallback) for a fallback`). Any other custom property is left alone (a library's like `--shiki-light`, a plugin's own after namespacing like `--motion-o`, one an inline style or a script sets), and the scope's own `--_x` of a `scope()` kernel stays a string.
+- **A raw `env()`, `if()`, typed `attr()` or a custom function call (`--name(...)`)** in a string part (`margin("env(safe-area-inset-top)", "auto")`) stands for any run of values, commas included, in any property, and the rest of the value is still checked: `margin("env(x)", "red")` is an error. Only the call's shape is checked (the conditions of an `if()`, the `type()` of an `attr()`), not the place it stands in: `width("attr(data-w type(<length>), 10px)")` passes, and `width("attr(data-w type(<color>))")` passes too — the browser drops that declaration at computed-value time rather than at parse time, which is the one check the compiler cannot make for a value written outside the stylesheet. **A raw `var(--name)`** is for a token, and a token is already its `var()`: a string that writes the `var()` of a declared token is a build warning that names the token to pass (`padding: "var(--space-sm)" is the token space.sm: pass the token itself, and css.var(token, fallback) for a fallback`). Any other custom property is left alone (a library's like `--shiki-light`, a plugin's own after namespacing like `--motion-o`, one an inline style or a script sets), and the scope's own `--_x` of a `scope()` kernel stays a string.
 - Design-token constraints and math (DTCG, Ariakit Tailwind) are researched in `docs/research/design-tokens.md`.
 
 #### Themes (decided 2026-09-29, cssints-exof)
@@ -601,6 +601,64 @@ export const f = positionTryFallbacks(fade); // error: a keyframes name is not a
   }
 }
 ```
+
+### `customFn()`: a `@function` (decided 2026-12-07, cssints-no96)
+
+`@function` (css-mixins-1) defines a custom function and `--name(...)` calls it. `customFn()` writes the rule as a kernel
+of the modules that call it, and a call is a value of any property.
+
+```ts
+import { background, customFn, width } from "cssints" with { type: "cssints" };
+
+const transparent = customFn({
+  params: { "--color": "<color>", "--alpha": "<number>" },
+  returns: "<color>",
+  result: "oklch(from var(--color) l c h / var(--alpha))",
+});
+const double = customFn({
+  params: { "--x": "<length>" },
+  returns: "<length>",
+  result: "calc(var(--x) * 2)",
+});
+
+export const a = background(transparent("#faa6ff", 0.5));
+export const b = width(double("1rem"));
+```
+
+```css
+@layer _.k {
+  @function --fn-4afebbe1(--x <length>) returns <length> {
+    result: calc(var(--x) * 2);
+  }
+  @function --fn-f10ed9e8(--color <color>, --alpha <number>) returns <color> {
+    result: oklch(from var(--color) l c h / var(--alpha));
+  }
+}
+@layer _.a {
+  ._x {
+    background: --fn-f10ed9e8(#faa6ff, 0.5);
+  }
+  ._y {
+    width: --fn-4afebbe1(1rem);
+  }
+}
+```
+
+- **The name** is a hash of the rule (`--fn-4afebbe1`), so two identical specs are one rule. The rule is a kernel in
+  `_.k`, in the sheet of the modules that call it: a module that defines a function and never calls it has no
+  `@function`, and the name on its own ships nothing.
+- **The checks at the definition.** A parameter name is a dashed ident; a `<syntax>` is checked against what a `type()`
+  can name (the fourteen type names, keywords, `#`, `+`, `|`, or a quoted syntax string), `""` is `type(*)`, and the
+  `result` value is checked against `returns`. A bad one is a build error at the `customFn()` call.
+- **The checks at the call.** The arguments are checked against the parameters in order, and their count must match.
+- **A call is an arbitrary substitution function** (css-mixins-1 §2): "its presence in a property's value causes it to
+  be assumed valid at parse time, and only evaluated and parsed at computed-value time". So the compiler takes the call
+  wherever a value goes and checks only its shape, as it does for `var()`, `env()`, `if()` and `attr()`; the arguments
+  are checked by `customFn()`, not by the property the call lands in.
+- **Not yet:** defaults (`--x <length> : 1rem`) and conditional group rules in the body (`@media` around a `result`).
+  Both are in the spec, and both can be added where a need appears.
+- **Support.** The rule requires `css.at-rules.function` (Chrome 139, no Firefox yet), so a target without it gets the
+  kernel warning that names it.
 
 ### `sx()`: one style without `cn()` (decided 2026-10-25, cssints-ysyp)
 

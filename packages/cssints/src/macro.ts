@@ -9,6 +9,7 @@ import {
   checkDeclarationNow,
   checkQuery,
   checkSelector,
+  checkValueNow,
   type DeclarationError,
   isDeclarationError,
 } from "@cssints/css-grammar/check";
@@ -255,6 +256,105 @@ export const positionTry = (...args: unknown[]) =>
   args.length === 1 && isNode(args[0])
     ? atRule("position-try", "--pt-", blockOf("positionTry()", args[0], POSITION_TRY))
     : positionTryProp(...args);
+
+const FN_NAME = /^--[\w-]+$/;
+const QUOTED = /^(["'])([\s\S]*)\1$/;
+const SYNTAX_TYPE = new Set([
+  "angle",
+  "color",
+  "custom-ident",
+  "image",
+  "integer",
+  "length",
+  "length-percentage",
+  "number",
+  "percentage",
+  "resolution",
+  "string",
+  "time",
+  "transform-function",
+  "transform-list",
+  "url",
+]);
+const syntaxGrammar = (what: string, syntax: string) => {
+  const s = syntax.trim();
+  if (s === "*") return undefined;
+  const inner = /^type\(([\s\S]*)\)$/.exec(s)?.[1]?.trim() ?? QUOTED.exec(s)?.[2]?.trim();
+  if (inner) return syntaxGrammar(what, inner);
+  return s
+    .split("|")
+    .map((part) => {
+      const p = part.trim();
+      const type = /^<([a-z-]+)>(?:([#+])|([#+]))?$/.exec(p);
+      if (type) {
+        if (!SYNTAX_TYPE.has(type[1]!))
+          throw fail(
+            `cssints: ${what}: "${syntax}" is not a CSS type syntax: <${type[1]}> is not a type it can name`,
+          );
+        return p;
+      }
+      if (/^[a-z-]+[#+]?$/.test(p)) return p;
+      throw fail(
+        `cssints: ${what}: "${syntax}" is not a CSS type syntax: "${p}" is not a type or a keyword`,
+      );
+    })
+    .join(" | ");
+};
+const grammarCheck = (what: string, syntax: string, value: string) => {
+  const grammar = syntaxGrammar(what, syntax);
+  if (!grammar) return;
+  try {
+    checkValueNow(what, grammar, value);
+  } catch (e) {
+    throw fail(`cssints: ${what}: "${value}" is not ${syntax}: ${(e as Error).message}`);
+  }
+};
+
+/**
+ * The spec of a `@function` rule: the parameters with their `<syntax>` (`""` is `type(*)`), an optional `returns`, and
+ * the `result` value. The call is `customFn(spec)(...)`: the name is a hash of the rule, so a call has to be made here.
+ */
+type CustomFnSpec = {
+  readonly params?: Readonly<Record<string, string>>;
+  readonly returns?: string;
+  readonly result: string | CSSStyleValue;
+};
+
+export const customFn = (spec: CustomFnSpec) => {
+  const params = Object.entries(spec.params ?? {});
+  for (const [name, syntax] of params) {
+    if (!FN_NAME.test(name))
+      throw fail(`cssints: customFn(): "${name}" is not a parameter name (a dashed ident)`);
+    if (syntax) syntaxGrammar(`customFn() ${name}`, syntax);
+  }
+  const returns = spec.returns ? ` returns ${spec.returns}` : "";
+  if (spec.returns) syntaxGrammar("customFn() returns", spec.returns);
+  const result = String(spec.result).trim();
+  if (!result) throw fail("cssints: customFn() needs a result: the value it returns");
+  if (spec.returns) grammarCheck("customFn() result", spec.returns, result);
+  const content = `(${params.map(([n, s]) => (s ? `${n} ${s}` : n)).join(", ")})${returns}{result:${result}}`;
+  const name = `--fn-${createHash("sha1").update(content).digest("hex").slice(0, 8)}`;
+  const kernel = {
+    key: `@function ${name}`,
+    css: `@function ${name}${content}`,
+    requires: ["css.at-rules.function" as const],
+  };
+  const call = (...args: unknown[]) => {
+    const text = args.map((a) => String(a).trim());
+    if (text.length !== params.length)
+      throw fail(
+        `cssints: ${name}() takes ${params.length === 1 ? "1 argument" : `${params.length} arguments`}, got ${text.length}`,
+      );
+    text.forEach((v, i) => {
+      const [param, syntax] = params[i]!;
+      if (syntax) grammarCheck(`${name}() ${param}`, syntax, v);
+    });
+    return new CSSAtRuleValue(`${name}(${text.join(", ")})`, kernel) as CSSStyleValue;
+  };
+  const self = Object.assign(call, { toString: () => name, kernel });
+  Object.setPrototypeOf(self, CSSAtRuleValue.prototype);
+  return self;
+};
 
 // What is known at build time merges; `false`, null and undefined are no style (`dev && p(1)` with a build-time `dev`).
 export const cn = (...all: unknown[]) => {
@@ -1012,6 +1112,7 @@ const named: Record<string, unknown> = {
   ...fns,
   keyframes,
   positionTry,
+  customFn,
   flex,
   grid,
   cv,

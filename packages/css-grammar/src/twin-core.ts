@@ -382,10 +382,16 @@ function spaceChannels(body: string): readonly string[] {
 // values only: it cannot be glued to a token (`1var(--u)`) or end one. The stay state is not tracked per path, so the
 // comma omission of a seq sees a placeholder as nothing consumed. The types follow the same rule with the arguments as
 // balanced tokens (and only `var(--` for a var()); tokens are not touched: they are checked by literals of their type.
-const PENDING = /(?:var|env|if|attr)\(/;
+const PENDING = /(?:var|env|if|attr)\(|--[\w-]+\(/;
 const ENV = /^env\([ \n\t]*[A-Za-z_-][\w-]*/;
-// The length of the var(), env(), if() or attr() at the start of s, or -1.
+// The length of the var(), env(), if(), attr() or `--name(` call at the start of s, or -1.
 function pendingEnd(s: string): number {
+  if (s.startsWith("--")) {
+    const open = s.indexOf("(");
+    if (open < 0) return -1;
+    const { end } = args(s.slice(open + 1), "");
+    return end < 0 ? -1 : open + end + 2;
+  }
   if (!/^(?:var|env|if|attr)\(/.test(s)) return -1;
   if (s[0] === "i") return ifCall(s);
   const open = s.indexOf("(") + 1;
@@ -598,7 +604,7 @@ const fits = (t: CT, [k, pct]: [string, boolean]) =>
       : plain(t) && (t.e[k] === 1 || (pct && t.e.percent === 1)));
 
 const MATH = new Set(
-  "calc min max clamp round mod rem sin cos tan asin acos atan atan2 pow sqrt hypot log exp abs sign sibling-index sibling-count".split(
+  "calc min max clamp round mod rem sin cos tan asin acos atan atan2 pow sqrt hypot log exp abs sign sibling-index sibling-count progress random".split(
     " ",
   ),
 );
@@ -615,6 +621,8 @@ const NUM_TOKEN = sticky(NUM),
   WORD = /-?[A-Za-z][\w-]*/y,
   WS = /[ \n\t]*/y,
   ROUND_MODE = /(?:nearest|up|down|to-zero)(?=[ \n\t]*,)/y,
+  NO_CLAMP = /no-clamp(?=[ \n\t]*,)/y,
+  RANDOM_KEY = /--[\w-]+(?=[ \n\t]*,)/y,
   NONE_WORD = /none(?![\w-])/y;
 
 // Why the last mathScan failed (its first problem).
@@ -715,6 +723,14 @@ function mathScan(
       i++;
       return NUMBER;
     }
+    const lead = name === "progress" ? NO_CLAMP : name === "random" ? RANDOM_KEY : undefined;
+    if (lead !== undefined) {
+      ws();
+      if (tok(lead) !== undefined) {
+        ws();
+        if (s[i] === ",") i++;
+      }
+    }
     const ts: (CT | "none")[] = [];
     for (let mode = name === "round"; ; ) {
       ws();
@@ -782,6 +798,10 @@ function mathScan(
       case "acos":
       case "atan":
         return arity(1) ? numbers(dim("angle")) : undefined;
+      case "progress":
+        return arity(3) ? (fold() ? NUMBER : undefined) : undefined;
+      case "random":
+        return arity(2, 3) ? fold() : undefined;
       case "sqrt":
       case "exp":
         return arity(1) ? numbers(NUMBER) : undefined;

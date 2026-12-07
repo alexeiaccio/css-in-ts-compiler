@@ -141,6 +141,7 @@ export const BUILDERS = new Set([
   "cn",
   "firstThatWorks",
   "keyframes",
+  "customFn",
   "flex",
   "grid",
   "cv",

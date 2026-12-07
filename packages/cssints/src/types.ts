@@ -104,6 +104,20 @@ export interface Keyframes extends CSSStyleValue<"custom-ident"> {
 export interface PositionTry extends CSSStyleValue<"dashed-ident"> {
   readonly "~positionTry": true;
 }
+/** The value a `customFn()` call is: a call, whose type the compiler does not know, so a part of any property. */
+export type CustomFunctionValue = CSSStyleValue;
+/** The spec of a `customFn()` rule: the parameters with their `<syntax>` (`""` is `type(*)`), an optional `returns`, and the `result` value it returns. */
+export interface CustomFnSpec {
+  readonly params?: Readonly<Record<string, string>>;
+  readonly returns?: string;
+  readonly result: string | CSSStyleValue;
+}
+/** The call of a `customFn()` rule, then the rule in the sheet of the modules that call it. */
+export type CustomFn = ((
+  ...args: readonly (string | number | CSSStyleValue)[]
+) => CustomFunctionValue) & {
+  toString(): string;
+};
 /** The steps of a `@keyframes` rule: `from`, `to` and percentages, each a style of declarations. */
 export interface Steps {
   from?: Style;
@@ -121,6 +135,13 @@ export declare const keyframes: (steps: Steps) => Keyframes;
  * `position-try` is also a property: with value parts (`positionTry("flip-block")`) it is that shorthand, as before.
  */
 export declare const positionTry: ((style: Style) => PositionTry) & Prop<"position-try">;
+/**
+ * `customFn({ params: { "--color": "<color>" }, returns: "<color>", result: "oklch(from var(--color) l c h)" })`: a
+ * `@function` rule (css-mixins-1) named by a hash of its content, in the sheet of the modules that call it. The call is
+ * `fade(color)`: a custom function call is an arbitrary substitution function, so it is a value of any property; the
+ * arguments are checked against the parameters' `<syntax>`, and the `result` against `returns`.
+ */
+export declare const customFn: (spec: CustomFnSpec) => CustomFn;
 /**
  * `minHeight(firstThatWorks("100dvh", "100vh"))`: the value you want, then what to use where it fails. A part of any
  * property; the build emits one class with all the declarations, the wanted one last. Each value is checked for the property.
@@ -199,6 +220,7 @@ export declare const css: typeof import("./members.ts") & {
   firstThatWorks: typeof firstThatWorks;
   keyframes: typeof keyframes;
   positionTry: typeof positionTry;
+  customFn: typeof customFn;
   media: typeof media;
   container: typeof container;
   supports: typeof supports;

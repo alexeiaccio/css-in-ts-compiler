@@ -8189,3 +8189,55 @@ conditional level in `Pend` expands when `S` is generic. Folded into the existin
 rebaseline. `color: attr(...)`, `anchor-name: attr(...)` and `width: attr(...)` reach the sheet as written
 (`._mux299{width:attr(data-w type(<length>), 10px)}`), with the `css.types.type` support warning on a target
 that lacks typed `attr()`.
+
+## Custom functions: a call is a placeholder, the definition is a kernel (2026-12-07)
+
+`css-mixins-1` gives `@function` a body of `result:` and `--name(...)` a call, and the compiler took neither
+(`padding: unexpected "--negative(1em" … expected <'padding-top'>`).
+
+**The call is the small half, and the spec says why.** A custom function call is an arbitrary substitution
+function: "its presence in a property's value causes it to be assumed valid at parse time, and only evaluated and
+parsed at computed-value time". That is the pending machinery of `var()`, `env()`, `if()` and typed `attr()`, so a
+`--ident(` at the head of a value is one more prefix — in `twin-core.ts` (`PENDING`, `pendingEnd`, balanced
+arguments) and in `css.ts` (`HasPending`, `Pend`, `PendDone`, `Close`, `PendHead`). A branch instead of an
+alternative cost 30 % of the empty program once before, so it is the same union: `empty.ts` 26 635 -> **26 747**
+(+0.4 %, the five prefixes), `pending.ts` 330 089 -> **335 281** (+1.6 %), every one of the fifteen bench files
+inside its 10 % band with no rebaseline.
+
+**The definition.** `customFn({ params, returns, result })` writes the rule as a kernel: the name is a hash of the
+prelude and the body (`--fn-4afebbe1`), two identical specs are one rule, the rule is in `_.k` with
+`requires: css.at-rules.function` (BCD: Chrome 139, no Firefox), and a module that defines a function without
+calling it has no `@function` in its sheet. The call is a value of its own and a value of any property: the
+returned object is a `CSSAtRuleValue` (so a site ships its name, as a `keyframes()` name ships) that is also
+callable, and each call returns a `CSSAtRuleValue` carrying the same kernel.
+
+A `<syntax>` needs no translator: the type names a `type()` can name are fifteen, and they are mdn-data's own
+(`<length>`, `<color>`, …), a keyword stands as it is, and `#`, `+` and `|` are the same grammar, so the check is
+`type()` and a quoted syntax string unwrapped, the parts validated, and the result read by the recognizer. The
+`result` is checked against `returns` and each argument against its parameter, in order, with the count. What is
+not there: defaults (`--x <length> : 1rem`) and conditional group rules in the body.
+
+Measured: `packages/cssints/test/custom-function.mjs` (in `bun run test`) — three rules from five definitions,
+`background:--fn-f10ed9e8(#faa6ff, 0.5)`, the kernel warning on `chrome 100`, and five build errors at the line of
+the call; `packages/css-grammar` 366 shared cases (360), `tsc` green; `typecheck` 52/52.
+
+## progress() and random() are math calls (2026-12-07)
+
+Two Values 5 functions a CSS-only shader harness computes with, and the compiler knew neither (`opacity: unexpected
+"random(0.2" … expected <opacity-value>`). Neither is in mdn-data, and `extract.mjs` adds functions from mdn-data's
+`functions.json` only, so nothing reached them; @webref/css 8.7.5 has both grammars
+(`progress(no-clamp? <calc-sum>, <calc-sum>, <calc-sum>)`, `random( <random-key>? , <calc-sum>, <calc-sum>,
+<calc-sum>? )`) and BCD has both keys: `progress` Chrome 138 / Firefox 155 / Safari 26, `random` preview in Chrome and
+Firefox and Safari 26.2, so a released target warns for `random()` and not for `progress()`.
+
+They are math, not a type of their own: `progress()` is a `<number>` (the three sums must add up to one type, and
+`no-clamp` is the optional leading keyword), `random()` is the kind of its arguments (`random(10px, 20px)` is a length,
+`random(1, 10px)` is an error), and a `--seed` may precede the first sum. The twin's `MATH` set and its `call()` say
+that; the types' `MathFn` list makes the call stand where a numeric does, so the count and the kind are the twin's
+check only, like `min(0, 10px)` (a unitless zero does not mix with lengths there, which is the rule this repo already
+had).
+
+Measured: 372 shared cases (366) and 4 more runtime-only; `empty.ts` 26 747 -> **26 755** (the two names in the
+twins), `math.ts` 20 381 -> **20 499** (+0.6 %), `pending.ts` unchanged, all fifteen files inside the band. End to end:
+`opacity:random(0.2, 0.8)` and `width:calc(progress(0px, 10px, 100px) * 100px)` reach the sheet, and
+`support("opacity", "random(0.2, 0.8)")` names `css.types.random` on chrome 154 and safari 26.

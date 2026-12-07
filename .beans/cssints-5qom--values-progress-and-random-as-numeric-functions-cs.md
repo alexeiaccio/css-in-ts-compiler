@@ -1,11 +1,11 @@
 ---
 # cssints-5qom
 title: 'values: progress() and random() as numeric functions (css-values-5)'
-status: todo
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-07T12:15:47Z
-updated_at: 2026-12-07T12:15:47Z
+updated_at: 2026-12-07T12:41:45Z
 ---
 
 Two numeric functions of css-values-5 that a CSS-written shader harness leans on (the uniforms page computes a phase
@@ -38,9 +38,30 @@ place is the math family, not a `<progress()>` type in a property grammar:
   forms from the spec's examples, plus a negative (`progress(1, 2)`).
 
 Do:
-- [ ] decide whether `random()` may return a `<color>` (css-values-5 §random: `<random()>` yields a number unless the
+- [x] decide whether `random()` may return a `<color>` (css-values-5 §random: `<random()>` yields a number unless the
       arguments are colours); if yes, the twin's kind is not a single one
-- [ ] `MathFn` + `MathCall`, and the twin's scan, with webref's argument grammars in `syntaxes`
-- [ ] `bun run extract` if `syntaxes` changes, then `bench` (a widened math family is paid by every value that uses math)
-- [ ] cases in `test/cases.ts` for both twins, and a support check (`support("opacity", "random(0.2, 0.8)")` names
+- [x] `MathFn` + `MathCall`, and the twin's scan, with webref's argument grammars in `syntaxes`
+- [x] `bun run extract` if `syntaxes` changes, then `bench` (a widened math family is paid by every value that uses math)
+- [x] cases in `test/cases.ts` for both twins, and a support check (`support("opacity", "random(0.2, 0.8)")` names
       `css.types.random` on chrome 154)
+
+## Summary of Changes
+
+**`random()` stays numeric.** Took webref's grammar as the source (`random( <random-key>? , <calc-sum>, <calc-sum>,
+<calc-sum>? )`): a `--seed` first, at least two sums, at most three, and the result has the kind of the arguments —
+`random(10px, 20px)` is a length, `random(1, 10px)` is an error. The spec's colour form is not in webref and is not
+added; if it ships, it is a new decision, because a colour-producing `random()` is a second kind in the twin.
+
+**What went where.** Both are math calls, not types of their own: `MATH` in `twin-core.ts` names them and its `call()`
+knows the shapes (`progress()`: the optional leading `no-clamp`, three sums of one type, a `<number>`;
+`random()`: the optional `--seed`, two or three sums of one type, their kind); `MathFn` in `css.ts` makes the call
+stand where a numeric does. `syntaxes` needed nothing — a math call is read by the scan, not by a grammar — so no
+`extract` run.
+
+**Known and pre-existing:** a unitless `0` does not mix with lengths in the twin (`calc(0 + 10px)` and
+`min(0, 10px)` already failed), so `progress(0, 10px, 100px)` does too; `progress(0px, 10px, 100px)` is fine.
+
+Measured: 372 shared cases (366), 90 runtime-only (86), the four negatives arity/kind are runtime-only (the types take a
+math call as a number); `empty.ts` 26 747 -> 26 755, `math.ts` 20 381 -> 20 499 (+0.6 %), all fifteen in the band; end to
+end `opacity:random(0.2, 0.8)` and `width:calc(progress(0px, 10px, 100px) * 100px)` reach the sheet, and
+`support("opacity", "random(0.2, 0.8)")` names `css.types.random` on chrome 154 and safari 26.
