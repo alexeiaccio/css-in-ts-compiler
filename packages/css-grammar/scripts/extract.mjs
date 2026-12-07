@@ -54,6 +54,10 @@ props.display = {
   ...props.display,
   syntax: `${props.display.syntax} | grid-lanes | inline-grid-lanes`,
 };
+props["container-type"] = {
+  ...props["container-type"],
+  syntax: "normal | [ [ size | inline-size ] || scroll-state || anchored ]",
+};
 // Properties @webref/css has and mdn-data does not, which Chrome already draws: their grammar is webref's, verbatim.
 // border-shape (css-borders-4; Chrome 147, no Firefox or Safari) is what makes a border follow a shape(), so a line or a
 // connector is a border-shape at all; mdn-data 2.27.1 has no entry, BCD 8.1.3 does (css.properties.border-shape).
@@ -157,6 +161,9 @@ const EXTRA = {
   // css-ui-4's customizable select (Chrome 135, Safari 27, Firefox 149): `appearance: base-select` is what turns a select
   // into the ::picker(select) model. mdn-data 2.27.1 still lists <compat-auto> without it.
   "compat-auto": `${syn["compat-auto"].syntax} | base-select`,
+  // `<syntax>` spells a type as `<length> | <percentage>`, whose `<` and `>` are literals of the grammar but not tokens
+  // of a value: both twins read the body of type() as balanced tokens, the way they read shape() and if().
+  "attr-type": "type( <declaration-value> ) | raw-string | number | <attr-unit>",
 };
 // the if() family goes through addC below: its conditions are the ones of @media, @container and @supports
 const IF = /^if(-|\(\))/;
@@ -193,6 +200,9 @@ const COND = {
   "size-feature": "<mf-plain> | <mf-boolean> | <mf-range>",
   "scroll-state-feature": "<mf-plain> | <mf-boolean>",
   "style-feature": "<declaration>",
+  "query-in-parens": `${webS["query-in-parens"] ?? syn["query-in-parens"].syntax} | anchored( <anchored-query> )`,
+  "anchored-feature": "fallback : <anchored-fallback>",
+  "anchored-fallback": "none | [ [ <dashed-ident> || <try-tactic~w> ] | <position-area-query> ]",
   "supports-feature": "<supports-decl>",
   "supports-decl": "( <declaration> )",
   declaration: [

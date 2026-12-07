@@ -230,9 +230,9 @@ export interface Keywords {
   "contain-intrinsic-inline-size": { "a": "auto"; "n": "none" };
   "contain-intrinsic-size": { "a": "auto"; "n": "none" };
   "contain-intrinsic-width": { "a": "auto"; "n": "none" };
-  "container": { "i": "inline-size"; "n": "none" | "normal"; "s": "scroll-state" | "size" };
+  "container": { "a": "anchored"; "i": "inline-size"; "n": "none" | "normal"; "s": "scroll-state" | "size" };
   "container-name": { "n": "none" };
-  "container-type": { "i": "inline-size"; "n": "normal"; "s": "scroll-state" | "size" };
+  "container-type": { "a": "anchored"; "i": "inline-size"; "n": "normal"; "s": "scroll-state" | "size" };
   "content": { "n": "none" | "normal" } | K_content_list;
   "content-visibility": { "a": "auto"; "h": "hidden"; "v": "visible" };
   "corner-block-end-shape": K_corner_shape_value;

@@ -8152,3 +8152,40 @@ keeps **no** message log (`log: false`); settings keeps one, because Undo is a r
 
 The tab bar is the only unkeyed list left in the app: it rebuilds three or four rows per message and
 that is cheaper than the key.
+
+## Anchored container queries, and typed `attr()` as a pending call (2026-12-07)
+
+Two gaps found by reading a library built on them, [anchored-auto-layout](https://nerdy.dev/anchored-auto-layout):
+its authoring API is `data-⚓️-*` attributes that the browser reads through typed `attr()`, and its arrow asks
+`@container anchored(fallback: …)` which fallback won. The compiler accepted neither.
+
+**The query.** `css.container("anchored(fallback: flip-block)")` failed at the grammar (`@container: unexpected
+"anchored(fallback" … expected <container-name> | <container-query>`), and `container-type: anchored` was not a
+keyword. The grammar is not hand-written: `@webref/css` 8.7.5 already has `<anchored-query>`,
+`<anchored-in-parens>`, `<position-area-query>` and the `fallback` descriptor of css-anchor-position-2, but
+`extract.mjs` took types from mdn-data only, whose `<query-in-parens>` stops at `scroll-state()`. `COND` now
+takes webref's `<query-in-parens>` and appends `anchored( <anchored-query> )`, and supplies the two types webref
+leaves out (`<anchored-feature>` is the descriptor, `fallback : <anchored-fallback>`). `container-type: anchored`
+is in neither source (webref carries conditional-5 L1) and is added by hand, as masonry's `grid-lanes` is.
+BCD 8.1.3 has `css.properties.container-type.anchored` (Chrome/Edge 143, no Firefox or Safari), so
+`containerType("anchored")` warns on an older target; the anchored _query_ has no BCD line and goes unwarned —
+`support("container-type", "anchored", [["chrome", "140"]])` returns that key, `[["chrome", "145"]]` returns `[]`.
+
+**The value.** `attr( <attr-name> <attr-type>?, <declaration-value>? )` and `type( <syntax> )` were already in
+`mdn.ts`, reached from `content-list` only; every other property checked its value 1:1 (`width: unexpected
+"attr(data-w" …`). Typed `attr()` is now one more arbitrary-substitution function, beside `var()`, `env()` and
+`if()`: the call's shape is checked (the twin runs `<attr()>`, so `attr(1x)` stays an error and an unbalanced
+call fails), the place it stands in is not, which is what the browser does too — a type the property cannot take
+is invalid at computed-value time, not a parse error. `<attr-type>` takes its `type()` body as balanced tokens in
+both twins: `<length>` spells a type with `<` and `>`, which are literals of the grammar but not tokens of a
+value, the same reading `shape()` and `if()` get.
+
+**What it cost.** `bun run test` in css-grammar: 360 shared cases (355 before), 48 query cases (40), 86
+runtime-only (85), `tsc` green. The type budget (`bun run bench`) first read `empty.ts` **34 508** against its
+26 515 baseline (+30 %: the program that instantiates nothing pays for the declaration), because a second
+conditional level in `Pend` expands when `S` is generic. Folded into the existing union — `Pend`, `PendDone`,
+`Close` and `PendHead` each add `attr(` to the alternatives they already test — it is **26 635** (+120, 0.45 %),
+`pending.ts` 332 685 against 330 089 (+0.8 %), and all fifteen files stay inside the 10 % band with no
+rebaseline. `color: attr(...)`, `anchor-name: attr(...)` and `width: attr(...)` reach the sheet as written
+(`._mux299{width:attr(data-w type(<length>), 10px)}`), with the `css.types.type` support warning on a target
+that lacks typed `attr()`.

@@ -206,26 +206,26 @@ type MathCall<S extends string> = S extends `${MathFn}(${infer R}` ? Close<Decla
 // keywords, `calc()` over them, or anything else a component takes. Types read it as balanced tokens, the twin checks it.
 type RelativeFn = "rgb" | "rgba" | "hsl" | "hsla" | "hwb" | "lab" | "lch" | "oklab" | "oklch" | "color";
 
-// Pending substitution (css-values-5): a var(), env() or if() in a property value stands for any run of component values,
-// empty included, commas included, and the rest of the value is still checked (twin-core.ts, "Pending substitution").
+// Pending substitution (css-values-5): a var(), env(), if() or attr() in a property value stands for any run of component
+// values, empty included, commas included, and the rest of the value is still checked (twin-core.ts, "Pending substitution").
 // `P` is true only for such a value (`MatchesValue`), so any other value pays one resolved conditional per failing leaf:
 // where a leaf fails on a call at the head of S, the call may stand for that leaf and end (Q, the text after the call),
 // stay for the next leaf (S), or be empty (the leaf tries Q). The arguments are balanced tokens, and `var(` takes a
 // `--name`; the twin checks the calls further. A remainder that is only calls is complete.
-type HasPending<S extends string> = S extends `${string}${"var(--" | "env(" | "if("}${string}` ? true : false;
+type HasPending<S extends string> = S extends `${string}${"var(--" | "env(" | "if(" | "attr("}${string}` ? true : false;
 type Pend<N, S extends string> =
-  S extends `var(--${string}` | `env(${string}` | `if(${string}`
+  S extends `var(--${string}` | `env(${string}` | `if(${string}` | `attr(${string}`
     ? (S extends `${string}(${infer X}` ? (Close<Declaration<Trim<X>, Trim<X>, [], true>> extends infer Q extends string ? S | Q | Consume<N, Q, true> : never) : never)
     : never;
 type PendDone<R extends string> =
-  R extends `var(--${string}` | `env(${string}` | `if(${string}`
+  R extends `var(--${string}` | `env(${string}` | `if(${string}` | `attr(${string}`
     ? (R extends `${string}(${infer X}` ? (Close<Declaration<Trim<X>, Trim<X>, [], true>> extends infer Q extends string ? (Q extends "" ? true : PendDone<Q>) : never) : never)
     : never;
 
 // Unconstrained on purpose, like Mult's N: a constraint makes tsc expand the argument when it checks the
 // declaration (~1 k instantiations each, paid by every program).
 // A function closes after trailing calls too (`PendDone` ends a value the same way).
-type Close<R> = R extends `)${infer Q}` ? Trim<Q> : R extends `var(--${string}` | `env(${string}` | `if(${string}` ? (R extends `${string}(${infer X}` ? (Close<Declaration<Trim<X>, Trim<X>, [], true>> extends infer Q ? Close<Q> : never) : never) : never;
+type Close<R> = R extends `)${infer Q}` ? Trim<Q> : R extends `var(--${string}` | `env(${string}` | `if(${string}` | `attr(${string}` ? (R extends `${string}(${infer X}` ? (Close<Declaration<Trim<X>, Trim<X>, [], true>> extends infer Q ? Close<Q> : never) : never) : never;
 
 // The primitives that are not one token, like `Scan` in twin-core.ts (escapes ignored). A url is `url(`, a quoted
 // string or an unquoted run without spaces, quotes and parentheses, `)`.
@@ -305,7 +305,7 @@ type AnyOrderPend<Xs extends Node[], S extends string, All extends boolean> =
     : never;
 // The text after the call at the head of S, or never.
 type PendHead<S extends string> =
-  S extends `var(--${string}` | `env(${string}` | `if(${string}`
+  S extends `var(--${string}` | `env(${string}` | `if(${string}` | `attr(${string}`
     ? (S extends `${string}(${infer X}` ? Close<Declaration<Trim<X>, Trim<X>, [], true>> : never)
     : never;
 type TryHead<Parts extends Node[], Todo extends Node[], I extends any[], Skip extends string, S extends string> =

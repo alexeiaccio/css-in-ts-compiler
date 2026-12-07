@@ -354,7 +354,7 @@ function spaceChannels(body: string): readonly string[] {
 
 // Pending substitution (css-values-5, arbitrary substitution functions).
 //
-// THE RULE. A var(), env() or if() anywhere in a property value is a placeholder for zero or more component values,
+// THE RULE. A var(), env(), if() or attr() anywhere in a property value is a placeholder for zero or more component values,
 // commas included (what it becomes is known only at computed-value time, so the parser must accept it). The value is
 // valid when some choice of what each placeholder stands for makes the whole value match the grammar; everything that
 // is not a placeholder is checked as usual, which is stricter than Chrome (it takes any value that has a placeholder).
@@ -369,29 +369,36 @@ function spaceChannels(body: string): readonly string[] {
 // - in a `#` list a placeholder may hold the comma;
 // - in `||` and `&&` a placeholder at the head may stand for any of the parts, whole, and for the head of one more, so
 //   no part is required there (`anyOrder`); without a placeholder at the head `&&` still takes every part.
-// The flag is `Ctx.pend`, set only for a value that has `var(`, `env(` or `if(` in it, so any other value pays nothing
-// beyond that one test per declaration.
+// The flag is `Ctx.pend`, set only for a value that has `var(`, `env(`, `if(` or `attr(` in it, so any other value pays
+// nothing beyond that one test per declaration.
 //
 // WHICH CALLS. `var(--name[, fallback])` by <var()>, `if()` by `ifCall` (its conditions go through <if-condition>, its
 // branch values are any <declaration-value>), and `env()`, which is the same kind of arbitrary-substitution function
 // (css-env-1: it may stand wherever a var() may, and `mathScan` already took it for anything), by the shape
-// `env(<ident> ...)`. Not `attr()`: its use outside `content` is typed, not arbitrary.
+// `env(<ident> ...)`. `attr()` by <attr()>, whose `type()` is checked while its place in the value is not (css-values-5).
 //
 // LIMITS. A call is checked by shape only: the fallback, the branch values and the name of an env() variable are not
 // checked against the position, nor is the range of a number the call stands for. A call stands for whole component
 // values only: it cannot be glued to a token (`1var(--u)`) or end one. The stay state is not tracked per path, so the
 // comma omission of a seq sees a placeholder as nothing consumed. The types follow the same rule with the arguments as
 // balanced tokens (and only `var(--` for a var()); tokens are not touched: they are checked by literals of their type.
-const PENDING = /(?:var|env|if)\(/;
+const PENDING = /(?:var|env|if|attr)\(/;
 const ENV = /^env\([ \n\t]*[A-Za-z_-][\w-]*/;
-// The length of the var(), env() or if() at the start of s, or -1.
+// The length of the var(), env(), if() or attr() at the start of s, or -1.
 function pendingEnd(s: string): number {
-  if (!/^(?:var|env|if)\(/.test(s)) return -1;
+  if (!/^(?:var|env|if|attr)\(/.test(s)) return -1;
   if (s[0] === "i") return ifCall(s);
-  const { end } = args(s.slice(4), "");
+  const open = s.indexOf("(") + 1;
+  const { end } = args(s.slice(open), "");
   if (end < 0) return -1;
-  const call = s.slice(0, end + 5);
-  return (s[0] === "v" ? matches(syns["var()"]!, call) : ENV.test(call)) ? end + 5 : -1;
+  const call = s.slice(0, open + end + 1);
+  const ok =
+    s[0] === "v"
+      ? matches(syns["var()"]!, call)
+      : s[0] === "e"
+        ? ENV.test(call)
+        : matches(syns["attr()"]!, call);
+  return ok ? open + end + 1 : -1;
 }
 function skipPending(s: string): string {
   for (let e; (e = pendingEnd(s)) >= 0; ) s = trim(s.slice(e));
