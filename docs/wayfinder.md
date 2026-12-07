@@ -8271,3 +8271,23 @@ runtime the repo ships no longer has — the template was what the repo builds a
 The template now pins the catalog's versions: `solid-js` and `@solidjs/web` 2.0.4, `@solidjs/babel-plugin` and
 `@solidjs/compiler` 2.0.3, `@solidjs/vite-plugin` 3.0.1 — the same five `apps/ui` takes. The reorder cleanup fix stays:
 it removes a write that no one reads, and it is right under either runtime.
+
+## The mixed signals version, not the Solid release (2026-12-07)
+
+The entry above said the starter template was a Solid release behind and that 2.0.4 would fix the disposal
+diagnostic. Half right: the template _was_ behind (rc.21), but the diagnostic was not about that release. With the
+family at 2.0.4 the copied tests still failed — and one local run of the smoke showed the whole class at once: eight
+items (dialog, drawer, shortcuts, menu, popover, date-picker, table, virtual-list), every one of them calling a
+primitive's teardown from `onCleanup`.
+
+The cause was the line the log printed all along: "Running mixed versions is not supported". The template pinned
+`solid-js` and `@solidjs/web` at 2.0.4 but said nothing about `@solidjs/signals`; `solid-js@2.0.4` depends on
+`@solidjs/signals ^2.0.4`, so a fresh `npm install` took **2.0.5** while the repo's lockfile holds 2.0.4. In 2.0.5's
+dev build a write made during disposal raises `REACTIVE_WRITE_IN_OWNED_SCOPE`; in 2.0.4 it does not, which is why
+`apps/ui` — kept at 2.0.4 by the lockfile, and turning error diagnostics into failures since
+`src/registry/diagnostics.ts` — was green all along.
+
+The template now lists `@solidjs/signals` 2.0.4 beside `solid-js` and `@solidjs/web`. Verified locally, the whole
+smoke: `bun scripts/starter-smoke.mjs` -> "starter smoke: ok — 72 items, 70 conformance tests, type-checked", no file
+failed, and the reorder record was rewritten to `sha256:91003907`. The reorder cleanup fix stays (it removes a write
+nobody reads), and the write-during-disposal class is a bean for the day the catalog moves to signals 2.0.5.

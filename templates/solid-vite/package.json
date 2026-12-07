@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@cssints/headless": "^0.12.1",
+    "@solidjs/signals": "2.0.4",
     "@solidjs/web": "2.0.4",
     "solid-js": "2.0.4"
   },
