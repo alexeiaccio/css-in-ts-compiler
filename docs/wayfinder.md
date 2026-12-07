@@ -8241,3 +8241,16 @@ Measured: 372 shared cases (366) and 4 more runtime-only; `empty.ts` 26 747 -> *
 twins), `math.ts` 20 381 -> **20 499** (+0.6 %), `pending.ts` unchanged, all fifteen files inside the band. End to end:
 `opacity:random(0.2, 0.8)` and `width:calc(progress(0px, 10px, 100px) * 100px)` reach the sheet, and
 `support("opacity", "random(0.2, 0.8)")` names `css.types.random` on chrome 154 and safari 26.
+
+## The reorder starter wrote a signal in its cleanup (2026-12-07)
+
+With the registry order fixed, the ui check finally reached the copied tests again, and the first file failed in the
+starter smoke: `REACTIVE_WRITE_IN_OWNED_SCOPE` at `endDrag` (`reorder.tsx:242`), from `runCleanup` during disposal. The
+item registered `onCleanup(endDrag)`, and `endDrag` clears the drag signal beside removing its window listeners: a write
+to reactive state inside the disposal of the component that owns it. Solid 2's dev diagnostics throw on it — the
+template's rc.21 in the copy does, the workspace's rc.13 does not, which is why the workspace conformance stayed green.
+
+The signal has no reader after disposal, so the cleanup now removes the two listeners and writes nothing. `tsc` on
+apps/ui passes; the item JSON carries the new source (`public/r/reorder.json`, regenerated and formatted; the other
+seventy-one items are unchanged), and the copied test in CI is the gate — the workspace suite cannot see it, the
+workspace's Solid does not throw.

@@ -244,7 +244,10 @@ export const Reorder = (props: ReorderProps): JSX.Element => {
     window.removeEventListener("pointercancel", endDrag);
   };
 
-  onCleanup(endDrag);
+  onCleanup(() => {
+    window.removeEventListener("pointerup", endDrag);
+    window.removeEventListener("pointercancel", endDrag);
+  });
 
   /** The handle is the pointer's way in: it makes the row the primitive's active option, then drags it. */
   const startDrag =
