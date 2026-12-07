@@ -8254,3 +8254,20 @@ The signal has no reader after disposal, so the cleanup now removes the two list
 apps/ui passes; the item JSON carries the new source (`public/r/reorder.json`, regenerated and formatted; the other
 seventy-one items are unchanged), and the copied test in CI is the gate — the workspace suite cannot see it, the
 workspace's Solid does not throw.
+
+## The starter template ran an older Solid than the repo (2026-12-07)
+
+With the reorder item's cleanup fixed, the smoke moved to the next item and failed the same way:
+`REACTIVE_WRITE_IN_OWNED_SCOPE` at `virtual-list.tsx:125`, from the primitive's own `detach` (`setPort(undefined)`)
+called in the host's `onCleanup`. That is legitimate teardown — and the workspace's own `apps/ui` suite runs the same
+items, on the same code, and stays green.
+
+The difference is the runtime: `apps/ui` takes `solid-js` 2.0.4 from the catalog, the starter template pinned
+`2.0.0-rc.21` with `@solidjs/vite-plugin` 3.0.0-next.57, from before the 2.0.4 bump. In rc.21 the dev build still
+raises `REACTIVE_WRITE_IN_OWNED_SCOPE` on a write made during disposal; 2.0.4 does not (its diagnostics skill still
+describes the code, for writes inside a component body or a computation). So the copy was failing on a rule the
+runtime the repo ships no longer has — the template was what the repo builds against, one release behind.
+
+The template now pins the catalog's versions: `solid-js` and `@solidjs/web` 2.0.4, `@solidjs/babel-plugin` and
+`@solidjs/compiler` 2.0.3, `@solidjs/vite-plugin` 3.0.1 — the same five `apps/ui` takes. The reorder cleanup fix stays:
+it removes a write that no one reads, and it is right under either runtime.
