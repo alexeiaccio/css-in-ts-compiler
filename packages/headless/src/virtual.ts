@@ -1,6 +1,8 @@
 import { type Machine, createMachine, defineMachine } from "@cssints/machine";
 import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
 
+import { teardown } from "./teardown";
+
 // A DOM virtualiser: which items a scrolling element declares this frame. A list of thousands costs what the screen
 // shows if the host renders only the visible items plus an overscan, and two spacer boxes stand in for the items above
 // and below them: the content height, and so the scroll's clamp and the thumb, stay the real list's.
@@ -626,7 +628,9 @@ export const createVirtualizer = (options: VirtualizerOptions): Virtualizer => {
     });
   };
 
+  const portWrite = teardown(setPort);
   const attach = (element: HTMLElement): (() => void) => {
+    const mine = portWrite.claim();
     cleanup?.();
     // a new port is a new scroll: the target of the old one no longer applies, and a machine whose teardown ran starts
     // over (a host may attach again after detaching)
@@ -650,7 +654,7 @@ export const createVirtualizer = (options: VirtualizerOptions): Virtualizer => {
       element.removeEventListener("scroll", listener);
       observer?.disconnect();
       observer = undefined;
-      setPort(undefined);
+      portWrite.clear(undefined, mine);
       // the protocol is the machine's: its teardown drops the target, the handles and the listeners
       settle.destroy();
       settleLive = false;

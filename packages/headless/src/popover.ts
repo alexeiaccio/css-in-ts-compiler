@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, createSignal, createUniqueId } from "solid-js";
 import { createControllable } from "./controllable";
+import { teardown } from "./teardown";
 
 // The Popover API (Baseline newly: Chrome 114, Firefox 125, Safari 17) owns the top layer, light dismiss and Escape. The
 // primitive keeps the focus contract, the outside click that does not take the focus back, and the placement: the
@@ -251,7 +252,9 @@ export const createPopover = (options: PopoverOptions = {}): Popover => {
     },
   );
 
+  const attachedWrite = teardown(setAttached);
   const attach = (trigger: HTMLElement, content: HTMLElement): (() => void) => {
+    const mine = attachedWrite.claim();
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target;
       if (!(target instanceof Node) || trigger.contains(target) || content.contains(target)) {
@@ -285,7 +288,7 @@ export const createPopover = (options: PopoverOptions = {}): Popover => {
       document.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
-      setAttached(undefined);
+      attachedWrite.clear(undefined, mine);
     };
   };
 

@@ -8291,3 +8291,27 @@ The template now lists `@solidjs/signals` 2.0.4 beside `solid-js` and `@solidjs/
 smoke: `bun scripts/starter-smoke.mjs` -> "starter smoke: ok — 72 items, 70 conformance tests, type-checked", no file
 failed, and the reorder record was rewritten to `sha256:91003907`. The reorder cleanup fix stays (it removes a write
 nobody reads), and the write-during-disposal class is a bean for the day the catalog moves to signals 2.0.5.
+
+## The teardowns write after the disposing scope (2026-12-07)
+
+`cssints-fl1m`, done ahead of the catalog bump. Under `@solidjs/signals` 2.0.5 (which a fresh install takes beside
+`solid-js` 2.0.4) the eight items that attach a primitive and detach it from `onCleanup` failed with
+`REACTIVE_WRITE_IN_OWNED_SCOPE`, all from the same four detaches: `popover.attach` (`setAttached(undefined)`),
+`virtual.attach` (`setPort(undefined)`), `dialog-modal.attachDialog` (`setAttachedDialog(undefined)`) and
+`drawer.attachDialog` (`setDialogElement(undefined)`). 2.0.4 does not raise it, which is why `apps/ui` — kept at 2.0.4
+by the lockfile — stayed green.
+
+The repair is the one Solid's own diagnostic names ("move the write to an effect handler or effect phase"):
+`packages/headless/src/teardown.ts` gives each attach pair a claim and a clear, and the clear writes one microtask
+after the listeners are gone, outside the disposing scope. The claim is what a re-attach in the same tick needs — the
+older detach's deferred clear sees a newer claim and writes nothing.
+
+Evidence: the local starter smoke with the template's `@solidjs/signals` pin removed (so the copy installs 2.0.5 and
+the nine packages that failed before are the gate): 72 items, 70 conformance tests, no file failed. The pin stays in
+the template, so the copy runs the versions the repo's lockfile holds; the fix is what makes the next bump safe.
+
+The four attach pairs were not the whole class: with them fixed the same run left `menu` and `date-picker` failing, on
+two more writes — `date-picker`'s `setPopup(undefined)` in its own attach teardown, and `menu`'s `setPanel(undefined)`
+in the provider's cleanup. `confirm`'s `setNativeElement(undefined)` was the same shape and never reached (its item
+does not detach it). With all seven, the unpinned smoke is green: 72 items, 70 conformance tests, no file failed, on
+`@solidjs/signals` 2.0.5 beside `solid-js` 2.0.4 — the diagnostic that started this is gone from every copied test.

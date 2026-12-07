@@ -10,6 +10,7 @@ import { createControllable } from "./controllable";
 import { type GridProps, createGrid } from "./grid";
 import { type PopoverContentProps, type PopoverStyle, createPopover } from "./popover";
 import { type StatusProps, createStatus } from "./status";
+import { teardown } from "./teardown";
 
 /**
  * A date picker as a composition: `createPopover` (a non-modal trigger + popup)
@@ -453,6 +454,7 @@ export const createDatePicker = (options: DatePickerOptions): DatePicker => {
   // focus, on the microtask that applies the new `tabindex` (or the month). A signal, because opening focuses the roving
   // day and that reaction has to run again when a host attaches after the panel is already open.
   const [popup, setPopup] = createSignal<HTMLElement | undefined>(undefined);
+  const popupWrite = teardown(setPopup);
   const focusRoving = (): void => {
     queueMicrotask(() => {
       // the grid's current cell, not `[tabindex="0"]`: once the platform owns
@@ -672,10 +674,11 @@ export const createDatePicker = (options: DatePickerOptions): DatePicker => {
     // where creating a primitive belongs to nobody (see the note in `popover.ts`). The reactions to opening live at
     // setup instead, above.
     attach: (trigger, element) => {
+      const mine = popupWrite.claim();
       setPopup(element);
       const detach = popover.attach(trigger, element);
       return () => {
-        setPopup(undefined);
+        popupWrite.clear(undefined, mine);
         detach();
       };
     },

@@ -17,6 +17,7 @@ import {
   focusGroupPolyfill,
 } from "./focusgroup";
 import { type Prefs, withPrefs } from "./prefs";
+import { teardown } from "./teardown";
 
 // The Popover API (Baseline newly: Chrome 114, Firefox 125, Safari 17) can put the list in the top layer; the placement
 // is the host's CSS anchor positioning, so the host opts in with `overlay: "popover"` only where it has both.
@@ -324,6 +325,8 @@ export const createMenu = (options: MenuOptions): Menu => {
   // The popover's element arrives from the list's ref (Solid runs refs in the effect phase, so the effect lives here).
   const popover = options.overlay === "popover" && NATIVE_POPOVER;
   const [panel, setPanel] = createSignal<HTMLElement | undefined>(undefined);
+  const panelWrite = teardown(setPanel);
+  let panelMine = panelWrite.claim();
   createEffect(
     () => [isOpen(), panel()] as const,
     ([open, element]) => {
@@ -741,6 +744,7 @@ export const createMenu = (options: MenuOptions): Menu => {
     if (popover) {
       element.setAttribute("popover", "auto");
       element.addEventListener("toggle", onToggle);
+      panelMine = panelWrite.claim();
       setPanel(element);
     }
     element.addEventListener("keydown", keyDownEvent);
@@ -797,7 +801,7 @@ export const createMenu = (options: MenuOptions): Menu => {
     owner?.removeEventListener("keydown", keyDownEvent);
     if (popover) {
       owner?.removeEventListener("toggle", onToggle);
-      setPanel(undefined);
+      panelWrite.clear(undefined, panelMine);
     }
     group?.destroy();
     group = undefined;

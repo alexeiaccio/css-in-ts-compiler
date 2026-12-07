@@ -1,11 +1,11 @@
 ---
 # cssints-fl1m
 title: 'Solid signals 2.0.5 forbids a write during disposal: eight items tear down a primitive that writes'
-status: todo
+status: completed
 type: bug
 priority: normal
 created_at: 2026-12-07T14:24:09Z
-updated_at: 2026-12-07T14:24:09Z
+updated_at: 2026-12-07T15:24:19Z
 ---
 
 When the starter template was aligned with the catalog, the copied tests failed in eight items at once with
@@ -38,3 +38,30 @@ What to do when that bump happens (or earlier, if the class is worth fixing now)
 
 Evidence to start from: the local smoke log of the failing run (eight files, all `runCleanup` → primitive teardown →
 `setSignal`), and the passing run after the pin. The decision is in 1 against 3; 2 is a question for upstream types.
+
+## Summary of Changes
+
+Fixed in the library, one place per writer. `packages/headless/src/teardown.ts` gives an attach pair a claim and a
+clear; the clear writes one microtask after the listeners are gone, outside the disposing scope — the repair Solid's
+own diagnostic names ("move the write to an effect handler or effect phase"). The claim is what a re-attach in the same
+tick needs: an older detach's deferred clear sees a newer claim and writes nothing.
+
+The seven writers, none of them in a host item:
+
+- `popover.attach` — `setAttached(undefined)`
+- `virtual.attach` — `setPort(undefined)`
+- `dialog-modal.attachDialog` — `setAttachedDialog(undefined)`
+- `drawer.attachDialog` — `setDialogElement(undefined)`
+- `date-picker`'s attach — `setPopup(undefined)`
+- `confirm.attachDialog` — `setNativeElement(undefined)`
+- `menu`'s provider cleanup — `setPanel(undefined)`
+
+What is *not* deferred: the listener and observer removal, and the focus group's `destroy` (a DOM-only polyfill, it
+writes no Solid signal), so nothing a test reads from the DOM waits for the microtask.
+
+Evidence, the whole gate rather than one item: the local starter smoke with the template's `@solidjs/signals` pin
+removed, so the copy installs 2.0.5 beside 2.0.4 and the eight failing items are the test — 72 items, 70 conformance
+tests, "starter smoke: ok", no file failed. Before the fix the same command failed on eight files; after the four
+attach pairs, on two (menu, date-picker); with all seven, none. `node ../../scripts/typecheck.mjs` in headless is
+clean, and the pin stays in the template, so CI keeps running the versions the lockfile holds while the next catalog
+bump is already safe.

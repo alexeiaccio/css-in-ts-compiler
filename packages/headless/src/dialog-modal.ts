@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, createSignal, createUniqueId } from "solid-js";
 import { createControllable } from "./controllable";
+import { teardown } from "./teardown";
 
 export type DialogRole = "dialog" | "alertdialog";
 
@@ -134,7 +135,9 @@ export const createDialogModal = (options: DialogModalOptions = {}): DialogModal
       }
     },
   );
+  const attachedDialogWrite = teardown(setAttachedDialog);
   const attachDialog = (dialog: HTMLDialogElement): (() => void) => {
+    const mine = attachedDialogWrite.claim();
     setAttachedDialog(dialog);
     // the element's own listeners, not the host's `onClose`/`onCancel` props: a host that spreads `nativeProps` on
     // something other than the dialog itself (a wrapper component, a render prop) still gets the close back
@@ -149,7 +152,7 @@ export const createDialogModal = (options: DialogModalOptions = {}): DialogModal
     return () => {
       dialog.removeEventListener("close", onClose);
       dialog.removeEventListener("cancel", onCancel);
-      setAttachedDialog(undefined);
+      attachedDialogWrite.clear(undefined, mine);
     };
   };
 

@@ -7,6 +7,7 @@ import {
   createDialogModal,
 } from "./dialog-modal";
 import { claimOverlay, cycleFocus, isTopOverlay, lockScroll } from "./overlay-shell";
+import { teardown } from "./teardown";
 
 export interface ConfirmOptions {
   readonly id?: string | undefined;
@@ -153,12 +154,14 @@ export const createConfirm = (options: ConfirmOptions = {}): Confirm => {
   // The native host: `attachDialog` hands the element to the dialog modal (showModal/close), and the shell below keeps only
   // the Cancel focus — the platform owns the lock, the overlay stack, the Tab cycle and Escape.
   const [nativeElement, setNativeElement] = createSignal<HTMLDialogElement | undefined>(undefined);
+  const nativeWrite = teardown(setNativeElement);
   const attachDialog = (dialogElement: HTMLDialogElement): (() => void) => {
+    const mine = nativeWrite.claim();
     const detach = dialog.attachDialog(dialogElement);
     setNativeElement(dialogElement);
     return () => {
       detach();
-      setNativeElement(undefined);
+      nativeWrite.clear(undefined, mine);
     };
   };
 

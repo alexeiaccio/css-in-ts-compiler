@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, createSignal, createUniqueId, onCleanup } from "solid-js";
 import { createControllable } from "./controllable";
+import { teardown } from "./teardown";
 import {
   claimOverlay,
   cycleFocus,
@@ -190,11 +191,13 @@ export const createDrawer = (options: DrawerOptions = {}): Drawer => {
       }
     },
   );
+  const dialogElementWrite = teardown(setDialogElement);
   const attachDialog = (dialog: HTMLDialogElement): (() => void) => {
+    const mine = dialogElementWrite.claim();
     // Solid's JSX forbids `tabindex` on a dialog; the panel still takes the focus when it holds nothing focusable
     dialog.tabIndex = -1;
     setDialogElement(dialog);
-    return () => setDialogElement(undefined);
+    return () => dialogElementWrite.clear(undefined, mine);
   };
 
   const onDocumentKeyDown = (event: KeyboardEvent): void => {
