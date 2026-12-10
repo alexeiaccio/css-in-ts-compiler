@@ -257,13 +257,17 @@ export type MathCall<C extends "same" | "number" | "angle"> = <const A extends r
 /**
  * `var(token, fallback?)`: the token's own type, the fallback checked as a value of it (a string, a Typed OM value of its type, or
  * a call, which the build checks).
- * The first argument is a token, never a name.
+ * `var("--name", fallback?)`: a plain custom property, no token and no `@property` rule: a value of any type, the fallback
+ * unchecked, so it fits every property.
  */
-export type VarCall = <const K extends TokenType, const F extends string = never>(
-  token: Token<K, boolean, string>,
-  fallback?:
-    | ValidSyntax<Syntax<K>, F>
-    | CSSStyleValue<(typeof TOKEN_TYPES)[K]["sentinels"][number] | `${string}()`>,
-) => CSSStyleValue<(typeof TOKEN_TYPES)[K]["sentinels"][number]>;
+export interface VarCall {
+  <const K extends TokenType, const F extends string = never>(
+    token: Token<K, boolean, string>,
+    fallback?:
+      | ValidSyntax<Syntax<K>, F>
+      | CSSStyleValue<(typeof TOKEN_TYPES)[K]["sentinels"][number] | `${string}()`>,
+  ): CSSStyleValue<(typeof TOKEN_TYPES)[K]["sentinels"][number]>;
+  (name: `--${string}`, fallback?: string | CSSStyleValue): CSSStyleValue;
+}
 // for the members of an export group (group-types.ts)
 export type { Text as FnText, Result as MathResult };

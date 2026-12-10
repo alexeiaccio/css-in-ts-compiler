@@ -362,7 +362,8 @@ css.padding(short.space.md, long.space.md);
 css.createTokens({ color: { bg: "#fff" } }); // error: no $type in scope
 ```
 
-- **Names:** the variable name is the kebab-case path (`--color-bg`). A second argument to `createTokens` maps a path (an array of names) to a name, or to `{ var, inherit }`.
+- **Names:** the variable name is the kebab-case path (`--color-bg`). A second argument to `createTokens` maps a path (an array of names) to a name, or to `{ var, inherit }`, or is `{ name?, atProperty? }`.
+- **`atProperty: false`** makes a set the engine does not register: no `@property` rule, so no `syntax`, no `inherits` and no initial value — the value goes on `:root` (or `:where(*)` for a token that does not inherit) as written. The types still hold (a token is a `<color>` where a colour goes), `token.set()` still sets it, an alias still follows its target and `createGlobalTheme()` still overrides it. What is lost is `@property` itself: the browser takes any value for the property, does not animate it, and a value a target cannot parse leaves the token unset instead of holding a lowered fallback. Use it for a set the page registers elsewhere (or does not need typed); one name is registered or not, once — a second declaration the other way is a build error.
 
 - **Support warnings** (cssints-tuyw): a token value goes through the same support check as a property value, since it reaches the same browsers: the initial value of `token.<type>()` and of a `createTokens()` leaf, an override of `createGlobalTheme()` (its references replaced by their literals) and a `token.set()` value. It is checked as a value of a property that takes its type (`color` for a colour, `width` for a length, `transform` for a transform list; `custom-ident` and `resolution` have none), so `oklch()` warns for a target without it, like `color: oklch(...)`. A warning is given once per token (or theme value) and BCD feature per build, and a dev server gives it again after each edit, as for properties. It names the token path and, for a theme, the theme: `createTokens(): color.accent value: "oklch()" in "oklch(0.62 0.19 259)" is not supported by chrome 109 (css.types.color.oklch)`, `createGlobalTheme(): color.accent value in .light: "oklch()" in ...`, `token.color() initial value of --name: ...`, `token.set() value of --name: ...`. An alias has the same warning for its own token, since its `@property` rule holds the same literal. A value that goes into the sheet gets no warning when a fallback below handles it for the targets (the bullet "No warning for what LightningCSS lowers" below says what LightningCSS lowers); an inline `token.set()` value never goes through LightningCSS and keeps the warning, as does a value LightningCSS cannot lower (`color-mix()` over a token in a class).
 - **Fallbacks for older targets** (cssints-33pa): a browser that cannot parse the initial value of an `@property` rule (`oklch()` in Chrome 109) drops the rule, and the token has no value at all. When some target lacks a value, the engine writes it for that target (transforming `--x:value` through LightningCSS with the lacking targets and taking the first declaration, `#db4aa7` for `oklch(0.637 0.203 345)`) and nothing changes for a target set that has it, byte for byte:
@@ -1118,7 +1119,9 @@ export const n = css.width(css.rgb(255, 0, 0)); // error: a colour is not a leng
 
 #### `var()`
 
-A token is its `var()` already, so `var(--name)` is not written. `css.var(token, fallback?)` is the call that adds a fallback: `css.var(t.space.sm, "4px")` is `var(--space-sm, 4px)`. The result has the token's type, and the fallback is checked as a value of it (a string or a Typed OM value, in the types and at build time). Its first argument is a token, never a name.
+A token is its `var()` already, so `var(--name)` is not written. `css.var(token, fallback?)` is the call that adds a fallback: `css.var(t.space.sm, "4px")` is `var(--space-sm, 4px)`. The result has the token's type, and the fallback is checked as a value of it (a string or a Typed OM value, in the types and at build time).
+
+`css.var("--name", fallback?)` is the same call for a custom property that is no token: nothing is declared, so no `@property` rule is written, the result is a value of any type, and the fallback is not checked. Its first argument is a token or a `--name`; a string that writes `var(--space-sm)` of a declared token stays a build warning that names the token to pass.
 
 ```ts
 import * as css from "cssints" with { type: "cssints" };
@@ -1132,6 +1135,8 @@ export const a = css.padding(css.var(t.space.sm, "4px")); // padding: var(--spac
 export const b = css.color(css.var(t.color.accent, css.rgb(0, 0, 0)));
 export const c = css.padding(css.var(t.space.sm, "red")); // error: the fallback is a length
 export const d = css.color(css.var(t.space.sm)); // error: a length is not a colour
+export const e = css.padding(css.var("--brand", "4px")); // padding: var(--brand, 4px), no token and no @property
+export const f = css.color(css.var("--brand", "red"));
 ```
 
 A string that writes `var(--space-sm)` is a build warning that names the token to pass; the `var()` of a custom property that is no token is left alone (see "Tokens"). `--_x` custom properties of a scope's kernels are not checked.
@@ -1242,7 +1247,7 @@ export const link = css.cn(
   has to stand on its own.
 - **The fallback.** `shapePath` (`@cssints/css-grammar/shape`) turns the same value into SVG path data: `{ d, viewBox }`,
   `0 0 100 100` when no box is given (percentages against 100), or the box's pixels when one is. A `vector-effect:
-non-scaling-stroke` keeps the line's width when the path is stretched (`preserveAspectRatio="none"`), and the path
+  non-scaling-stroke` keeps the line's width when the path is stretched (`preserveAspectRatio="none"`), and the path
   scales exactly as the percentages of `shape()` do, so the two surfaces draw one curve. `apps/ui`'s board has a
   `line: "shape"` edge that is this pair, one shown by what `@supports (border-shape: …)` answers.
 - **What is not covered.** `anchor()`/`anchor-size()` positioning is what makes the article's connector follow two boxes

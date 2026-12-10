@@ -163,10 +163,12 @@ export const v2: css.Style = css.color(css.var(t.color.accent));
 css.color(css.var(t.space.md));
 // @ts-expect-error the fallback is a length
 css.padding(css.var(t.space.md, "red"));
-css.var(
-  t.space.md,
-  // @ts-expect-error argument 2, the fallback: a colour is not a length
-  "red",
-);
-// @ts-expect-error a name is not a token
-css.var("--space-md");
+// @ts-expect-error argument 2, the fallback: a colour is not a length
+css.var(t.space.md, "red");
+// var("--name"): a plain custom property, no @property rule, a value of any type
+export const v3: css.Style = css.padding(css.var("--brand", "4px"));
+export const v4: css.Style = css.color(css.var("--brand", "red"));
+// @ts-expect-error a custom property name starts with --
+css.var("brand");
+// @ts-expect-error a custom property name starts with --
+css.padding(css.var("space-md"));

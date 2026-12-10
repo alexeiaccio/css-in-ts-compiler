@@ -176,8 +176,44 @@ e = await failure("fixtures/token-style-cond.ts");
 assert.match(e.message, /^cssints: style\(\) takes styles without conditions/);
 assert.deepEqual({ line: e.loc.line, column: e.loc.column }, { line: 3, column: 19 });
 
+// A set with atProperty: false: no @property rule at all, the value on :root in _.k, the types still hold.
+await client.transformRequest("/fixtures/tokens-at-property.ts");
+const bare = plugins[0].api.sheet([`${root}/fixtures/tokens-at-property.ts`]);
+assert.ok(!bare.includes("@property"), bare);
+for (const rule of [
+  ":root{--color-accent:rebeccapurple}",
+  ":root{--color-bg:white}",
+  ":root{--space-gap:1rem}",
+  "color:var(--color-accent)",
+])
+  assert.ok(bare.includes(rule), `${rule}\n${bare}`);
+
+// var("--name"): a custom property that is no token — no declaration, a value of any type, the fallback unchecked.
+const plainVar = await client.transformRequest("/fixtures/plain-var.ts");
+assert.match(plainVar.code, /export const a = "_\w+"/);
+const plainCss = plugins[0].api.sheet([`${root}/fixtures/plain-var.ts`]);
+for (const rule of [
+  "padding:var(--brand, 4px)",
+  "color:var(--brand, red)",
+  "padding:var(--brand)",
+  "margin:var(--gap-page)",
+])
+  assert.ok(plainCss.includes(rule), `${rule}\n${plainCss}`);
+assert.ok(!plainCss.includes("@property"), plainCss);
+e = await failure("fixtures/plain-var-bad.ts");
+assert.match(
+  e.message,
+  /^cssints: var\(\) takes a token, or a custom property name \(--name\), and an optional fallback, got "brand"$/,
+);
+assert.deepEqual({ line: e.loc.line, column: e.loc.column }, { line: 3, column: 17 });
+e = await failure("fixtures/tokens-at-property-clash.ts");
+assert.match(
+  e.message,
+  /^cssints: --color-accent is already declared with (an @property rule|no @property rule)/,
+);
+
 console.log(
-  "tokens: @property in the sheet, deduplicated, clashes located, edits reach the sheet, style and set",
+  "tokens: @property in the sheet, deduplicated, clashes located, edits reach the sheet, style and set, atProperty: false, var(--name)",
 );
 await server.close();
 process.exit(0);

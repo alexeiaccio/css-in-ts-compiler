@@ -156,3 +156,17 @@ css.token.set(blue, "1rem");
 token.set(gap, "red");
 // @ts-expect-error style takes styles, not numbers
 css.style(1);
+
+// createTokens' second argument is the mapper, or { name?, atProperty? }: atProperty: false still gives typed tokens.
+export const bare = css.createTokens(
+  { color: { $type: "color", bg: "#fff" } },
+  { atProperty: false },
+);
+export const named = css.createTokens(
+  { color: { $type: "color", bg: "#fff" } },
+  { name: (path) => `--${path.join("-")}` },
+);
+export const bareUse: css.Style = css.color(bare.color.bg);
+export const namedUse: css.Style = css.background(named.color.bg);
+// @ts-expect-error an unknown option
+css.createTokens({ color: { $type: "color", bg: "#fff" } }, { atproperty: false });

@@ -138,6 +138,7 @@ export const declare = Effect.fnUntraced(function* (
   settable: boolean,
   what?: string,
   live = false,
+  atProperty = true,
 ): Effect.fn.Return<CSSTokenValue, MacroError> {
   const at = registry.at!;
   const type: { syntax: string; probes: readonly string[]; property?: string } = TOKEN_TYPES[kind];
@@ -157,19 +158,41 @@ export const declare = Effect.fnUntraced(function* (
   const css = `@property ${variable}{syntax:"${property}";inherits:${inherit};initial-value:${initial}}`;
   // Another declaration of the name is fine when it is the same rule, this site again (an edit), or this file's
   // from an earlier evaluation (every evaluation runs its modules again). Otherwise the second one is the error.
-  const prev = registry.properties.get(variable);
-  if (
-    prev &&
-    prev.css !== css &&
-    prev.by !== by &&
-    !(prev.file === at.file && prev.gen !== registry.gen)
-  )
-    return yield* fail(
-      `cssints: ${variable} is already declared with another @property, in ${relative(process.cwd(), prev.file)}: ${prev.css}; here: ${css}`,
-    );
-  registry.properties.set(variable, { css, probes, by, file: at.file, gen: registry.gen });
+  const again = (where: { file: string; gen: number }) =>
+    where.file === at.file && where.gen !== registry.gen;
+  const typed = registry.properties.get(variable);
+  const wasPlain = registry.plains.get(variable);
+  if (!atProperty) {
+    if (typed)
+      return yield* fail(
+        `cssints: ${variable} is already declared with an @property rule, in ${relative(process.cwd(), typed.file)}: ${typed.css}; createTokens(..., { atProperty: false }) cannot share the name`,
+      );
+    if (wasPlain && wasPlain.by !== by && !again(wasPlain))
+      return yield* fail(
+        `cssints: ${variable} is already declared with no @property rule, in ${relative(process.cwd(), wasPlain.file)}`,
+      );
+    registry.plains.set(variable, { by, file: at.file, gen: registry.gen });
+  } else {
+    if (wasPlain && !again(wasPlain))
+      return yield* fail(
+        `cssints: ${variable} is already declared with no @property rule (createTokens(..., { atProperty: false })), in ${relative(process.cwd(), wasPlain.file)}: a name is registered or not, once`,
+      );
+    if (typed && typed.css !== css && typed.by !== by && !again(typed))
+      return yield* fail(
+        `cssints: ${variable} is already declared with another @property, in ${relative(process.cwd(), typed.file)}: ${typed.css}; here: ${css}`,
+      );
+    registry.properties.set(variable, { css, probes, by, file: at.file, gen: registry.gen });
+  }
   registry.defs.set(variable, { kind, inherit, path: variable, value: text, fallback });
-  if ((fallback || initial !== text) && !live)
+  if (!atProperty) {
+    if (!live)
+      registry.themed.set(by, {
+        file: at.file,
+        key: `0:${at.file}#${String(at.site).padStart(6, "0")}.${n}`,
+        css: `${inherit ? ":root" : ":where(*)"}{${variable}:${text}}`,
+        names: [variable],
+      });
+  } else if ((fallback || initial !== text) && !live)
     registry.themed.set(by, {
       file: at.file,
       key: `0:${at.file}#${String(at.site).padStart(6, "0")}.${n}`,

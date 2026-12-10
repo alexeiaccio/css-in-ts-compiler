@@ -62,9 +62,10 @@ const build = (member: string, name: string) => {
     const value = `${name}(${text})`;
     const first = parts[0];
     if (name === "var") {
-      if (!registry.properties.has(texts[0] ?? ""))
+      const bare = typeof first === "string" ? first.trim() : "";
+      if (!(first instanceof CSSTokenValue) && !/^--[A-Za-z_][\w-]*$/.test(bare))
         throw fail(
-          `cssints: var() takes a token and an optional fallback, got ${Formatter.formatJson(texts[0])}`,
+          `cssints: var() takes a token, or a custom property name (--name), and an optional fallback, got ${Formatter.formatJson(first)}`,
         );
       // the fallback is a value of the token's type
       if (first instanceof CSSTokenValue && texts.length > 1)

@@ -193,6 +193,8 @@ export interface RegistryState {
   seen: Map<string, number>;
   /** name -> the `@property` rule of every token declared so far (token.ts) */
   properties: Map<string, Property>;
+  /** name -> where a token with no `@property` rule (createTokens() with `atProperty: false`) was declared: the duplicate check, and nothing else */
+  plains: Map<string, { by: string; file: string; gen: number }>;
   /** name -> what each token is worth (token.ts, theme.ts): the contrast check and the theme rules read it */
   defs: Map<string, TokenDef>;
   /** `file#site.n` -> the rules of createTokens and createGlobalTheme calls */
@@ -233,6 +235,7 @@ export const registry: RegistryState = (globalThis.__cssints ??= {
   userProps: new Set(),
   seen: new Map(),
   properties: new Map(),
+  plains: new Map(),
   defs: new Map(),
   themed: new Map(),
   checks: new Map(),

@@ -5097,7 +5097,7 @@ is the finding worth keeping.
 - **`@cssints/data`** (from [dCSS](https://github.com/noscripting/dCSS)) is a **member that prints a rig**, because dCSS's
   whole point is values that change _after_ the build: `data()` emits a zero-height measuring list, an auto grid column
   (`max`) or a hug-width flex row (`sum`, `count`), and a query container whose children get `--data-result:
-round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
+  round(100cqw / 1px)` and whose `<output>` prints it with a counter. No runtime, no state; the host's `--value`s stay the
   host's. The DOM contract is `data-data="max|sum|count"`, `<ul><li style="--value: n">`, `<b data-read><output>`. **Two
   limits it cannot design away**: CSS cannot hand a number to a sibling, so the answer only reaches the reader's subtree;
   and the counter's content is not text a screen reader or find-in-page sees, so the host puts the number in a
@@ -5890,7 +5890,7 @@ colleagues with one name told apart by title and department, and the rows that n
 Read against the kit, the article names two gaps, both of them the engine's rather than a component's:
 
 - **The grammar refused the value.** `css.appearance("base-select")` was an error — `expected none | auto | <compat-auto> |
-<compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
+  <compat-special>` — because mdn-data 2.27.1 still lists `<compat-auto>` without it, while BCD 8.1.3 has
   `css.properties.appearance.base-select` (Chrome 135, Safari 27, Firefox 149). Fixed where the other shipped-but-stale
   keywords are fixed (`scripts/extract.mjs`): an `EXTRA` type patch that appends `base-select` to mdn-data's own
   `<compat-auto>`, in every mode, so both twins accept it and the support warning comes from BCD. `display: grid-lanes` is
@@ -8315,3 +8315,27 @@ two more writes — `date-picker`'s `setPopup(undefined)` in its own attach tear
 in the provider's cleanup. `confirm`'s `setNativeElement(undefined)` was the same shape and never reached (its item
 does not detach it). With all seven, the unpinned smoke is green: 72 items, 70 conformance tests, no file failed, on
 `@solidjs/signals` 2.0.5 beside `solid-js` 2.0.4 — the diagnostic that started this is gone from every copied test.
+
+## Plain custom properties: `var("--name")`, and a set with no `@property` (2026-12-10)
+
+A custom property that is no token had no API: a raw `"var(--x)"` string passed through (and stayed unchecked) and
+`css.var()` demanded a token, whose `@property` rule the engine always writes. Two additions, in the direction the
+compiler already leans — a token is a checked declaration, a string is a value the browser checks:
+
+- `css.var("--name", fallback?)` is the same call for a name: `var(--brand, 4px)` with no declaration, a value of any
+  type (`CSSStyleValue`, the recognizer's wild `⟨*⟩`), and the fallback not checked — the type is what a `@property`
+  rule would give, and there is none. The token form is unchanged; `var()`'s first argument must be a token or a
+  `--name` (a bare `"brand"` is a build error at the call), and a string that writes a _declared_ token's `var()` still
+  warns to pass the token.
+- `createTokens(tokens, { atProperty: false })` declares a set the engine does not register: no `@property`, the value
+  on `:root` (or `:where(*)` for a token that does not inherit) in `_.k` as written — `:root{--color-accent:rebeccapurple}`
+  and a class `color:var(--color-accent)`. The types the token carries still hold (`css.color(t.color.accent)`), and
+  `token.set()`, an alias and `createGlobalTheme()` still work, since all of them read `defs`, not `properties`. What is
+  lost is what `@property` gives: `syntax`, `inherits`, the initial value (so no `@supports` fallback for an older
+  target), and animating the variable. The second argument is now the mapper _or_ `{ name?, atProperty? }`; a name is
+  registered or not, once — the other direction is a build error that names the file of the first declaration.
+
+Measured: `packages/cssints/test/tokens.mjs` — `tokens-at-property.ts` has no `@property` and three `:root` rules;
+`plain-var.ts` emits `padding:var(--brand, 4px)`, `color:var(--brand, red)`, `padding:var(--brand)` and
+`margin:var(--gap-page)`; `var("brand")` and the two-directional clash fail at their call. The type cost is in the
+bench table (`bun run bench`).

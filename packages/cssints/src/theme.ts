@@ -282,15 +282,21 @@ interface Resolved {
 export const createTokens = (...args: unknown[]): unknown =>
   edge(
     Effect.gen(function* () {
-      const [tree, mapper] = args;
+      const [tree, second] = args;
+      const options = Predicate.isObject(second) && !Array.isArray(second) ? second : undefined;
+      const mapper = options ? options["name"] : second;
+      const atProperty = options === undefined || options["atProperty"] !== false;
       if (
         !registry.at ||
         !Predicate.isObject(tree) ||
         args.length > 2 ||
-        (mapper !== undefined && typeof mapper !== "function")
+        (mapper !== undefined && typeof mapper !== "function") ||
+        (options !== undefined &&
+          (Object.keys(options).some((k) => k !== "name" && k !== "atProperty") ||
+            (Object.hasOwn(options, "atProperty") && typeof options["atProperty"] !== "boolean")))
       )
         return yield* fail(
-          "cssints: createTokens(tokens, name?) takes a DTCG-shaped object and an optional function from a path to a name",
+          "cssints: createTokens(tokens, name? | { name?, atProperty? }) takes a DTCG-shaped object, an optional function from a path to a name, and atProperty: false for tokens with no @property rule",
         );
       const leaves: Leaf[] = [];
       yield* collect(tree, [], undefined, leaves);
@@ -412,6 +418,7 @@ export const createTokens = (...args: unknown[]): unknown =>
           true,
           `createTokens(): ${l.dotted} value`,
           !!(r.alias ?? r.refs),
+          atProperty,
         );
         registry.defs.get(name)!.path = l.dotted;
         const refs = r.alias === undefined ? r.refs : [r.alias];
@@ -693,7 +700,7 @@ const theme = (at: At | undefined, args: unknown[]) =>
       }
 
       const stale = new Set(changed.keys());
-      for (let grew = true; grew; )
+      for (let grew = true; grew;)
         grew = set.aliases.some(
           (a) => a.targets.some((t) => stale.has(t)) && !stale.has(a.name) && !!stale.add(a.name),
         );

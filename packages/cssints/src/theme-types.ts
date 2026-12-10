@@ -125,11 +125,9 @@ type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
  * key that starts with a digit is read as `_<key>` (`t.space._2xs`).
  */
 export type Tokens<G, Inherited = undefined, Root = G> = {
-  readonly [K in keyof G as K extends `$${string}`
-    ? never
-    : K extends `${Digit}${string}`
-      ? `_${K}`
-      : K]: G[K] extends {
+  readonly [
+    K in keyof G as K extends `$${string}` ? never : K extends `${Digit}${string}` ? `_${K}` : K
+  ]: G[K] extends {
     readonly $value: infer V;
   }
     ? Token<KindOf<V, TypeOf<G[K], TypeOf<G, Inherited>>, Root>, true, Text<V>>
@@ -219,9 +217,14 @@ type ValidGroup<G, Inherited, Root> = {
  * `$type` is in scope, the value itself (`bg: "#ffffff"`), a value is a DTCG value or a CSS string of the type's grammar, an
  * alias is `"{group.token}"`. The variable is the kebab-case path (`--color-bg`), or what the mapper returns for the path.
  */
+/** What `createTokens` takes beside the data: the mapper of a path to a name, and `atProperty: false` for tokens with no `@property` rule. */
+export interface CreateTokensOptions {
+  readonly name?: (path: readonly string[]) => string | TokenName;
+  readonly atProperty?: boolean;
+}
 export declare const createTokens: <const T extends { readonly [name: string]: unknown }>(
   tokens: T & ValidGroup<T, undefined, T>,
-  name?: (path: readonly string[]) => string | TokenName,
+  name?: ((path: readonly string[]) => string | TokenName) | CreateTokensOptions,
 ) => Tokens<T>;
 type Kinds = { readonly [K in DtcgType]: (typeof DTCG_TYPES)[K] };
 type ObjectValue<K extends TokenType> = K extends Kinds["color"]
@@ -243,9 +246,9 @@ type ObjectValue<K extends TokenType> = K extends Kinds["color"]
  * file of another mode, whose `$type` and `$extensions` are skipped). A token `_500` is also `500`, as in the data.
  */
 export type Overrides<X> = {
-  readonly [K in keyof X as
-    | K
-    | (K extends `_${infer D extends `${Digit}${string}`}` ? D : never)]?: X[K] extends {
+  readonly [
+    K in keyof X as K | (K extends `_${infer D extends `${Digit}${string}`}` ? D : never)
+  ]?: X[K] extends {
     readonly "~token": infer Kd extends TokenType;
   }
     ? string | number | ObjectValue<Kd> | { readonly $value: unknown }
