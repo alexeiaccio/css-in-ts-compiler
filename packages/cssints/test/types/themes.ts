@@ -110,8 +110,44 @@ export const mergedGap = [merged.gap.lg];
 // A type is needed, and only types with a token type are supported.
 // @ts-expect-error no $type
 css.createTokens({ c: { x: { $value: "red" } } });
-// @ts-expect-error a border has no token type
-css.createTokens({ c: { $type: "border", x: { $value: "1px solid black" } } });
+// @ts-expect-error strokeStyle and typography have no CSS value to be one
+css.createTokens({ c: { $type: "typography", x: { $value: {} } } });
+
+// The composites: a family list, a gradient, a border and a transition, typed and used where they go.
+const composite = css.createTokens({
+  cp: {
+    font: {
+      $type: "fontFamily",
+      body: { $value: ["Inter", "sans-serif"] },
+      mono: { $value: "monospace" },
+    },
+    gradient: {
+      $type: "gradient",
+      fade: {
+        $value: [
+          { color: "#ffffff", position: 0 },
+          { color: { colorSpace: "oklch", components: [0.5, 0.2, 260] }, position: 1 },
+        ],
+      },
+    },
+    border: { $type: "border", card: { $value: "1px solid black" } },
+    line: { $type: "border", hair: { $value: { width: "1px", style: "dashed", color: "#111" } } },
+    fade: {
+      $type: "transition",
+      out: { $value: { duration: "200ms", delay: "0ms", timingFunction: "ease" } },
+    },
+  },
+});
+css.fontFamily(composite.cp.font.body);
+css.backgroundImage(composite.cp.gradient.fade);
+css.border(composite.cp.border.card);
+css.transition(composite.cp.fade.out);
+// @ts-expect-error a border needs its colour
+css.createTokens({ b: { $type: "border", x: { $value: { width: "1px", style: "solid" } } } });
+// @ts-expect-error a gradient is an array of stops
+css.createTokens({ g: { $type: "gradient", x: { $value: "#fff" } } });
+// @ts-expect-error a transition needs its timing function
+css.createTokens({ t: { $type: "transition", x: { $value: { duration: "1s", delay: "0s" } } } });
 
 // Easing functions and shadows: DTCG values or CSS strings of their grammar, where those go.
 const m = css.createTokens({

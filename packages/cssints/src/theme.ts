@@ -61,9 +61,17 @@ const FONT_WEIGHTS: Record<string, number> = {
 };
 const SHADOW = ["color", "offsetX", "offsetY", "blur", "spread"];
 const UNITS: Record<string, string[]> = { dimension: ["px", "rem"], duration: ["ms", "s"] };
+const IDENT = /^-?[A-Za-z_][\w-]*$/;
+const CSS_WIDE = new Set(["initial", "inherit", "unset", "revert", "revert-layer", "default"]);
 
 const isNumber = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isComponent = (n: unknown) => isNumber(n) || n === "none";
+const familyName = (name: string) => {
+  const text = name.trim();
+  return IDENT.test(text) && !CSS_WIDE.has(text.toLowerCase())
+    ? text
+    : `"${text.replaceAll('"', '\\"')}"`;
+};
 
 // The CSS text of a DTCG value of `type`; a string is CSS already (the grammar checks it), so is a number of a number.
 const cssOf = Effect.fnUntraced(function* (
@@ -122,6 +130,54 @@ const cssOf = Effect.fnUntraced(function* (
       out.push(`${l.inset ? "inset " : ""}${parts.join(" ")}`);
     }
     return out.join(", ");
+  }
+  if (type === "gradient") {
+    if (!Array.isArray(value) || !value.length)
+      return yield* fail(
+        `cssints: ${what} is not a DTCG gradient: an array of { color, position } stops`,
+      );
+    const stops = [];
+    for (const stop of value) {
+      if (!Predicate.isObject(stop) || stop["color"] === undefined || !isNumber(stop["position"]))
+        return yield* fail(
+          `cssints: ${what} is not a DTCG gradient: an array of { color, position } stops`,
+        );
+      const color = yield* cssOf("color", stop["color"], `${what} color`);
+      stops.push(`${color} ${Number((stop["position"] * 100).toFixed(4))}%`);
+    }
+    return `linear-gradient(${stops.join(", ")})`;
+  }
+  if (type === "fontFamily") {
+    if (
+      !Array.isArray(value) ||
+      !value.length ||
+      !value.every((n) => typeof n === "string" && n.trim() !== "")
+    )
+      return yield* fail(`cssints: ${what} is not a DTCG fontFamily: a name, or an array of names`);
+    return value.map(familyName).join(", ");
+  }
+  if (type === "border") {
+    const width = Predicate.isObject(value) ? value["width"] : undefined;
+    const style = Predicate.isObject(value) ? value["style"] : undefined;
+    const color = Predicate.isObject(value) ? value["color"] : undefined;
+    if (width === undefined || typeof style !== "string" || style === "" || color === undefined)
+      return yield* fail(`cssints: ${what} is not a DTCG border: { width, style, color }`);
+    const w = yield* cssOf("dimension", width, `${what} width`);
+    const c = yield* cssOf("color", color, `${what} color`);
+    return `${w} ${style.trim()} ${c}`;
+  }
+  if (type === "transition") {
+    const duration = Predicate.isObject(value) ? value["duration"] : undefined;
+    const delay = Predicate.isObject(value) ? value["delay"] : undefined;
+    const timing = Predicate.isObject(value) ? value["timingFunction"] : undefined;
+    if (duration === undefined || delay === undefined || timing === undefined)
+      return yield* fail(
+        `cssints: ${what} is not a DTCG transition: { duration, delay, timingFunction }`,
+      );
+    const d = yield* cssOf("duration", duration, `${what} duration`);
+    const t = yield* cssOf("cubicBezier", timing, `${what} timingFunction`);
+    const l = yield* cssOf("duration", delay, `${what} delay`);
+    return `${d} ${t} ${l}`;
   }
   const units = UNITS[type];
   if (Predicate.isObject(value) && units) {

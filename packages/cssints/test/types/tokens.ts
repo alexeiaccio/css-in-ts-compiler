@@ -127,6 +127,16 @@ animationDuration(gap);
 token.url("a.png");
 // a shadow token is a list of box shadows, an easing function any of them
 token.shadow("0 1px 2px red, inset 0 0 0 1px blue", "elevation");
+// the composites: a family list, a border and a transition
+token.fontFamily('"Inter", "Helvetica Neue", sans-serif', "font-body");
+token.border("1px solid red", "card-border");
+token.transition("200ms ease 0ms", "fade");
+// @ts-expect-error not a line width
+token.border("1px solidd red");
+// @ts-expect-error not a time or an easing function
+token.transition("fast");
+// @ts-expect-error not a family list
+token.fontFamily("1px");
 token.easingFunction("linear(0, 0.5 20%, 1)", "spring");
 // @ts-expect-error a shadow needs two lengths
 token.shadow("red");

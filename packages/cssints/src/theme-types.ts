@@ -61,6 +61,23 @@ export interface DtcgUnit<U extends string> {
   readonly value: number;
   readonly unit: U;
 }
+/** A DTCG gradient stop: `position` is 0 to 1. */
+export interface DtcgGradientStop {
+  readonly color: DtcgColor | string;
+  readonly position: number;
+}
+/** A DTCG border: a width, a style and a colour, each a DTCG value or a CSS string. */
+export interface DtcgBorder {
+  readonly width: DtcgUnit<"px" | "rem"> | string;
+  readonly style: string;
+  readonly color: DtcgColor | string;
+}
+/** A DTCG transition: a duration, a delay and a timing function, each a DTCG value or a CSS string. */
+export interface DtcgTransition {
+  readonly duration: DtcgUnit<"ms" | "s"> | string;
+  readonly delay: DtcgUnit<"ms" | "s"> | string;
+  readonly timingFunction: DtcgCubicBezier | string;
+}
 export type DtcgCubicBezier = readonly [number, number, number, number];
 /** A DTCG shadow: a colour and four dimensions, each a DTCG value or a CSS string. */
 export interface DtcgShadow {
@@ -84,7 +101,15 @@ export type DtcgValue<D extends DtcgType> = D extends "color"
           ? DtcgCubicBezier
           : D extends "shadow"
             ? DtcgShadow | readonly DtcgShadow[]
-            : number;
+            : D extends "gradient"
+              ? readonly DtcgGradientStop[]
+              : D extends "fontFamily"
+                ? string | readonly string[]
+                : D extends "border"
+                  ? DtcgBorder
+                  : D extends "transition"
+                    ? DtcgTransition
+                    : number;
 
 type Kind<D> = D extends DtcgType ? (typeof DTCG_TYPES)[D] : never;
 type TypeOf<N, Inherited> = N extends { readonly $type: infer Y } ? Y : Inherited;
@@ -182,7 +207,7 @@ type CheckValue<V, Ty, Root> = string extends Ty
         : V extends DtcgValue<Ty>
           ? true
           : Bad<`not a DTCG ${Ty}`>
-      : Bad<`$type ${Ty extends string ? `"${Ty}"` : "missing"} has no token type (color, dimension, number, duration, fontWeight, cubicBezier, shadow)`>;
+      : Bad<`$type ${Ty extends string ? `"${Ty}"` : "missing"} has no token type (color, dimension, number, duration, fontWeight, cubicBezier, shadow, gradient, fontFamily, border, transition)`>;
 type ValidLeaf<L, Ty, Root> = L extends { readonly $value: infer V }
   ? CheckValue<V, Ty, Root> extends infer R
     ? [R] extends [true]

@@ -8339,3 +8339,32 @@ Measured: `packages/cssints/test/tokens.mjs` — `tokens-at-property.ts` has no 
 `plain-var.ts` emits `padding:var(--brand, 4px)`, `color:var(--brand, red)`, `padding:var(--brand)` and
 `margin:var(--gap-page)`; `var("brand")` and the two-directional clash fail at their call. The type cost is in the
 bench table (`bun run bench`).
+
+## DTCG composites in `createTokens`: gradient, fontFamily, border, transition (2026-12-10)
+
+Reading @sugarcube-sh/dtcg's announcement (sugarcube.sh/blog/introducing-dtcg) against `createTokens` left one gap of
+substance: the DTCG types that are not a single primitive. Four of them have a CSS value that is one text, so they are
+tokens now; two do not, and stay errors that say why.
+
+- `gradient` is an `image`: `[{ color, position }]` (position 0–1) is `linear-gradient(<color> <position>%, …)`, the
+  `@property` syntax `<image>`, so `css.backgroundImage(t.gradient.fade)` is typed and BCD-checked like an image token.
+- `fontFamily` is a family list, joined with `, `; a name that is not an identifier or is a CSS-wide keyword is quoted
+  (`Helvetica Neue` -> `"Helvetica Neue"`, `Inter` stays an identifier).
+- `border` is `{ width, style, color }` -> `1px solid #111`; `transition` is `{ duration, delay, timingFunction }` ->
+  `200ms cubic-bezier(0, 0, 0.3, 1) 0ms`, checked as `[ <time> || <easing-function> ]+` (the CSS `transition` grammar
+  with the property left out).
+- A composite has no typed position of its own, so its `sentinels` are all of them — `CSSStyleValue<Sentinels>`, which
+  `Sentinel` reads as `⟨*⟩` and the recognizer accepts anywhere, as a JSON import's token does. The type has no
+  precision to lose; the build check keeps it honest by substituting the type's probe (`1px solid red`), so
+  `css.color(t.border.card)` is a build error that names the literal.
+- `strokeStyle` (a dash array plus a line cap is not one value) and `typography` (a token is its parts) keep the error,
+  now with the list of what is supported.
+
+Measured: `packages/cssints/test/themes.mjs` — `themes-composite.ts` writes `@property --co-font-body{syntax:"*";…
+initial-value:Inter, "Helvetica Neue", sans-serif}`, `--co-gradient-fade` with `syntax:"<image>"` and
+`linear-gradient(#ffffff 0%, oklch(0.5 0.2 260) 100%)`, `--co-border-card{…1px solid #111111}` and
+`--co-transition-fade{…200ms cubic-bezier(0, 0, 0.3, 1) 0ms}`, and the four classes use them; `themes-unsupported.ts`
+is `typography` and errors. `test/types/themes.ts` types the four (`css.fontFamily`, `css.border`, `css.transition`,
+`css.backgroundImage`, three `@ts-expect-error` shapes), and `test/types/tokens.ts` checks `token.fontFamily/border/
+transition` against the type-level grammar. `bun run bench`: css-grammar `empty.ts` 26755 -> 26800 (`math.ts` 20499 ->
+20507, `pending.ts` 335311 -> 335328), cssints `users.ts` 971729 -> 972395 (+0.07%), inside the 10% band.

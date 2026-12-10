@@ -106,7 +106,7 @@ assert.match(
 e = await failure("fixtures/themes-unsupported.ts");
 assert.match(
   e.message,
-  /^cssints: createTokens\(\): border\.card has \$type "border", which has no token type/,
+  /^cssints: createTokens\(\): type\.body has \$type "typography", which has no token type/,
 );
 e = await failure("fixtures/themes-bad-shadow.ts");
 assert.match(e.message, /^cssints: shadow\.bad is not a DTCG shadow: \{ color, offsetX/);
@@ -169,6 +169,23 @@ for (const rule of [
   "initial-value:0 4px 8px -2px #0000001a, inset 0 0 0 1px color(srgb 0 0 0 / 0.2)}",
   ".es-dark{--es-shadow-sm:0 1px 2px 0.5rem #000;--es-ease-out:cubic-bezier(0.2, 0, 0, 1)}",
   "{box-shadow:var(--es-shadow-lg)}",
+])
+  assert.ok(css.includes(rule), `${rule}\n${css}`);
+
+// the composites: a family list (names with a space quoted), a gradient as an image, a border, a transition
+await client.transformRequest("/fixtures/themes-composite.ts");
+css = sheet("themes-composite.ts");
+for (const rule of [
+  '@property --co-font-body{syntax:"*";inherits:true;initial-value:Inter, "Helvetica Neue", sans-serif}',
+  '@property --co-font-mono{syntax:"*";inherits:true;initial-value:ui-monospace}',
+  "initial-value:linear-gradient(#ffffff 0%, oklch(0.5 0.2 260) 100%)}",
+  '@property --co-border-card{syntax:"*";inherits:true;initial-value:1px solid #111111}',
+  '@property --co-transition-fade{syntax:"*";inherits:true;initial-value:200ms cubic-bezier(0, 0, 0.3, 1) 0ms}',
+  '@property --co-transition-spin{syntax:"*";inherits:true;initial-value:1s ease-in-out 0s}',
+  "font-family:var(--co-font-body)",
+  "background-image:var(--co-gradient-fade)",
+  "border:var(--co-border-card)",
+  "transition:var(--co-transition-fade)",
 ])
   assert.ok(css.includes(rule), `${rule}\n${css}`);
 

@@ -12,7 +12,28 @@ import type { CSSStyleValue } from "./values";
  * - `grammar`: the grammar of a value when it is not `<syntax>` (a list of shadows);
  * - `property`: the `@property` syntax when `<syntax>` is not one `@property` takes: `*`, any value, which a browser
  *   does not check or animate (an easing function, a shadow).
+ *
+ * A composite token (a font family, a border, a transition) has no position of its own in a property value, so its
+ * `sentinels` are all of them: the typed value is `⟨*⟩`, which fits anywhere, and its value is checked against its
+ * `grammar` at build time.
  */
+const SENTINELS = [
+  "color",
+  "length",
+  "percentage",
+  "number",
+  "integer",
+  "angle",
+  "time",
+  "custom-ident",
+  "resolution",
+  "url",
+  "image",
+  "transform-list",
+  "easing-function",
+  "shadow",
+] as const;
+
 export const TOKEN_TYPES = {
   color: { syntax: "color", sentinels: ["color"], probes: ["red"] },
   length: { syntax: "length", sentinels: ["length"], probes: ["1px"] },
@@ -49,6 +70,27 @@ export const TOKEN_TYPES = {
     grammar: "<shadow>#",
     property: "*",
   },
+  fontFamily: {
+    syntax: "font-family",
+    sentinels: SENTINELS,
+    probes: ['"Inter", sans-serif'],
+    grammar: "<family-name>#",
+    property: "*",
+  },
+  border: {
+    syntax: "border",
+    sentinels: SENTINELS,
+    probes: ["1px solid red"],
+    grammar: "<line-width> || <line-style> || <color>",
+    property: "*",
+  },
+  transition: {
+    syntax: "transition",
+    sentinels: SENTINELS,
+    probes: ["100ms ease"],
+    grammar: "[ <time> || <easing-function> ]+",
+    property: "*",
+  },
 } as const;
 export type TokenType = keyof typeof TOKEN_TYPES;
 
@@ -64,7 +106,8 @@ export const grammarOf = (syntax: string): string =>
 
 /**
  * DTCG `$type` to token type (createTokens, docs/API.md "Themes"). `fontWeight` is a number: its keywords become numbers.
- * The other DTCG types (`fontFamily`, `strokeStyle`, `border`, `transition`, `gradient`, `typography`) are an error.
+ * `gradient` is an image, and `fontFamily`, `border` and `transition` are composite tokens of their own. `strokeStyle`
+ * and `typography` have no CSS value to be one (`typography` is its parts) and are an error.
  */
 export const DTCG_TYPES = {
   color: "color",
@@ -74,6 +117,10 @@ export const DTCG_TYPES = {
   fontWeight: "number",
   cubicBezier: "easingFunction",
   shadow: "shadow",
+  gradient: "image",
+  fontFamily: "fontFamily",
+  border: "border",
+  transition: "transition",
 } as const satisfies Record<string, TokenType>;
 export type DtcgType = keyof typeof DTCG_TYPES;
 export type Syntax<K extends TokenType> = (typeof TOKEN_TYPES)[K]["syntax"];
