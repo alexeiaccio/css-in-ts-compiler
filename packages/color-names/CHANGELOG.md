@@ -1,5 +1,16 @@
 # @cssints/color-names
 
+## 0.51.0
+
+### Patch Changes
+
+- Updated dependencies [46ca215]
+- Updated dependencies [4c2843f]
+- Updated dependencies [82d3a24]
+- Updated dependencies [bedc157]
+- Updated dependencies [4c2843f]
+  - cssints@0.51.0
+
 ## 0.50.0
 
 ### Minor Changes
