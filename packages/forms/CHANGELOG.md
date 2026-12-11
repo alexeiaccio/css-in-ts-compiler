@@ -1,5 +1,13 @@
 # @cssints/forms
 
+## 0.52.0
+
+### Patch Changes
+
+- Updated dependencies [8f52c78]
+  - cssints@0.52.0
+  - @cssints/machine@0.52.0
+
 ## 0.51.0
 
 ### Patch Changes
