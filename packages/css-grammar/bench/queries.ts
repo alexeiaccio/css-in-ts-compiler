@@ -11,7 +11,8 @@ media("(width >= 40rem)", "(width >= 60rem)");
 media({ md: "(width >= 40rem)", lg: "(width >= 60rem)" });
 container("sidebar (width < 30rem)");
 container("(min-width: 400px) and (max-width: 700px)");
-container("style(display: grid)");
+container("style(--theme: dark)");
+container("style(--active)");
 container("not (width < 30rem)");
 // @ts-expect-error min-width needs parentheses
 media("screen and min-width > 40rem");

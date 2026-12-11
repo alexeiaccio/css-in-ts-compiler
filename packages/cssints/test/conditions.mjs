@@ -69,6 +69,12 @@ assert.deepEqual({ line: e.loc.line, column: e.loc.column }, { line: 6, column: 
 e = await failure("fixtures/cond-query.ts");
 assert.match(e.message, /^@media: unexpected "min-width" in "screen and min-width > 40rem"/);
 assert.deepEqual({ line: e.loc.line, column: e.loc.column }, { line: 4, column: 18 });
+e = await failure("fixtures/cond-style-query-bad.ts");
+assert.match(
+  e.message,
+  /^@container: unexpected "display" in "style\(display: grid\)", expected <container-query>/,
+);
+assert.deepEqual({ line: e.loc.line, column: e.loc.column }, { line: 4, column: 19 });
 
 // Layers by condition count, and the order inside a layer: hover first, then narrow before wide.
 await client.transformRequest("/fixtures/conditions.ts");
@@ -88,6 +94,16 @@ assert.ok(css.includes("@starting-style {"));
 assert.ok(pos("@layer _.b {") < pos("@starting-style {"));
 assert.ok(css.includes("@media (width >= 60rem) { @starting-style {"));
 assert.notEqual(under("@starting-style"), plain);
+
+await client.transformRequest("/fixtures/cond-style-query.ts");
+const style = sheet("fixtures/cond-style-query.ts");
+for (const rule of [
+  "@container style(--active) {",
+  "@container not style(--active) {",
+  "@container style(--theme: dark) {",
+  "@container style(--big) and style(--round) {",
+])
+  assert.ok(style.includes(rule), `${rule}\n${style}`);
 
 const { code } = await client.transformRequest("/fixtures/conditions.ts");
 assert.ok(!code.includes("starting"));

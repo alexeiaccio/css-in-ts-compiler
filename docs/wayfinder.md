@@ -8368,3 +8368,30 @@ is `typography` and errors. `test/types/themes.ts` types the four (`css.fontFami
 `css.backgroundImage`, three `@ts-expect-error` shapes), and `test/types/tokens.ts` checks `token.fontFamily/border/
 transition` against the type-level grammar. `bun run bench`: css-grammar `empty.ts` 26755 -> 26800 (`math.ts` 20499 ->
 20507, `pending.ts` 335311 -> 335328), cssints `users.ts` 971729 -> 972395 (+0.07%), inside the 10% band.
+
+## Container style queries: `style(--flag)` and `style(--name: value)` (2026-12-11)
+
+Reading css-hooks (github.com/css-hooks/css-hooks) against the query grammar: its "inherited state" is a boolean
+container style query, `@container style(--active)`, and `css.container("style(--active)")` was a build error —
+`<style-feature>` was patched to `<declaration>`, which needs a `property: value` and knows no custom property
+alone. The mdn-data grammar has nothing better: `<style-feature>` is `<declaration>` there too, and the boolean
+form (`style(--flag)`) is a style feature the spec has and the grammar does not.
+
+`<style-feature>` is now `<dashed-ident> [ : <declaration-value> ]?`, the spec's shape (css-contain-3 §3.1):
+`style(--theme: dark)` as before, `style(--active)` for the flag, `not`, `and` and `or` at the container level
+(`style(--big) and style(--round)`), and a named container in front (`sidebar style(--active)`). One behaviour is
+lost on purpose: `style(display: grid)` parsed before and is not a style feature in any browser — a plain
+declaration in a style query is a build error now, which is what the spec says until style queries can read
+properties.
+
+Not taken: the range form (`style(--n = 3)`, `0 < --n < 10`), which MDN documents and no grammar package has. It
+is a second syntax (`<`, `<=`, `=`, `>=`, `>`, three-value intervals) and nothing in css-hooks uses it.
+
+Measured: `packages/css-grammar/test/cases-queries.ts` 48 -> 54 cases, the same table in both twins
+(`node test/check-queries.ts`: ok 54), `probe-queries.ts` green, `css-grammar` suite 132 ok. In the engine,
+`packages/cssints/test/conditions.mjs` reads `fixtures/cond-style-query.ts` off the sheet:
+`@container style(--active) {`, `@container not style(--active) {`, `@container style(--theme: dark) {` and
+`@container style(--big) and style(--round) {`, and `cond-style-query-bad.ts` (`style(display: grid)`) is an
+error located at the call. `bun run bench`: css-grammar `empty.ts` 26755 unchanged (a query's grammar is only
+instantiated by a query), `queries.ts` 114128 -> 116500 (+2%), cssints `users.ts` 972395 unchanged; budget.json
+updated to the new `queries.ts` numbers.

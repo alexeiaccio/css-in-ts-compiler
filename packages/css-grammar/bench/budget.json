@@ -1,62 +1,62 @@
 {
   "b100.ts": {
-    "tsc": 210826,
-    "tsgo": 213410
+    "tsc": 211000,
+    "tsgo": 213614
   },
   "b200.ts": {
-    "tsc": 228816,
-    "tsgo": 231400
+    "tsc": 229070,
+    "tsgo": 231684
   },
   "empty.ts": {
-    "tsc": 26515,
-    "tsgo": 26560
+    "tsc": 26755,
+    "tsgo": 26800
   },
   "err.ts": {
-    "tsc": 139901,
-    "tsgo": 139908
+    "tsc": 139937,
+    "tsgo": 139944
   },
   "math.ts": {
-    "tsc": 20381,
-    "tsgo": 20389
+    "tsc": 20499,
+    "tsgo": 20507
   },
   "nocolor.ts": {
-    "tsc": 73008,
-    "tsgo": 75587
+    "tsc": 73162,
+    "tsgo": 75771
   },
   "onlycolor.ts": {
-    "tsc": 103018,
-    "tsgo": 103020
+    "tsc": 103030,
+    "tsgo": 103032
   },
   "onlypadding.ts": {
-    "tsc": 1725,
-    "tsgo": 1727
+    "tsc": 1737,
+    "tsgo": 1739
   },
   "pending.ts": {
-    "tsc": 330089,
-    "tsgo": 330106
+    "tsc": 335311,
+    "tsgo": 335328
   },
   "queries.ts": {
-    "tsc": 112034,
-    "tsgo": 114240
+    "tsc": 116500,
+    "tsgo": 118693
   },
   "relative.ts": {
-    "tsc": 195742,
-    "tsgo": 195747
+    "tsc": 198248,
+    "tsgo": 198253
   },
   "supports.ts": {
-    "tsc": 30204,
-    "tsgo": 32222
+    "tsc": 30206,
+    "tsgo": 32226
   },
   "tokens.ts": {
-    "tsc": 152094,
-    "tsgo": 154409
+    "tsc": 152174,
+    "tsgo": 154503
   },
   "typed.ts": {
-    "tsc": 152403,
-    "tsgo": 154325
+    "tsc": 152479,
+    "tsgo": 154415
   },
   "wide.ts": {
-    "tsc": 969834,
-    "tsgo": 973992
+    "tsc": 972703,
+    "tsgo": 977055
   }
 }

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { TOKEN_TYPES } from "@cssints/css-grammar/token";
+import { grammarOf, TOKEN_TYPES } from "@cssints/css-grammar/token";
 import { matches } from "@cssints/css-grammar/twin-core";
 import { createServer } from "vite";
 
@@ -13,7 +13,7 @@ import cssints from "../src/plugin.ts";
 
 // Every probe is a literal of its type.
 for (const [kind, { syntax, probes }] of Object.entries(TOKEN_TYPES))
-  for (const p of probes) assert.ok(matches(`<${syntax}>`, p), `${kind}: ${p}`);
+  for (const p of probes) assert.ok(matches(grammarOf(syntax), p), `${kind}: ${p}`);
 
 const root = import.meta.dirname;
 const plugins = cssints();

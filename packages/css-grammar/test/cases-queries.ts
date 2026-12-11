@@ -26,7 +26,13 @@ export const queryCases = [
   ["container", "sidebar", true],
   ["container", "(min-width: 400px) and (max-width: 700px)", true],
   ["container", "not (width < 30rem)", true],
-  ["container", "style(display: grid)", true],
+  ["container", "style(--theme: dark)", true],
+  ["container", "style(--active)", true],
+  ["container", "not style(--active)", true],
+  ["container", "style(--a) and style(--b)", true],
+  ["container", "sidebar style(--active)", true],
+  ["container", "style(display: grid)", false],
+  ["container", "style(--active: yes", false],
   ["container", "scroll-state(stuck: top)", true],
   ["container", "anchored(fallback: flip-block)", true],
   ["container", "anchored(fallback: none)", true],
@@ -55,5 +61,4 @@ export const queryCases = [
 export const runtimeOnlyQueries = [
   ["supports", "(display: grdi)"],
   ["supports", "(nope: 1)"],
-  ["container", "style(display: grdi)"],
 ] as const;

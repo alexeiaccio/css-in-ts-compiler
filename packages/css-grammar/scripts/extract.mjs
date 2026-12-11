@@ -199,7 +199,7 @@ if (MODE) ["predefined-rgb", "xyz-space"].forEach((n) => addS(n));
 const COND = {
   "size-feature": "<mf-plain> | <mf-boolean> | <mf-range>",
   "scroll-state-feature": "<mf-plain> | <mf-boolean>",
-  "style-feature": "<declaration>",
+  "style-feature": "<dashed-ident> [ : <declaration-value> ]?",
   "query-in-parens": `${webS["query-in-parens"] ?? syn["query-in-parens"].syntax} | anchored( <anchored-query> )`,
   "anchored-feature": "fallback : <anchored-fallback>",
   "anchored-fallback": "none | [ [ <dashed-ident> || <try-tactic~w> ] | <position-area-query> ]",
