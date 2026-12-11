@@ -1,7 +1,7 @@
 ---
 # cssints-0hs5
 title: 'The next release fails: graph-layout and machine-inspector have no trusted publisher'
-status: completed
+status: todo
 type: bug
 priority: high
 created_at: 2026-12-06T11:58:09Z
@@ -35,3 +35,17 @@ needed recreating, so `sh scripts/trust.sh --recreate` was not run (it revokes a
 
 The 0.51.0 release (the merged Version Packages PR #237, `81bf4cad`) publishes from CI with no token: the run reaches
 npm for every package, and what stops it is Sigstore's transparency log answering 500, not the trust connection.
+
+## Reopened (2026-12-11): @cssints/forms answered E404 on the 0.51.0 publish
+
+The trust *listing* says every package is connected, yet `npm publish` of `@cssints/forms@0.51.0` answers
+`E404: Not Found - PUT https://registry.npmjs.org/@cssints%2fforms` (the same answer a package with no trusted
+publisher gives), twice, while the other 34 publish through the same run. The laptop's npm session needs a fresh
+one-time password for `npm trust`, so the config cannot be read from here; the fix is the one this bean already
+names, from a terminal that can answer the OTP link:
+
+    npm login
+    npx -y npm@12.2.3 trust list @cssints/forms
+    sh scripts/trust.sh --recreate @cssints/forms
+
+Then rerun the release: `gh run rerun <id> --failed`.
