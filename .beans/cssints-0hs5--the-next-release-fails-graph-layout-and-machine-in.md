@@ -1,7 +1,7 @@
 ---
 # cssints-0hs5
 title: 'The next release fails: graph-layout and machine-inspector have no trusted publisher'
-status: todo
+status: completed
 type: bug
 priority: high
 created_at: 2026-12-06T11:58:09Z
@@ -49,3 +49,14 @@ names, from a terminal that can answer the OTP link:
     sh scripts/trust.sh --recreate @cssints/forms
 
 Then rerun the release: `gh run rerun <id> --failed`.
+
+## Resolved (2026-12-11)
+
+`@cssints/forms` was recreated by hand and `@cssints/forms@0.51.0` went out with its provenance attestation; all 35
+are on 0.51.0 and then on 0.52.0, and every tag exists. Two things this bean did not name:
+
+- The publish of forms reported "Successfully published" while the registry still answered 404 for a while; the
+  registry check after a run is the authority, not changesets' line.
+- The tag for `@cssints/forms@0.51.0` was refused to the bot (`csssky.yml` changed in the same release, and a tag
+  whose commit predates a workflow change needs the `workflows` permission); pushed by hand. RELEASING.md says so
+  now, under "A tag the bot cannot push is pushed by hand".
