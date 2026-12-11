@@ -1,11 +1,11 @@
 ---
 # cssints-0hs5
 title: 'The next release fails: graph-layout and machine-inspector have no trusted publisher'
-status: todo
+status: completed
 type: bug
 priority: high
 created_at: 2026-12-06T11:58:09Z
-updated_at: 2026-12-06T11:58:09Z
+updated_at: 2026-12-11T09:10:00Z
 ---
 
 0.50.0 was published by hand because CI stops at the first package without a trusted publisher: `@cssints/graph-layout` answered `E404` on `PUT`, and after it was published by hand, `@cssints/machine-inspector` answered the same. Both were published with the laptop's publish token, which cannot manage trust (`npm org ls`, `npm trust list` answer 403), so the connections were never created.
@@ -25,3 +25,13 @@ sh scripts/trust.sh --recreate @cssints/graph-layout @cssints/machine-inspector
 Then verify with the next release: CI publishes it, and `npm view <pkg> dist.integrity` shows a provenance attestation.
 
 Note: `npm trust` needs npm 12 (11.5.1 has no such command), and the local npm is 10.9.2.
+
+## Resolution (2026-12-11)
+
+Checked with a maintainer's session token (`npm trust list` answers 403 on the laptop's publish token): every one of
+the 35 released packages has a connection to `release.yml` of `alexeiaccio/css-in-ts-compiler` with
+`permissions: publish, stage publish`, `@cssints/graph-layout` and `@cssints/machine-inspector` included. Nothing
+needed recreating, so `sh scripts/trust.sh --recreate` was not run (it revokes and creates again).
+
+The 0.51.0 release (the merged Version Packages PR #237, `81bf4cad`) publishes from CI with no token: the run reaches
+npm for every package, and what stops it is Sigstore's transparency log answering 500, not the trust connection.

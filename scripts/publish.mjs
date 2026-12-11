@@ -7,9 +7,17 @@
 //
 //   node scripts/publish.mjs            # the publish (release:publish)
 //   node scripts/publish.mjs --check    # the classifier below, on fixtures, with no network
+//
+// npm's provenance writes to Sigstore's transparency log, and that log answers 500 under load: `changeset publish` then
+// stops after a couple of packages, and a rerun of the same batch gets a couple more. A TLOG failure is retried here,
+// with the registry asked again between attempts, so one release does not need fifteen reruns.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+
+const TLOG = /TLOG_CREATE_ENTRY_ERROR|unexpected result from transparency log/;
+const RETRIES = 15;
+const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15_000);
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -51,8 +59,11 @@ if (process.argv.includes("--check")) {
     staged: stagedOnly(staged),
     other: stagedOnly(other),
     none: stagedOnly("boom"),
+    tlog: TLOG.test(
+      "└ TLOG_CREATE_ENTRY_ERROR: error creating tlog entry - (500) unexpected result from transparency log",
+    ),
   };
-  const expected = { staged: true, other: false, none: false };
+  const expected = { staged: true, other: false, none: false, tlog: true };
   const ok = Object.keys(expected).every((k) => results[k] === expected[k]);
   process.stdout.write(`${JSON.stringify(results)}${ok ? "" : " — wrong"}\n`);
   process.exit(ok ? 0 : 1);
@@ -63,7 +74,9 @@ const packages = readdirSync(join(root, "packages"))
   .filter((dir) => existsSync(join(dir, "package.json")))
   .map((dir) => {
     const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    return manifest.private === true ? undefined : { name: manifest.name, version: manifest.version };
+    return manifest.private === true
+      ? undefined
+      : { name: manifest.name, version: manifest.version };
   })
   .filter((pkg) => pkg !== undefined);
 
@@ -91,17 +104,27 @@ process.stdout.write(`publishing ${left.length} of ${packages.length} packages\n
 // success is why a finished release once looked like a step that never ran.
 let output = "";
 let failed = false;
-try {
-  output = execFileSync("npx", ["changeset", "publish"], {
-    cwd: root,
-    stdio: ["inherit", "pipe", "pipe"],
-    encoding: "utf8",
-  });
-} catch (error) {
-  failed = true;
-  output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+for (let attempt = 1; ; attempt += 1) {
+  try {
+    output = execFileSync("npx", ["changeset", "publish"], {
+      cwd: root,
+      stdio: ["inherit", "pipe", "pipe"],
+      encoding: "utf8",
+    });
+    failed = false;
+  } catch (error) {
+    failed = true;
+    output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+  }
+  process.stdout.write(output);
+  if (!failed) break;
+  const still = await missing();
+  if (still.length === 0 || !TLOG.test(output) || attempt >= RETRIES) break;
+  process.stdout.write(
+    `the transparency log refused ${still.length}: trying the rest again in 15s (attempt ${attempt + 1} of ${RETRIES})\n`,
+  );
+  pause();
 }
-process.stdout.write(output);
 
 if (!failed) {
   process.stdout.write(`published ${left.length} of ${packages.length} packages\n`);
