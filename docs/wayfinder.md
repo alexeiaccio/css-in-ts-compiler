@@ -8395,3 +8395,39 @@ Measured: `packages/css-grammar/test/cases-queries.ts` 48 -> 54 cases, the same 
 error located at the call. `bun run bench`: css-grammar `empty.ts` 26755 unchanged (a query's grammar is only
 instantiated by a query), `queries.ts` 114128 -> 116500 (+2%), cssints `users.ts` 972395 unchanged; budget.json
 updated to the new `queries.ts` numbers.
+
+## Astro: sites in the ssr environment, a build that keeps its own server, and the frontmatter (2026-12-11)
+
+Reading Astro 7.5 (Vite 8.4) against the plugin: `vite.css.transformer: "lightningcss"` is already the pipeline
+cssints tests, so the mismatch was elsewhere. A real app showed three: `astro build` creates a dev server first to
+render the pages, and `configureServer` made the plugin take it as its evaluation server (own false), so the runner
+waited on that server's hot channel (`getBuiltins`, 60 s) and the evaluation timed out at 30 s; the CSS pair was
+captured once in `configResolved` from a config whose `vite:css` never ran `buildStart`, and `renderChunk` failed on
+an empty `cssModulesCache` for the prerender environment; and in dev Astro renders the page in the `ssr` environment,
+which was instrumented and never got the class names, so the HTML had `[object Object]`, and the sheet (loaded in the
+ssr graph) kept the `@layer` order alone because `reloadSheet` invalidated the client copy only. The page itself then
+showed the last gap: its frontmatter is not a module — the transform sees the template, `---` fences and all — so a
+site written there could never be a class.
+
+Chosen: one option, `astro: true`, which implies `evaluation.own` (an app that renders its HTML in the ssr environment
+in dev evaluates in the plugin's own server). `buildStart` starts that server in a build even when one was adopted
+(`!build || own`); `renderChunk` takes `vite:css` and `vite:css-post` from `ctx.environment.plugins`, the pair whose
+`buildStart` filled the cache; `reloadSheet` invalidates the sheet in every environment that loaded it. The frontmatter
+is split out of the template and goes through the same `instrument`/`clientTransform` as a module, parsed as TypeScript
+(`instrument` grew a `lang` argument), and spliced back between its fences: a call inside the template stays a call, and
+the text outside the fences is untouched. The evaluation imports `page.astro?cssints`, which the private server's
+transform answers with the instrumented frontmatter, so `evaluate` grew the key of the page beside the id to import
+(the registry and the sheet are keyed by the page, the import by the query). An `.astro` component the frontmatter
+imports is `export default {}` there: only the page's top level runs. A private server has no watcher, so `hotUpdate`
+invalidates the modules it evaluated for the changed file, and an edit of a style module re-runs the page.
+
+Limits: a call in the template itself (outside the fences) is not a site; a frontmatter that imports a framework virtual
+module (`astro:*`) cannot be evaluated in the private server; `.astro` files are only compiled when `astro: true`.
+
+Measured: `packages/cssints/test/astro/astro.mjs` (`bun run test:astro`) builds and serves a real Astro app on the
+tarballs: the prerendered HTML and the dev HTML carry `_1s47490 _1ob5z5m` / `_lwv8fg` for a module's sites and two
+classes for a page's frontmatter, the page's CSS has `padding: 2rem`, `padding: 3rem`, `background-color: red`,
+`display: flex`, `align-items: center` and `@layer _.a`, an edit of `alignItems("center")` to `"flex-start"` reaches the
+page (`align-items: flex-start`, the old class and rule gone), and nothing has `[object Object]`. `bun run test` in
+packages/cssints passes (its `test/devtools.mjs` expects a checkout without a built `@cssints/devtools`, which this one
+has from 2026-12-10), and `bun run typecheck` is clean over 190 files.

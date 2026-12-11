@@ -180,6 +180,7 @@
     "prepack": "node -e \"require('node:fs').cpSync('../../docs/API.md', 'docs/API.md')\"",
     "pack:tgz": "node ../../scripts/pack.mjs",
     "test:smoke": "node test/smoke/smoke.mjs",
+    "test:astro": "node test/astro/astro.mjs",
     "test:browsers": "node test/browsers.mjs",
     "prepublishOnly": "echo 'publish through the root release script: see RELEASING.md' && exit 1"
   },

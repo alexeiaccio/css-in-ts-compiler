@@ -117,12 +117,13 @@ const evaluateModule = Effect.fnUntraced(function* (
   runner: ModuleRunner,
   id: string,
   targets: Target[] | undefined,
+  key: string = id,
 ): Effect.fn.Return<Map<number, string>, MacroError | MemberError | EvalError> {
   const registry = yield* Registry;
   useTargets(targets); // the build's, for every support check of this evaluation
-  registry.sites.delete(id);
-  registry.nodes.delete(id);
-  forget(id);
+  registry.sites.delete(key);
+  registry.nodes.delete(key);
+  forget(key);
   registry.at = undefined;
   registry.files.clear();
   registry.gen++;
@@ -130,7 +131,7 @@ const evaluateModule = Effect.fnUntraced(function* (
   yield* Effect.tryPromise({
     try: () =>
       runner.import<{ __cssints_hoisted?: () => void }>(id).then((m) => m.__cssints_hoisted?.()),
-    catch: failureOf(id, registry),
+    catch: failureOf(key, registry),
   }).pipe(
     Effect.withSpan("cssints.runner.import", { attributes: { file: id } }),
     Effect.timeoutOrElse({
@@ -142,8 +143,8 @@ const evaluateModule = Effect.fnUntraced(function* (
           Effect.andThen(
             Effect.fail(
               new EvalError({
-                file: id,
-                message: `cssints: evaluating ${id} took more than ${LIMIT / 1000} seconds`,
+                file: key,
+                message: `cssints: evaluating ${key} took more than ${LIMIT / 1000} seconds`,
               }),
             ),
           ),
@@ -152,7 +153,7 @@ const evaluateModule = Effect.fnUntraced(function* (
   );
   // contrast checks, once the module and what it imports have made their themes
   yield* verifyChecks((c) => c.gen === registry.gen);
-  return registry.sites.get(id) ?? new Map();
+  return registry.sites.get(key) ?? new Map();
 });
 
 /**
@@ -164,8 +165,9 @@ export const evaluate = Effect.fn("cssints.evaluate")(function* <A, E>(
   id: string,
   whileLocked: (sites: Map<number, string>) => Effect.Effect<A, E>,
   targets?: Target[],
+  key: string = id,
 ): Effect.fn.Return<A, E | MacroError | MemberError | EvalError> {
   return yield* evalLock.withPermit(
-    evaluateModule(runner, id, targets).pipe(Effect.flatMap(whileLocked)),
+    evaluateModule(runner, id, targets, key).pipe(Effect.flatMap(whileLocked)),
   );
 });

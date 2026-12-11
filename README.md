@@ -67,6 +67,8 @@ export default {
 
 `tsconfig.json` is Solid's: `"jsx": "preserve"`, `"jsxImportSource": "@solidjs/web"`, `"types": ["vite/client"]`. Solid's `class` takes a string, an object or an array, so `cn` is not needed for the join: `class={[card, on() && p(4)]}` and `class={badge({ tone: tone() })}` work as in React. A site's arguments are still build-time values, so a signal goes in the condition or in a `cv` variant, not in `p(n())`. Under `vite dev` an edit of a component replaces it and resets its state below it (Solid's refresh); an edit of a style changes the class strings and the sheet with no reload.
 
+An app that renders its HTML on the server in dev — Astro — sets `cssints({ astro: true })`: a page's frontmatter is compiled like a module, and a `.ts` module the page imports works as everywhere. `packages/cssints/test/astro/astro.mjs` is the app this runs on (docs/API.md, "Astro: `astro: true`").
+
 ```tsx
 import { reset } from "@cssints/reset" with { type: "cssints" };
 import {

@@ -4513,6 +4513,42 @@ cssints({ exclude: ["**/packages/*/src/**", /\/vendor\//] });
 - **Nothing changes without it.** The default is no file excluded, so an app, a plugin package's own tests and the packages in `node_modules` behave as before, and a build pays one empty check per module. The attribute is not made the only marker: that would turn the forgotten-attribute error into a `css` that is `undefined` in the browser.
 - **An excluded file stays plain code.** If it also carries `with { type: "cssints" }` imports, it is not evaluated either; exclude only files that are not sites.
 
+### Astro: `astro: true` (decided 2026-12-11, cssints-astro)
+
+Astro renders every page in the `ssr` environment, in dev as well as in a build, and the browser never imports the page's
+frontmatter: a site in a module that only the page imports is never transformed as a client, so the HTML it renders has the
+call's value (`[object Object]`) instead of a class. `cssints({ astro: true })` turns on `evaluation.own` (the ssr environment
+is transformed as a client, and sites are evaluated in a server of the plugin's own) and compiles a page's frontmatter as well:
+
+```ts skip
+export default defineConfig({
+  vite: {
+    plugins: [cssints({ astro: true })],
+    css: { transformer: "lightningcss", lightningcss: { targets } },
+    build: { cssMinify: "lightningcss", cssTarget },
+  },
+});
+```
+
+- **The frontmatter is a module.** The block between the `---` fences is parsed as TypeScript, instrumented and evaluated,
+  and its sites are replaced in place; an `.astro` component the frontmatter imports is a stub during the evaluation, because
+  only the page's top level runs. A call in the template itself (outside the fences) is not a site: keep it in the
+  frontmatter or in a module the page imports.
+- **The private server resolves what the app resolves.** Aliases, ssr conditions and `noExternal` are copied from the app's
+  config (`evaluation.inline` adds names), so a frontmatter that imports a framework's virtual module (`astro:*`) cannot be
+  evaluated; a plain module of styles can.
+- **A build never evaluates in the app's server.** `astro build` creates a dev server first to render the pages, and the
+  plugin would take it in `configureServer`; a build starts its own instead, because the runner of that server answers no
+  request (`getBuiltins` waits until the transport times out).
+- **The CSS pair is the environment's own.** A build with several environments (Astro's `prerender` and `client`) hands the
+  sheet to that environment's `vite:css` and `vite:css-post`: Vite fills each instance's CSS module cache in its own
+  `buildStart`, so the config's first pair is not the one that can take it.
+- **An edit reaches the private server.** It has no watcher of its own: a dev server's `hotUpdate` invalidates the modules it
+  evaluated for that file, so a change of a style module re-runs the page's evaluation, and the sheet follows.
+- **Tested by** `packages/cssints/test/astro/astro.mjs` (`bun run test:astro`, not in `bun run test`: it builds, packs and
+  installs Astro): a real Astro app on the tarballs, `astro build` and `astro dev`, a module's sites and a page's frontmatter,
+  and an edit of a style module that reaches the page.
+
 ### Debugging: from a class to its call (dev source map, cssints-0a3p)
 
 In dev the sheet has a source map: each rule with a class points at the first `css.*` call that made the class, so Chrome's Styles pane names that file and line beside `._tlfnko` and opens it in Sources. Vite drops CSS maps in dev unless you turn them on:

@@ -55,10 +55,27 @@ export { instrument } from "./instrument.ts";
 export { addGlobal, addLayers, globalEntries, layerEntries, renderSheet } from "./sheet.ts";
 
 const FILE_RE = /\.(ts|tsx|js|jsx|mts|mjs)$/;
+const ASTRO = /\.astro$/;
+const ASTRO_QUERY = "?cssints";
 const VERSION = /[?&]v=\w+$/;
 const SHEET_IMPORT = "virtual:cssints.css";
 const SHEET_LIVE_IMPORT = "/@cssints/sheet.css";
 const SHEET = `\0${SHEET_IMPORT}`;
+const FRONTMATTER_OPEN = /^(?:\uFEFF)?---[^\S\r\n]*\r?\n/;
+const FRONTMATTER_CLOSE = /^---[^\S\r\n]*\r?$/m;
+const frontmatterOf = (code: string) => {
+  const open = FRONTMATTER_OPEN.exec(code);
+  if (!open) return undefined;
+  const start = open[0].length;
+  const rest = code.slice(start);
+  const close = FRONTMATTER_CLOSE.exec(rest);
+  const end = close ? close.index : rest.length;
+  return {
+    code: rest.slice(0, end),
+    start,
+    line: code.slice(0, start).split("\n").length - 1,
+  };
+};
 // A dependency's file is a site module only when it carries the attribute (cssints' own dist and most of node_modules
 // mention "cssints" without it): a package written on cssints, published with its attributes kept.
 const ATTRIBUTE = /type\s*:\s*["']cssints["']/;
@@ -149,14 +166,14 @@ const run = <A>(program: Effect.Effect<A, PluginError>) =>
   });
 
 // 1-based line, 0-based column of an offset, as Vite's `loc`.
-const lineCol = (text: string, offset: number) => {
+const lineCol = (text: string, offset: number, add = 0) => {
   let line = 1;
   let lineStart = 0;
   for (let i = text.indexOf("\n"); i !== -1 && i < offset; i = text.indexOf("\n", i + 1)) {
     line++;
     lineStart = i + 1;
   }
-  return { line, column: offset - lineStart };
+  return { line: line + add, column: offset - lineStart };
 };
 
 type Loc = ReturnType<typeof lineCol>;
@@ -243,6 +260,7 @@ export default function cssints({
   devtools = false,
   opencode = false,
   evaluation,
+  astro = false,
 }: {
   inner?: boolean;
   /**
@@ -268,8 +286,19 @@ export default function cssints({
    * then starts its own server with the app's aliases, conditions and `noExternal`. When that environment inlines everything
    * (`ssr.noExternal: true`), the list cannot be copied (CJS would break), so `inline` names what a framework needs inlined to
    * resolve its own builds: `["solid-js", "@solidjs/web"]` for Solid.
+   *
+   * `own: true` does the same for an app that renders its HTML on the server in dev, so the classes must be in the ssr
+   * environment too (Astro does): sites are evaluated in a server of the plugin's own, and the ssr environment gets the class
+   * names instead of the calls. Sites must then live in modules (`.ts`, `.tsx`), or in a page's frontmatter with `astro`.
    */
-  evaluation?: { readonly inline?: ReadonlyArray<string | RegExp> };
+  evaluation?: { readonly inline?: ReadonlyArray<string | RegExp>; readonly own?: boolean };
+  /**
+   * Astro. The pages are templates, not modules: `css.*` calls in a page's frontmatter are compiled here, from the block
+   * between the fences, and `.astro` components the frontmatter imports are stubs during the evaluation. It also turns on
+   * `evaluation.own`, because the page is rendered in the ssr environment in dev too. A call in the template itself (outside
+   * the frontmatter) is not one of these sites: keep them in the frontmatter or in a module it imports.
+   */
+  astro?: boolean;
 } = {}): Plugin[] {
   // an empty list would match everything as `include`
   const excluded = [exclude ?? []].flat().length ? createFilter(exclude) : () => false;
@@ -278,7 +307,6 @@ export default function cssints({
   let build = false;
   let root = process.cwd();
   let rootTargets: Target[] | undefined; // the browserslist config of `root`: the support checks of every evaluation
-  let cssPlugins: (Plugin | undefined)[] = []; // vite:css, vite:css-post: in build they take the sheet in renderChunk
   let resolveOf: Pick<InlineConfig, "resolve" | "environments"> = {}; // the app's, for the evaluation server of a build
   // Where modules are evaluated: the app's ssr environment, or a server of the plugin's own when that environment is not an
   // ssr one — a runner that resolves it with `browser` (vitest's browser mode does) serves its CJS dependencies as ESM and gets
@@ -319,11 +347,13 @@ export default function cssints({
   // Dev: the next request of the sheet loads it again, and the browser gets an HMR update.
   const reloadSheet = Effect.fnUntraced(function* () {
     yield* Effect.sync(() => {
-      const env = server?.environments.client;
-      const mod = env?.moduleGraph.getModuleById(SHEET);
-      if (!env || !mod) return;
-      env.moduleGraph.invalidateModule(mod); // as in hotUpdate: a sheet transform in flight is not cached
-      void env.reloadModule(mod);
+      if (!server) return;
+      for (const env of Object.values(server.environments)) {
+        const mod = env.moduleGraph.getModuleById(SHEET);
+        if (!mod) continue;
+        env.moduleGraph.invalidateModule(mod); // as in hotUpdate: a sheet transform in flight is not cached
+        void env.reloadModule(mod);
+      }
     });
   });
 
@@ -398,6 +428,7 @@ export default function cssints({
     env: ViteDevServer["environments"]["ssr"],
     warn: (w: Rollup.RollupLog) => void,
     watch: (file: string) => void,
+    { evalId = id, line = 0 }: { evalId?: string; line?: number } = {},
   ) {
     const recorded = Effect.fnUntraced(function* (sites: Map<number, string>) {
       let runtimes: string[] = [];
@@ -411,14 +442,14 @@ export default function cssints({
       return { sites, runtimes, files };
     });
     const { sites, runtimes, files } = parsed.sites.length
-      ? yield* evaluate(runner!, id, recorded, rootTargets).pipe(
+      ? yield* evaluate(runner!, evalId, recorded, rootTargets, id).pipe(
           Effect.ensuring(flushWarnings(warn, id, code)),
         )
       : yield* Effect.sync(() => forget(id)).pipe(Effect.andThen(recorded(new Map())));
     if (!build || buildMap || devtools === "build") {
       const at = new Map<string, Loc>();
       for (const [n, s] of parsed.sites.entries()) {
-        const loc = lineCol(code, s.start);
+        const loc = lineCol(code, s.start, line);
         for (const m of sites.get(n)?.matchAll(/_[\w-]+/g) ?? [])
           if (!at.has(m[0])) at.set(m[0], loc);
       }
@@ -427,7 +458,7 @@ export default function cssints({
         callsOf.set(
           id,
           parsed.sites.map((s, n) => ({
-            ...lineCol(code, s.start),
+            ...lineCol(code, s.start, line),
             classes: sites.get(n)?.match(/_[\w-]+/g) ?? [],
             text: code.slice(s.start, s.end),
           })),
@@ -456,7 +487,7 @@ export default function cssints({
     for (const decl of parsed.imp.decls) ms.remove(decl.start, decl.end);
 
     // Before the result is returned, so before Vite caches it (runner.qnt `depsOfKnown`); in flight, `inflight` stands in.
-    for (const dep of runnerDeps(env, id))
+    for (const dep of runnerDeps(env, evalId))
       (depsOf.get(dep) ?? depsOf.set(dep, new Set()).get(dep)!).add(id);
     for (const file of files) {
       const dep = normalizePath(resolve(file));
@@ -484,6 +515,28 @@ export default function cssints({
     });
   });
 
+  /**
+   * No runner HMR: its full-reload re-imports would run outside the evaluation lock. Stack traces are mapped when an error
+   * makes one: Vite's default turns on Node's source map cache, which reads the map of every module body at load (~3 ms
+   * each).
+   */
+  const runnerOf = (env: ViteDevServer["environments"]["ssr"]) => {
+    if (!runner || runner.isClosed())
+      runner = createServerModuleRunner(env, {
+        hmr: false,
+        sourcemapInterceptor: "prepareStackTrace",
+        evaluator: new DomEvaluator(),
+      });
+    return runner;
+  };
+
+  const invalidateEvaluation = (file: string) => {
+    if (!evaluator.own || !evaluator.server) return;
+    for (const env of Object.values(evaluator.server.environments))
+      for (const mod of env.moduleGraph.getModulesByFile(file) ?? [])
+        env.moduleGraph.invalidateModule(mod);
+  };
+
   const transform = Effect.fn("cssints.transform")(function* (
     ctx: Rollup.TransformPluginContext,
     code: string,
@@ -491,20 +544,47 @@ export default function cssints({
   ) {
     // Vite serves a dependency's file as `…/index.mjs?v=<hash>`; the engine knows it by its file.
     const id = url.replace(VERSION, "");
+    if (id.endsWith(ASTRO_QUERY) && ASTRO.test(id.slice(0, -ASTRO_QUERY.length))) {
+      const file = id.slice(0, -ASTRO_QUERY.length);
+      if (!astro || !inner) return undefined;
+      const fm = frontmatterOf(code);
+      const out = fm ? yield* instrument(fm.code, file, false, false, "ts") : null;
+      return out?.code ?? "export {}";
+    }
+    if (ASTRO.test(id)) {
+      if (inner) {
+        if (!astro) return undefined;
+        return "export default {};";
+      }
+      if (!astro || excluded(id) || ctx.environment.name === "client") return undefined;
+      const fm = frontmatterOf(code);
+      if (!fm) return undefined;
+      const parsed = yield* instrument(fm.code, id, true, !!devtools && !build, "ts");
+      if (!parsed) return undefined;
+      const env = evaluator.server!.environments.ssr;
+      runnerOf(env);
+      inflight.add(id);
+      const watch = (file: string) =>
+        build ? ctx.addWatchFile(file) : void server!.watcher.add(file);
+      const out = yield* clientTransform(fm.code, id, parsed, env, (w) => ctx.warn(w), watch, {
+        evalId: `${id}${ASTRO_QUERY}`,
+        line: fm.line,
+      }).pipe(Effect.ensuring(Effect.sync(() => inflight.delete(id))));
+      return code.slice(0, fm.start) + out.code + code.slice(fm.start + fm.code.length);
+    }
     if (!FILE_RE.test(id) || excluded(id)) return undefined;
+    const evaluated = ctx.environment.name === "ssr" && (inner || (!build && !evaluator.own));
     if (!marked(code, id)) {
       if (ctx.environment.name === "client") yield* drop(id);
       // The runner follows the imports of a module with sites, into components that have none: their JSX is inert as well.
       // That includes a dependency that ships `.jsx` (the Solid router behind its `solid` condition): this environment has
       // no framework plugin to compile it, and Vite's generic transform would ask for React's runtime, which an app on
       // another framework does not install.
-      return ctx.environment.name === "ssr" && (inner || !build) && /[jt]sx$/.test(id)
-        ? yield* inertJsx(code, id)
-        : undefined;
+      return evaluated && /[jt]sx$/.test(id) ? yield* inertJsx(code, id) : undefined;
     }
     // The ssr environment is where sites are evaluated: the dev server's, and the private server of a build (`inner`). The
     // ssr environment of a build (`vite build --ssr`, a terminal app for Bun) is an output, transformed as a client.
-    if (ctx.environment.name === "ssr" && (inner || !build)) {
+    if (evaluated) {
       const out = yield* instrument(code, id, false);
       if (out === null) return /[jt]sx$/.test(id) ? yield* inertJsx(code, id) : undefined;
       return /x$/.test(id) ? yield* inertJsx(out.code, id) : out.code;
@@ -514,16 +594,7 @@ export default function cssints({
     const parsed = yield* instrument(code, id, true, !!devtools && !build);
     if (!parsed) return undefined;
     const env = evaluator.server!.environments.ssr;
-    // No runner HMR: its full-reload re-imports would run outside the evaluation lock.
-    // Stack traces are mapped when an error makes one: Vite's default turns on Node's source map cache, which reads the map
-    // of every module body at load (~3 ms each).
-    if (!runner || runner.isClosed())
-      // closed by a timeout (evaluate.ts)
-      runner = createServerModuleRunner(env, {
-        hmr: false,
-        sourcemapInterceptor: "prepareStackTrace",
-        evaluator: new DomEvaluator(),
-      });
+    runnerOf(env);
     inflight.add(id);
     // dependsOn() files: watched by rollup in `vite build --watch`, by the dev server's watcher in dev (ctx.addWatchFile
     // there would make the file an import of the client module).
@@ -548,7 +619,7 @@ export default function cssints({
           server: { middlewareMode: true, watch: null, hmr: false },
           optimizeDeps: { noDiscovery: true },
           ...resolveOf,
-          plugins: [cssints({ inner: true, exclude })],
+          plugins: [cssints({ inner: true, exclude, astro })],
         }),
       catch: (cause) =>
         new HookError({
@@ -592,7 +663,10 @@ export default function cssints({
     chunk: Rollup.RenderedChunk,
   ): Effect.fn.Return<null, HookError> {
     if (inner || !Object.hasOwn(chunk.modules, SHEET)) return null;
-    const [css, cssPost] = cssPlugins;
+    const environmentPlugin = (name: string) =>
+      ctx.environment.plugins.find((p) => p.name === name) ??
+      ctx.environment.config.plugins.find((p) => p.name === name);
+    const [css, cssPost] = ["vite:css", "vite:css-post"].map(environmentPlugin);
     const text = yield* sheet();
     const via = (plugin: Plugin | undefined, code: string) =>
       Effect.tryPromise({
@@ -657,6 +731,7 @@ export default function cssints({
     modules: EnvironmentModuleNode[],
     type: "create" | "update" | "delete",
   ) {
+    yield* Effect.sync(() => invalidateEvaluation(file));
     if (env.name !== "client") return undefined;
     // A file that is gone leaves the sheet and the registry (its tokens, themes, kernels): no module will run it again.
     if (type === "delete") {
@@ -705,7 +780,10 @@ export default function cssints({
       if (!inner) rootTargets = Effect.runSync(targetsOf(undefined, root));
       // A dev server evaluates in its ssr environment, so with the app's aliases and conditions; a build's private server
       // gets them too (cssints-qnif).
-      evaluator.needed = config.environments.ssr?.resolve?.conditions?.includes("browser") === true;
+      evaluator.needed =
+        astro ||
+        evaluation?.own === true ||
+        config.environments.ssr?.resolve?.conditions?.includes("browser") === true;
       const ssr = config.environments.ssr?.resolve;
       resolveOf = {
         resolve: { alias: config.resolve.alias, dedupe: config.resolve.dedupe },
@@ -730,9 +808,6 @@ export default function cssints({
           },
         }),
       };
-      cssPlugins = ["vite:css", "vite:css-post"].map((n) =>
-        config.plugins.find((p) => p.name === n),
-      );
     },
     configureServer(s) {
       server = s;
@@ -753,7 +828,7 @@ export default function cssints({
     buildStart() {
       if (inner) return;
       if (build) forgetWarnings(); // `vite build --watch`: each build says its warnings
-      if (evaluator.server) return;
+      if (evaluator.server && (!build || evaluator.own)) return;
       return run(hook("vite.buildStart", root, startServer()));
     },
     buildEnd() {

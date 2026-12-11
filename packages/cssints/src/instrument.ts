@@ -472,8 +472,9 @@ export const instrument = Effect.fn("cssints.instrument")(function* (
   id: string,
   client: boolean = true,
   named: boolean = false,
+  lang?: "ts",
 ): Effect.fn.Return<Instrumented | null, ImportError> {
-  const { program } = parseSync(id, code);
+  const { program } = parseSync(id, code, lang ? { lang } : undefined);
   const imp = yield* findCssImport(program, code, id, client);
   if (!imp) return null;
   const sources = imp.decls.filter((d) => isCssints(d.source.value));
