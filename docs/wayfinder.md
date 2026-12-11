@@ -8421,8 +8421,9 @@ transform answers with the instrumented frontmatter, so `evaluate` grew the key 
 imports is `export default {}` there: only the page's top level runs. A private server has no watcher, so `hotUpdate`
 invalidates the modules it evaluated for the changed file, and an edit of a style module re-runs the page.
 
-Limits: a call in the template itself (outside the fences) is not a site; a frontmatter that imports a framework virtual
-module (`astro:*`) cannot be evaluated in the private server; `.astro` files are only compiled when `astro: true`.
+Limits: a call in the template itself (outside the fences) is not a site — a name imported with the attribute and used in
+an expression there is a located build error, not a `ReferenceError` at render; a frontmatter that imports a framework
+virtual module (`astro:*`) cannot be evaluated in the private server; `.astro` files are only compiled when `astro: true`.
 
 Measured: `packages/cssints/test/astro/astro.mjs` (`bun run test:astro`) builds and serves a real Astro app on the
 tarballs: the prerendered HTML and the dev HTML carry `_1s47490 _1ob5z5m` / `_lwv8fg` for a module's sites and two

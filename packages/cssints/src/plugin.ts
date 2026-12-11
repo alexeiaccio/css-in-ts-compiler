@@ -29,7 +29,7 @@ import type { ModuleRunner } from "vite/module-runner";
 
 import { verifyChecks } from "./contrast.ts";
 import { evaluate, DomEvaluator } from "./evaluate.ts";
-import { HookError, type PluginError, SiteMissingError } from "./errors.ts";
+import { HookError, MacroError, type PluginError, SiteMissingError } from "./errors.ts";
 import {
   instrument,
   runtimeImport,
@@ -75,6 +75,46 @@ const frontmatterOf = (code: string) => {
     start,
     line: code.slice(0, start).split("\n").length - 1,
   };
+};
+const closeOf = (text: string, open: number) => {
+  const i = { at: open };
+  const depth = { at: 0 };
+  while (i.at < text.length) {
+    const c = text[i.at]!;
+    if (c === "\\") i.at += 2;
+    else if (c === '"' || c === "'" || c === "`") {
+      const end = text.indexOf(c, i.at + 1);
+      if (end === -1) return -1;
+      i.at = end + 1;
+    } else {
+      if (c === "{") depth.at++;
+      else if (c === "}" && depth.at-- === 1) return i.at;
+      i.at++;
+    }
+  }
+  return -1;
+};
+const expressionsOf = (text: string) => {
+  const spans: Array<[number, number]> = [];
+  const i = { at: 0 };
+  while (i.at < text.length) {
+    const open = text.indexOf("{", i.at);
+    const close = open === -1 ? -1 : closeOf(text, open);
+    if (close === -1) return spans;
+    spans.push([open + 1, close]);
+    i.at = close + 1;
+  }
+  return spans;
+};
+const templateSite = (text: string, names: ReadonlySet<string>) => {
+  for (const [start, end] of expressionsOf(text)) {
+    const expr = text.slice(start, end);
+    for (const name of names) {
+      const at = expr.search(new RegExp(`(?<![\\w$])${name}(?![\\w$])`));
+      if (at !== -1) return { at: start + at, name };
+    }
+  }
+  return undefined;
 };
 // A dependency's file is a site module only when it carries the attribute (cssints' own dist and most of node_modules
 // mention "cssints" without it): a package written on cssints, published with its attributes kept.
@@ -296,7 +336,8 @@ export default function cssints({
    * Astro. The pages are templates, not modules: `css.*` calls in a page's frontmatter are compiled here, from the block
    * between the fences, and `.astro` components the frontmatter imports are stubs during the evaluation. It also turns on
    * `evaluation.own`, because the page is rendered in the ssr environment in dev too. A call in the template itself (outside
-   * the frontmatter) is not one of these sites: keep them in the frontmatter or in a module it imports.
+   * the frontmatter) is not one of these sites: keep them in the frontmatter or in a module it imports, and a name imported
+   * with the attribute that is used there is a build error at that name.
    */
   astro?: boolean;
 } = {}): Plugin[] {
@@ -561,6 +602,17 @@ export default function cssints({
       if (!fm) return undefined;
       const parsed = yield* instrument(fm.code, id, true, !!devtools && !build, "ts");
       if (!parsed) return undefined;
+      const end = fm.start + fm.code.length;
+      const imported = new Set(
+        parsed.imp.decls.flatMap((d) => d.specifiers.map((s) => s.local.name)),
+      );
+      const inTemplate = templateSite(code.slice(end), imported);
+      if (inTemplate)
+        return yield* new MacroError({
+          message: `cssints: \`${inTemplate.name}\` is imported with { type: "cssints" } and used in the template, which is not compiled: call it in the frontmatter (const cls = ...) and use cls`,
+          file: id,
+          offset: end + inTemplate.at,
+        });
       const env = evaluator.server!.environments.ssr;
       runnerOf(env);
       inflight.add(id);
@@ -570,7 +622,7 @@ export default function cssints({
         evalId: `${id}${ASTRO_QUERY}`,
         line: fm.line,
       }).pipe(Effect.ensuring(Effect.sync(() => inflight.delete(id))));
-      return code.slice(0, fm.start) + out.code + code.slice(fm.start + fm.code.length);
+      return code.slice(0, fm.start) + out.code + code.slice(end);
     }
     if (!FILE_RE.test(id) || excluded(id)) return undefined;
     const evaluated = ctx.environment.name === "ssr" && (inner || (!build && !evaluator.own));

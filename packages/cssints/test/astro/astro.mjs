@@ -220,5 +220,28 @@ ok(
 ok(!/align-items:\s*center/.test(hot), "the old rule has left the sheet", hot.slice(0, 1000));
 run(astro, ["dev", "stop"], app, true);
 
+// 5. a site or an imported name in the template is a build error, not a ReferenceError at render
+put(
+  "src/pages/bad.astro",
+  `---
+import { cn, css } from "cssints" with { type: "cssints" };
+const page = css.padding(8);
+---
+<html lang="en"><head><title>bad</title></head><body><main class={cn(page)}>x</main></body></html>
+`,
+);
+const bad = run(astro, ["build"], app, true);
+ok(bad.code !== 0, "a build-time import in the template fails the build");
+ok(
+  /used in the template, which is not compiled/.test(bad.out),
+  "the error says the template is not compiled",
+  bad.out.slice(-800),
+);
+ok(
+  /bad\.astro:5:/.test(bad.out),
+  "the error is located at the name in the template",
+  bad.out.slice(-800),
+);
+
 console.log(failed ? `\n${failed} failed` : "\nall ok");
 process.exit(failed ? 1 : 0);

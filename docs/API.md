@@ -4533,7 +4533,8 @@ export default defineConfig({
 - **The frontmatter is a module.** The block between the `---` fences is parsed as TypeScript, instrumented and evaluated,
   and its sites are replaced in place; an `.astro` component the frontmatter imports is a stub during the evaluation, because
   only the page's top level runs. A call in the template itself (outside the fences) is not a site: keep it in the
-  frontmatter or in a module the page imports.
+  frontmatter or in a module the page imports, and a name imported with the attribute and used there is a build error at that
+  name (the import has no binding in the template), not a `ReferenceError` at render.
 - **The private server resolves what the app resolves.** Aliases, ssr conditions and `noExternal` are copied from the app's
   config (`evaluation.inline` adds names), so a frontmatter that imports a framework's virtual module (`astro:*`) cannot be
   evaluated; a plain module of styles can.

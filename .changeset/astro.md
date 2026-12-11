@@ -10,7 +10,8 @@ server of the plugin's own, so the HTML has classes instead of `[object Object]`
 environment that loaded it too. A page's frontmatter, the block between the fenced `---` lines, is parsed as TypeScript,
 instrumented and evaluated like a module, and its sites are replaced in place; an `.astro` component the frontmatter imports
 is a stub during the evaluation, because only the page's top level runs. A call in the template itself (outside the fences)
-is not a site.
+is not a site: a name imported with the attribute and used in the template is a build error at that name, not a
+`ReferenceError` at render.
 
 A build no longer evaluates in a server the app made: `astro build` creates a dev server first to render the pages, and the
 plugin would take it; it starts its own instead. The sheet goes through the `vite:css` and `vite:css-post` of the environment
