@@ -1,5 +1,49 @@
 # @cssints/css-grammar
 
+## 0.51.0
+
+### Minor Changes
+
+- 46ca215: `@container anchored(fallback: …)` and `container-type: anchored` (CSS Anchor Positioning 2), and typed `attr()`
+  as a value of any property.
+  
+  - `css.container("anchored(fallback: flip-block)")` asks which `position-try-fallbacks` option the browser
+    applied, and `css.containerType("anchored")` makes the container it queries. The grammar comes from
+    `@webref/css` (the query) and the spec (the keyword); BCD warns `container-type: anchored` on a target that
+    lacks it (Chrome/Edge 143).
+  - `attr(data-w type(<length>), 10px)` is accepted in any property, beside `var()`, `env()` and `if()`: the call
+    and its `type()` are checked, the place it stands in is not — the browser drops a value of the wrong type at
+    computed-value time rather than at parse time. `attr()` inside `content` is unchanged.
+- 4c2843f: `@function` custom functions, and `--name(...)` calls as values of any property.
+  
+  - `customFn({ params: { "--x": "<length>" }, returns: "<length>", result: "calc(var(--x) * 2)" })` writes the
+    `@function` rule as a kernel of the modules that call it (`_.k`, `requires: css.at-rules.function`), and the call
+    `double("1rem")` is a value of any property. The name is a hash of the rule, so identical specs are one rule; the
+    `<syntax>`es, `result` against `returns`, and the arguments in order and count are checked.
+  - A `--name(...)` call is an arbitrary substitution function in css-mixins-1, so it joins `var()`, `env()`, `if()`
+    and typed `attr()` in the grammar: accepted wherever a value goes, checked by shape at the call site and by
+    `customFn()` where the rule is defined.
+- 82d3a24: DTCG composite token types: `gradient`, `fontFamily`, `border` and `transition`.
+  
+  - `gradient` is an image: `[{ color, position }]` becomes `linear-gradient(<color> <position>%, …)` and the token is a
+    `<image>` (`css.backgroundImage(t.gradient.fade)`), `@property` syntax `<image>` as any image token.
+  - `fontFamily` is a family list: `["Inter", "Helvetica Neue", "sans-serif"]` becomes `Inter, "Helvetica Neue", sans-serif`
+    (a name that is no identifier, or a CSS-wide keyword, is quoted). Ungrouped or a single string, it passes as written.
+  - `border` is `{ width, style, color }`, and `transition` is `{ duration, delay, timingFunction }`; each becomes the CSS
+    shorthand value (`1px solid #111`, `200ms cubic-bezier(0, 0, 0.3, 1) 0ms`).
+  - These three have no `@property` syntax of their own, so their rules are `syntax:"*"` and their typed value is `⟨*⟩`:
+    the types let such a token stand anywhere a value does, and the build checks the value it writes against the type's
+    grammar (`1px solid red` in `css.color()`, say, is a build error). `css.token.fontFamily/border/transition()` are the
+    same types for an initial value.
+  - `strokeStyle` and `typography` stay an error: a dash array with a line cap is no single CSS value, and a typography
+    token is its parts.
+- 4c2843f: `progress()` and `random()`, the CSS Values 5 math functions.
+  
+  `progress(no-clamp?, <a>, <b>, <c>)` is a number and `random(<--seed>?, <a>, <b>, <c>?)` has the kind of its arguments,
+  so `opacity("random(0.2, 0.8)")` and `width("calc(progress(0px, 10px, 100px) * 100px)")` compile. Both are math calls
+  in the twins (the count and the kind are checked at build time; the types take a math call as a number); the support
+  warnings come from `css.types.progress` and `css.types.random` in BCD.
+
 ## 0.50.0
 
 ### Patch Changes
