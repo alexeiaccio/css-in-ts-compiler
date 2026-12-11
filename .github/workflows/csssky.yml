@@ -49,10 +49,10 @@ jobs:
       # every suite here builds the app, and the app reads cssints/vite and the plugin packages from their dist
       # (AGENTS.md: everything that bundles a package runs build:packages first)
       - run: bun run build:packages
-      # The suites launch Playwright's Chromium by default, the one the workspace's `playwright-core` (1.65.2, chromium
-      # 1255) asks for. Not `bunx playwright`: apps/csssky does not depend on `playwright` itself, so bunx from the root
-      # fetches npm's latest (1.66 installed chromium 1259) and the pinned core finds no browser at all.
-      - run: node node_modules/playwright/cli.js install --with-deps chromium
+      # The browser of the catalog's `playwright`, the one the tests' `playwright-core` finds in node_modules/.bun.
+      # `bunx playwright` alone is npm's latest: 1.66 installed chromium 1259 while the pinned core wants 1255, and every
+      # browser test in csssky died on the missing executable.
+      - run: bunx playwright@$(node -p "require('./package.json').catalog.playwright") install --with-deps chromium
       # a page error or a console error fails these; so does anything the dev build reports as misuse (SETTLED_CLEANUP_UNOWNED)
       - name: The models, the settings, the build and HMR
         working-directory: apps/csssky
