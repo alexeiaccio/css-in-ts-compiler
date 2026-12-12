@@ -8,10 +8,13 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import accordionMeta, { Native as nativeAccordion } from "./accordion/accordion.stories.tsx";
+import checkboxMeta, { Native as nativeCheckbox } from "./checkbox/checkbox.stories.tsx";
 import dialogMeta, { Native as nativeDialog } from "./dialog/dialog.stories.tsx";
 import disclosureMeta, { Native as nativeDisclosure } from "./disclosure/disclosure.stories.tsx";
 import inputMeta, { UserInvalid as userInvalid } from "./input/input.stories.tsx";
 import meterMeta, { Native as nativeMeter } from "./meter/meter.stories.tsx";
+import radioMeta, { Native as nativeRadio } from "./radio/radio.stories.tsx";
+import sliderMeta, { Native as nativeSlider } from "./slider/slider.stories.tsx";
 import switchMeta, { Native as nativeSwitch } from "./switch/switch.stories.tsx";
 import textareaMeta, { AutoGrow as autoGrow } from "./textarea/textarea.stories.tsx";
 
@@ -101,6 +104,44 @@ describe("the native hosts (docs/hosts.md)", () => {
     expect(input.hasAttribute("switch")).toBe(true);
     await userEvent.click(input);
     expect(input.checked).toBe(true);
+  });
+
+  it("checkbox: <input type=checkbox> toggles by click and Space, and indeterminate is the property", async () => {
+    const root = mount(checkboxMeta, nativeCheckbox);
+    const box = root.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+    expect(box.checked).toBe(false);
+    await userEvent.click(box);
+    expect(box.checked).toBe(true);
+    box.focus();
+    await userEvent.keyboard(" ");
+    expect(box.checked).toBe(false);
+    box.indeterminate = true;
+    expect(box.matches(":indeterminate")).toBe(true);
+    expect(box.getAttribute("aria-checked")).toBeNull();
+  });
+
+  it("radio: one name is one group, and an arrow moves the checked one", async () => {
+    const root = mount(radioMeta, nativeRadio);
+    const dots = [...root.querySelectorAll<HTMLInputElement>("input[type=radio]")];
+    expect(dots.length).toBe(3);
+    expect(new Set(dots.map((dot) => dot.name))).toEqual(new Set(["native-plan"]));
+    expect(dots.filter((dot) => dot.checked).map((dot) => dot.value)).toEqual(["standard"]);
+    dots[0]!.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(dots[1]!.checked).toBe(true);
+  });
+
+  it("slider: <input type=range> is the slider — the value, the arrows, Home and End are the platform's", async () => {
+    const root = mount(sliderMeta, nativeSlider);
+    const range = root.querySelector<HTMLInputElement>("input[type=range]")!;
+    expect(range.value).toBe("40");
+    range.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(range.value).toBe("41");
+    await userEvent.keyboard("{End}");
+    expect(range.value).toBe("100");
+    await userEvent.keyboard("{Home}");
+    expect(range.value).toBe("0");
   });
 
   it("textarea: field-sizing grows the field with its content", async () => {
