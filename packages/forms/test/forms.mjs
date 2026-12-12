@@ -38,6 +38,7 @@ console.log(out);
 assert.match(transformed, /export const checkbox = "_forms-box _\w+( _\w+)*";/);
 assert.match(transformed, /export const radio = "_forms-dot _\w+( _\w+)*";/);
 assert.match(transformed, /export const rail = "_forms-rail _\w+( _\w+)*";/);
+assert.match(transformed, /export const flip = "_forms-lever _\w+( _\w+)*";/);
 assert.match(transformed, /export const range = "_forms-slider _\w+( _\w+)*";/);
 assert.match(transformed, /export const progress = "_forms-bar _\w+( _\w+)*";/);
 assert.ok(!transformed.includes("@cssints/forms"), transformed);
@@ -56,7 +57,7 @@ assert.notEqual(
 );
 assert.equal(
   out.match(/\{appearance:none/g)?.length,
-  3,
+  4,
   "one kernel per shape, shared by two theme instances",
 );
 
@@ -158,12 +159,42 @@ assert.ok(
   out,
 );
 
+// the flip: a track and a ::before thumb, and the thumb moves with justify-content, which is logical — no :dir block
+assert.ok(
+  out.includes(
+    "._forms-lever{appearance:none;box-sizing:border-box;margin:0;padding:calc(var(--forms-size) * .1);" +
+      "inline-size:calc(var(--forms-size) * 1.8);block-size:var(--forms-size);" +
+      "border:1px solid var(--forms-line);border-radius:var(--forms-size);" +
+      "background-color:var(--forms-surface);display:inline-flex;align-items:center;" +
+      "justify-content:flex-start;vertical-align:-.15em;cursor:pointer;" +
+      "transition:background-color 120ms,border-color 120ms}",
+  ),
+  out,
+);
+assert.ok(
+  out.includes(
+    '._forms-lever::before{content:"";display:block;aspect-ratio:1;block-size:100%;' +
+      "border-radius:calc(var(--forms-size) * .5);background-color:var(--forms-line);" +
+      "transition:background-color 120ms}",
+  ),
+  out,
+);
+assert.ok(
+  out.includes(
+    "._forms-lever:checked{background-color:var(--forms-accent);border-color:var(--forms-accent);" +
+      "justify-content:flex-end}",
+  ),
+  out,
+);
+assert.ok(out.includes("._forms-lever:checked::before{background-color:var(--forms-ink)}"), out);
+assert.ok(!out.includes("._forms-lever:dir"), "the flip's thumb is placed by a logical property");
+
 // a range and a progress are the engine's, tinted by the accent alone
 assert.ok(out.includes("._forms-slider{accent-color:var(--forms-accent)}"), out);
 assert.ok(out.includes("._forms-bar{accent-color:var(--forms-accent)}"), out);
 
 // forced colours: the platform's own control back, no image, no accent
-for (const marker of ["box", "dot", "rail"])
+for (const marker of ["box", "dot", "lever", "rail"])
   assert.ok(
     out.includes(
       `@media (forced-colors: active){._forms-${marker}{appearance:auto;background-image:none;accent-color:auto}}`,
@@ -197,6 +228,7 @@ for (const [name, file] of [
   ["checkbox", "checkbox.ts"],
   ["radio", "radio.ts"],
   ["switch", "rail.ts"],
+  ["flip", "flip.ts"],
   ["range", "range.ts"],
   ["progress", "progress.ts"],
 ]) {
@@ -209,6 +241,7 @@ console.table(bytes);
 // the shapes are small: a control is a rule and a handful of custom properties
 assert.ok(bytes.checkbox < 1400, `checkbox: ${bytes.checkbox} bytes`);
 assert.ok(bytes.switch < 1500, `switch: ${bytes.switch} bytes`);
+assert.ok(bytes.flip < 1500, `flip: ${bytes.flip} bytes`);
 assert.ok(bytes.range < 200, `range: ${bytes.range} bytes`);
 
 await server.close();

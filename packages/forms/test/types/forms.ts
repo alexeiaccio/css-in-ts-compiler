@@ -14,7 +14,7 @@ const sized = forms({
 });
 
 export const box: Style = f.checkbox();
-export const row = cn(f.radio(), f.switch(), sized.checkbox(), f.range(), f.progress());
+export const row = cn(f.radio(), f.switch(), f.flip(), sized.checkbox(), f.range(), f.progress());
 
 // @ts-expect-error the ink is required: the tick and the radio's dot are drawn in it
 export const missing = forms({ accent: "#0055ff", surface: "#ffffff", line: "#c4c4c4" });

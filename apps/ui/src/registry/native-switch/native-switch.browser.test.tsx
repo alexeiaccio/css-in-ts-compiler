@@ -152,6 +152,30 @@ it("draws a checkbox, a radio and a range from the same theme", async () => {
   expect(getComputedStyle(range).accentColor).toBe(accent);
 });
 
+it("draws the flip on a plain checkbox: a ::before thumb that crosses to the trailing side", async () => {
+  mount(() => <NativeControls />);
+  const flip = document.querySelector("input[role=switch]:not([switch])") as HTMLInputElement;
+  const other = document.querySelector("input[type=radio]") as HTMLInputElement;
+  const style = getComputedStyle(flip);
+  const thumb = getComputedStyle(flip, "::before");
+  expect(flip.type).toBe("checkbox");
+  expect(style.appearance).toBe("none");
+  expect(style.justifyContent).toBe("flex-start");
+  expect(style.display).toContain("flex");
+  expect(parseFloat(thumb.width)).toBeGreaterThan(0);
+  expect(parseFloat(style.width)).toBeCloseTo(1.8 * parseFloat(style.height), 1);
+  const accent = getComputedStyle(other).backgroundColor;
+  const off = thumb.backgroundColor;
+  expect(off).not.toBe(style.backgroundColor);
+  await userEvent.click(flip);
+  expect(flip.checked).toBe(true);
+  await vi.waitFor(() => expect(getComputedStyle(flip).backgroundColor).toBe(accent));
+  expect(getComputedStyle(flip).justifyContent).toBe("flex-end");
+  expect(getComputedStyle(flip, "::before").backgroundColor).not.toBe(off);
+  flip.disabled = true;
+  expect(getComputedStyle(flip).opacity).toBe("0.55");
+});
+
 it("turns on when clicked, and the host hears the turn", async () => {
   const turns: boolean[] = [];
   mount(() => <NativeSwitch onValueChange={(checked) => turns.push(checked)}>Wi-Fi</NativeSwitch>);

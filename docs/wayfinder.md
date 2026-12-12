@@ -8456,3 +8456,28 @@ Measured: `node test/scv.mjs` passes (a new fixture, `scv-anatomy.ts`, and an er
 line 6); `bun run typecheck` in packages/cssints is clean over 190 files. `bun run bench` (cssints budgets): `users.ts`
 969828 -> 972418 tsc (+2 590, +0.27%), `unused.ts` 53845 -> 54882 (+1 037, +1.9%), every other file within its budget;
 budget.json not re-baselined (the cost is the overload, not a deliberate change to `users.ts`).
+
+## A flip: the switch tinyshad draws, on a plain checkbox (2026-12-12)
+
+tinyshad's `ui/switch.tsx` is `<input type="checkbox" role="switch">` with `appearance: none`, a `::before` thumb
+(`aspect-ratio: 1; height: 100%`, the track's padding as the inset) and `justify-content: flex-end` when checked. It
+needs no `switch` attribute, no `hasNativeSwitch()`, no polyfill and no hydration decision: the class is the same on the
+server and in the browser. That is the answer to the limit `@cssints/forms`' README states for `switch()` — "render the
+switch on the client, or accept the mismatch".
+
+Chosen: `flip()` joins `switch()` rather than replacing it. `switch()` keeps the platform's own switch where it exists
+(Safari) and the rail with its drag where it does not; `flip()` always draws, so a design system that wants one look
+picks it. The `::before` technique was probed first in Chromium (the in-app browser, `appearance: none` on an input is a
+box that lays out its pseudo-elements): a 26 x 15 px control with a 9.75 px thumb, `::before` painted, and
+`justify-content` reading `flex-start` -> `flex-end` on a click with no `:dir` block (the main axis is logical; the
+rail's two `:dir(rtl)` rules are the price of a physical box-shadow offset). The flip has no drag: the platform's switch
+drags itself and the rail drags through `attachSwitchDrag`; a plain checkbox has neither.
+
+Limit: the kernel is `#lever`, not `#flip` — a kernel and a member share the scope's names (`forms: #flip and flip
+share a name: rename one`).
+
+Measured: `node test/forms.mjs` passes; the flip's class is 1 121 B of CSS (checkbox 1 335, rail 1 413, radio 795,
+range 89, progress 86 — the kernels are printed once for every theme instance). `apps/ui`'s `native-switch` browser test
+gained one case in Chromium: the pseudo thumb paints, the control is 1.8 : 1, `justify-content` flips to `flex-end`
+with the accent track and the ink thumb, `:disabled` fades — checked against the running site in the in-app browser as
+well (26.39 x 14.66 px, thumb 9.75 px, the same readings).

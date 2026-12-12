@@ -43,13 +43,14 @@ Every class goes on its own control: a plugin cannot style a descendant by type 
 `attr()`, not a selector), so there is no container to wrap a row, and the members are per element — the same reason
 `@cssints/headless` returns attribute objects per element.
 
-| Member       | Element                          | What it draws                                                                   |
-| ------------ | -------------------------------- | ------------------------------------------------------------------------------- |
-| `checkbox()` | `<input type="checkbox">`        | A box, the tick on `:checked`, a dash on `:indeterminate`, faded on `:disabled` |
-| `radio()`    | `<input type="radio">`           | A ring with a dot of the accent in it, on `:checked`                            |
-| `switch()`   | `<input type="checkbox" switch>` | A rail and a thumb, for engines that draw none (see below)                      |
-| `range()`    | `<input type="range">`           | `accent-color` alone                                                            |
-| `progress()` | `<progress>`                     | `accent-color` alone                                                            |
+| Member       | Element                                 | What it draws                                                                   |
+| ------------ | --------------------------------------- | ------------------------------------------------------------------------------- |
+| `checkbox()` | `<input type="checkbox">`               | A box, the tick on `:checked`, a dash on `:indeterminate`, faded on `:disabled` |
+| `radio()`    | `<input type="radio">`                  | A ring with a dot of the accent in it, on `:checked`                            |
+| `switch()`   | `<input type="checkbox" switch>`        | A rail and a thumb, for engines that draw none (see below)                      |
+| `flip()`     | `<input type="checkbox" role="switch">` | A track and a `::before` thumb, the same in every engine; no predicate          |
+| `range()`    | `<input type="range">`                  | `accent-color` alone                                                            |
+| `progress()` | `<progress>`                            | `accent-color` alone                                                            |
 
 ## The switch is a fallback
 
@@ -70,6 +71,25 @@ when it is on. `:dir(rtl)` mirrors both. The predicate lives on a subpath (`@css
 with the attribute is build-time and the engine removes it from the client. In SSR the predicate reads `false` on the
 server and `true` in a browser with the attribute, so the class the first paint carries and the class the browser wants
 differ: render the switch on the client, or accept the mismatch.
+
+## The flip: a switch that asks nothing
+
+`switch()` asks the platform and draws only where the platform draws nothing. `flip()` is the other choice: it always
+draws, so the server and the first paint agree and every engine shows the same control, with no predicate to call and no
+polyfill to load. The element is still a native checkbox with `role="switch"`; `appearance: none` lets a `::before` thumb
+be drawn on the input itself, `justify-content` carries it to the trailing side when checked, and its colour is `ink`
+over the accent track.
+
+```tsx
+<input type="checkbox" role="switch" class={css.cn(f.flip())} />
+```
+
+- **The thumb is placed logically.** `justify-content: flex-end` follows the writing direction, so `dir="rtl"` mirrors
+  the flip with no `:dir` block — the rail needs one because a box-shadow offset is physical.
+- **There is no drag.** Safari's own switch drags itself and the fallback rail drags through `attachSwitchDrag`; a plain
+  checkbox has neither, and the flip does not add one.
+- **Forced colours give the platform's checkbox back**, as they do for every other control here: the drawing goes and
+  the system's own box stays.
 
 ## The rail drag
 
@@ -134,7 +154,7 @@ of them replayed against the machine. The DOM is `apps/ui`'s `native-switch` bro
   range's track and thumb; the progress's bar where the engine has one.
 - **Ours**: the tick (an SVG in a custom property, so a host can swap the image: `--forms-tick`), the dash of
   `:indeterminate`, the dot of a radio (a box-shadow of `surface` leaving the accent in the middle), the rail of a
-  switch where the engine has none and its drag, and the `:disabled` state.
+  switch where the engine has none and its drag, the flip's thumb, and the `:disabled` state.
 - **Forced colours**: `appearance: auto` comes back, the image and the accent go (a `@media (forced-colors: active)` block),
   so Windows high contrast gets the platform's own controls rather than a drawing of one.
 

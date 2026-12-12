@@ -10,7 +10,7 @@ export interface Options {
   accent: Value;
   /** The box before it is checked, the thumb of a switch, the gap between a radio's dot and its ring. */
   surface: Value;
-  /** The unchecked border, and the track of a fallback switch. */
+  /** The unchecked border, the track of a fallback switch, the thumb of a flip. */
   line: Value;
   /** The ink on the accent: the tick of a checkbox and its dash, the dot of a radio. */
   ink: Value;
@@ -69,6 +69,19 @@ const RAIL =
   STATES +
   FORCED;
 
+const LEVER =
+  `&{appearance:none;box-sizing:border-box;margin:0;padding:calc(var(--_size) * .1);` +
+  `inline-size:calc(var(--_size) * 1.8);block-size:var(--_size);border:1px solid var(--_line);` +
+  `border-radius:var(--_size);background-color:var(--_surface);display:inline-flex;align-items:center;` +
+  `justify-content:flex-start;vertical-align:-.15em;cursor:pointer;` +
+  `transition:background-color 120ms,border-color 120ms}` +
+  `&::before{content:"";display:block;aspect-ratio:1;block-size:100%;border-radius:calc(var(--_size) * .5);` +
+  `background-color:var(--_line);transition:background-color 120ms}` +
+  `&:checked{background-color:var(--_accent);border-color:var(--_accent);justify-content:flex-end}` +
+  `&:checked::before{background-color:var(--_ink)}` +
+  STATES +
+  FORCED;
+
 const ACCENT = "&{accent-color:var(--_accent)}";
 
 const colours = (o: Options) =>
@@ -90,11 +103,13 @@ const define = (o: Options) =>
     "#box": { css: BOX },
     "#dot": { css: DOT },
     "#rail": { css: RAIL },
+    "#lever": { css: LEVER },
     "#slider": { css: ACCENT },
     "#bar": { css: ACCENT },
     checkbox: { args: [] },
     radio: { args: [] },
     switch: { args: [] },
+    flip: { args: [] },
     range: { args: [] },
     progress: { args: [] },
   })
@@ -105,6 +120,7 @@ const define = (o: Options) =>
       }),
       radio: () => ({ uses: ["dot"], decls: boxed(o) }),
       switch: () => ({ uses: ["rail"], decls: boxed(o) }),
+      flip: () => ({ uses: ["lever"], decls: boxed(o) }),
       range: () => ({ uses: ["slider"], decls: [["--_accent", text(o.accent)]] }),
       progress: () => ({ uses: ["bar"], decls: [["--_accent", text(o.accent)]] }),
     })
@@ -116,13 +132,15 @@ export type Forms = ReturnType<typeof define>;
 /**
  * The class of each native form control, drawn from the theme: `checkbox()` is an `<input type="checkbox">`,
  * `radio()` an `<input type="radio">`, `switch()` an `<input type="checkbox" switch>` where the engine does not
- * draw one, and `range()` and `progress()` set `accent-color` on an `<input type="range">` and a `<progress>`.
+ * draw one, `flip()` a switch drawn on a plain `<input type="checkbox" role="switch">` with a `::before` thumb,
+ * and `range()` and `progress()` set `accent-color` on an `<input type="range">` and a `<progress>`.
  * Every control keeps its native element: the form value, the label, the keyboard and the focus ring are the platform's.
- * Each class goes on its own control (`css.cn(f.checkbox())`), with `hasNativeSwitch()` deciding the switch. Call the
- * factory in a module of its own, imported with the attribute, and its members where the style is used (a definition
- * site, as `@cssints/fonts`' `font()`).
+ * Each class goes on its own control (`css.cn(f.checkbox())`), with `hasNativeSwitch()` deciding `switch()`. `flip()`
+ * needs no decision: it draws in every engine, so the server and the browser agree. Call the factory in a module of its
+ * own, imported with the attribute, and its members where the style is used (a definition site, as `@cssints/fonts`'
+ * `font()`).
  *
  * @param {Options} options the accent, the surface, the line and the ink, and optionally the corner and the square
- * @returns {Forms} the members `checkbox()`, `radio()`, `switch()`, `range()` and `progress()`
+ * @returns {Forms} the members `checkbox()`, `radio()`, `switch()`, `flip()`, `range()` and `progress()`
  */
 export const forms = (options: Options) => define(options);

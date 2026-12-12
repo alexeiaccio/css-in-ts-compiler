@@ -41,6 +41,10 @@ export const NativeControls = (props: { readonly class?: string }): JSX.Element 
     </label>
     <NativeSwitch>Wi-Fi</NativeSwitch>
     <label class={lab}>
+      <input type="checkbox" role="switch" class={css.cn(f.flip())} />
+      Reduce motion
+    </label>
+    <label class={lab}>
       <input type="range" min="0" max="100" value="40" class={css.cn(f.range())} />
       Volume
     </label>
