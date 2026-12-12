@@ -1,6 +1,6 @@
 {
   "name": "@cssints/forms",
-  "version": "0.52.0",
+  "version": "0.53.0",
   "description": "Native form controls for cssints: a checkbox, a radio, a switch where the engine has none, and the accent of a range and a progress, drawn from the theme",
   "license": "MIT",
   "repository": {
@@ -61,7 +61,7 @@
     "@quint-machine/core": "catalog:"
   },
   "peerDependencies": {
-    "cssints": "^0.52.0"
+    "cssints": "^0.53.0"
   },
   "engines": {
     "node": ">=22"

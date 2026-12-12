@@ -1,5 +1,14 @@
 # @cssints/reveal
 
+## 0.53.0
+
+### Patch Changes
+
+- Updated dependencies [f5662ea]
+- Updated dependencies [6cce4fe]
+  - cssints@0.53.0
+  - @cssints/motion@0.53.0
+
 ## 0.52.0
 
 ### Patch Changes

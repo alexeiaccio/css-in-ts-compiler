@@ -2,6 +2,41 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.53.0 (2026-12-12)
+
+### Minor changes
+
+- Astro: `cssints({ astro: true })` renders the classes in the pages Astro renders on the server, and compiles a page's
+  frontmatter as well.
+  
+  `astro: true` turns on `evaluation.own`: in dev, the ssr environment is transformed as a client and sites are evaluated in a
+  server of the plugin's own, so the HTML has classes instead of `[object Object]`, and the sheet is reloaded in the ssr
+  environment that loaded it too. A page's frontmatter, the block between the fenced `---` lines, is parsed as TypeScript,
+  instrumented and evaluated like a module, and its sites are replaced in place; an `.astro` component the frontmatter imports
+  is a stub during the evaluation, because only the page's top level runs. A call in the template itself (outside the fences)
+  is not a site: a name imported with the attribute and used in the template is a build error at that name, not a
+  `ReferenceError` at render.
+  
+  A build no longer evaluates in a server the app made: `astro build` creates a dev server first to render the pages, and the
+  plugin would take it; it starts its own instead. The sheet goes through the `vite:css` and `vite:css-post` of the environment
+  that builds it, not the pair of another config, whose CSS module cache was never filled. A dev server's `hotUpdate`
+  invalidates the modules the plugin's own server evaluated for the changed file, so an edit of a style module reaches the page
+  without a restart.
+  
+  Tested by `packages/cssints/test/astro/astro.mjs` (`bun run test:astro`): a real Astro app on the tarballs, `astro build` and
+  `astro dev`, a module's sites and a page's frontmatter, and an edit of a style module.
+- `flip()`: a switch drawn on a plain `<input type="checkbox" role="switch">`, with a `::before` thumb and a track, the
+  same in every engine. `switch()` still prefers the platform's own control and falls back to the rail; `flip()` asks the
+  platform nothing, so no predicate and no polyfill, the server and the first paint agree, and `justify-content` places the
+  thumb logically (RTL needs no block, unlike the rail's box-shadow). It has no drag: the platform's switch drags itself
+  and the rail drags through `attachSwitchDrag`, a plain checkbox does neither. Forced colours give the native checkbox
+  back, as for every control here.
+- `scv(anatomy)({ ... })` takes the slots from an anatomy: any object with `keys()`, such as Zag's
+  `createAnatomy("dialog").parts("trigger", "content")`. `slots` styles its parts, a part with no style is `""` in the
+  result, and a name the anatomy does not have is a type error and a build error at the call. A bare style variant is still
+  the `base` part. Nothing of the anatomy ships: the plugin reads `keys()` while it evaluates the call and writes the same
+  `__scv(...)` as any other `scv()`.
+
 ## 0.52.0 (2026-12-11)
 
 ### Minor changes
