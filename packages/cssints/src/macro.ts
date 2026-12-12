@@ -960,11 +960,19 @@ export const cv = (config: CvConfig) => {
 
 /** What scv(config) is while a module is evaluated: the function the browser gets, and the config as written. */
 interface ScvConfig {
-  slots: Record<string, SlotValue>;
+  slots?: Record<string, SlotValue>;
   variants?: Record<string, Record<string, SlotValue>>;
   defaultVariants?: Record<string, string | boolean>;
   compoundVariants?: Record<string, CssNode | string | boolean>[];
+  /** The parts an anatomy declared: every one is a slot, styled or not (`scv(anatomy)(config)`). */
+  parts?: readonly string[];
 }
+interface Anatomy {
+  keys(): readonly string[];
+}
+const isAnatomy = (v: ScvConfig | Anatomy): v is Anatomy =>
+  Predicate.hasProperty(v, "keys") && typeof v.keys === "function";
+
 interface ScvFn {
   (props?: Record<string, string | boolean | undefined>): Record<string, string>;
   __scv: ScvConfig;
@@ -980,13 +988,14 @@ const isBySlot = (v: SlotValue): v is Record<string, CssNode> =>
 // base, one that is a record is by slot; the values a slot has nothing for are left out, but every variant keeps its key,
 // which is what a compound matches the props on. `base` is the slot named base, when the config has one.
 const slotOf = (config: ScvConfig, slot: string, base: string | undefined) => {
+  const slots = config.slots ?? {};
   const variants = config.variants ?? {};
   const pick = (v: SlotValue) => {
     if (isNode(v)) return slot === base ? v : undefined;
     return isBySlot(v) ? v[slot] : v;
   };
   return {
-    base: config.slots[slot],
+    base: slots[slot],
     variants: Object.fromEntries(
       Object.entries(variants).map(([k, vs]) => [
         k,
@@ -999,7 +1008,7 @@ const slotOf = (config: ScvConfig, slot: string, base: string | undefined) => {
       // they are written (a name that is neither a variant nor a slot stays, and matches nothing, as in cv())
       const when = Object.fromEntries(
         Object.entries(rest).filter(
-          ([k]) => Object.hasOwn(variants, k) || !Object.hasOwn(config.slots, k),
+          ([k]) => Object.hasOwn(variants, k) || !Object.hasOwn(slots, k),
         ),
       );
       return { ...when, class: rest[slot] ?? (slot === base ? style : undefined) };
@@ -1011,7 +1020,14 @@ const slotOf = (config: ScvConfig, slot: string, base: string | undefined) => {
 // cv() config, so the rules are cv()'s: a variant wins over the base, a compound over both, and an overlap without
 // containment is a build error, per slot.
 const scvOf = Effect.fnUntraced(function* (config: ScvConfig, at?: At) {
-  const slots = Object.keys(config.slots);
+  const declared = config.slots ?? {};
+  for (const slot of Object.keys(declared))
+    if (config.parts !== undefined && !config.parts.includes(slot))
+      return yield* new MacroError({
+        message: `cssints: scv(anatomy) slots names ${slot}, which is not a part: ${config.parts.join(", ")}`,
+        ...at,
+      });
+  const slots = [...new Set(config.parts ?? Object.keys(declared))];
   const base = slots.includes("base") ? "base" : undefined;
   const variants = config.variants ?? {};
   for (const [k, vs] of Object.entries(variants))
@@ -1050,7 +1066,12 @@ const scvOf = Effect.fnUntraced(function* (config: ScvConfig, at?: At) {
 // During evaluation scv() is the function the browser will have, built from the config on its first call (one cv runtime
 // per slot), so a module that calls it at its top level works; the plugin replaces the site by `__scv({ <slot>: <cv
 // config>, ... })` for the client.
-export const scv = (config: ScvConfig) => {
+export const scv = (first: ScvConfig | Anatomy) =>
+  isAnatomy(first)
+    ? (config: ScvConfig) => assemble({ ...config, parts: first.keys() })
+    : assemble(first);
+
+const assemble = (config: ScvConfig) => {
   const built: ReturnType<typeof runtimeScv>[] = [];
   const build = () => {
     const exit = Effect.runSyncExit(scvOf(config));

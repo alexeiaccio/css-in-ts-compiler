@@ -2,7 +2,7 @@
 // `tsgo -p tsconfig.json` checks this file (`bun run typecheck`).
 import * as css from "cssints" with { type: "cssints" };
 import { bg, cn, color, fontSize, opacity, p, scv, width } from "cssints" with { type: "cssints" };
-import type { ScvConfig, ScvValue, Style } from "cssints";
+import type { Anatomy, ScvAnatomyConfig, ScvConfig, ScvValue, Style } from "cssints";
 
 export const button = scv({
   slots: { base: cn(p(2), color("white")), label: fontSize("1rem"), icon: width("1rem") },
@@ -77,3 +77,24 @@ export const only: string = plain().base;
 css.scv({ slots: { base: css.p(2) } });
 export const config: ScvConfig<Record<string, Style>> = { slots: { base: p(2) } };
 export const value: ScvValue<{ base: Style }> = p(1);
+
+// an anatomy names the slots: scv(anatomy)(config), every part a string, a part with no style included
+const anatomy = { keys: () => ["trigger", "content"] as const };
+export const dialog = scv(anatomy)({
+  slots: { trigger: p(2), content: bg("white") },
+  variants: { size: { sm: { trigger: p(1) }, lg: { content: p(4) } } },
+  defaultVariants: { size: "sm" },
+});
+export const parts: { trigger: string; content: string } = dialog({ size: "lg" });
+export const anatomyValue: Anatomy<"trigger" | "content"> = anatomy;
+export const anatomyConfig: ScvAnatomyConfig<"trigger" | "content"> = {
+  slots: { trigger: p(1) },
+};
+export const notAPart: ScvAnatomyConfig<"trigger" | "content"> = {
+  // @ts-expect-error a part that is not in the anatomy
+  slots: { title: p(1) },
+};
+// @ts-expect-error the props are still the variants'
+dialog({ size: "xl" });
+// @ts-expect-error and a part that is not there is still not a slot
+export const missingPart = dialog().title;

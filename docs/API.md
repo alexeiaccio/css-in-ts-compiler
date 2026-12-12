@@ -846,6 +846,38 @@ const card = scv({
 class of specificity, so the sheet's order still decides. `group("card")` with `within(hover, "card")` tells nested cards
 apart. A slot needs no dependency on another slot's value for this, which is why `scv()` takes no slot functions.
 
+#### `scv(anatomy)`: the parts come from an anatomy (decided 2026-12-12)
+
+An anatomy is any object with `keys()`, which is the shape `createAnatomy("dialog").parts("trigger", "content")` of Zag
+returns. Passed first, it names the slots, and the config is the one above without a slot list: `slots` may style any
+of its parts, and a part it does not name is still a slot whose class string is `""`.
+
+```ts
+import { bg, p, scv } from "cssints" with { type: "cssints" };
+
+const anatomy = { keys: () => ["trigger", "content", "title"] as const };
+
+const dialog = scv(anatomy)({
+  slots: { trigger: p(2), content: bg("white") },
+  variants: { size: { sm: { trigger: p(1) }, lg: { content: p(4) } } },
+  defaultVariants: { size: "sm" },
+});
+
+export const slots = dialog({ size: "lg" }); // { trigger: "...", content: "...", title: "" }
+```
+
+- **What the anatomy gives.** The slot list, once: `slots` is `Partial<Record<part, Style>>` and a variant value's record
+  is by part, so a name the anatomy does not have is a type error and a build error at the call (`cssints: scv(anatomy)
+  slots names title, which is not a part: trigger, content`). The result has every part, so a part with no style of its
+  own is `""` and not a missing key.
+- **Call it where it is written.** `scv(anatomy)({ ... })` is one site, and the plugin reads `keys()` while it evaluates
+  it; storing `const make = scv(anatomy)` and calling `make` elsewhere is not a site (as with `cv`).
+- **The bare style is still the `base` slot.** A variant value that is a style, and a compound's `class`, style the part
+  named `base`; an anatomy without one needs a record for those (`{ trigger: p(1) }`), as any `scv()` without `base`.
+- **Nothing extra ships.** The anatomy is read at build time: the module gets the same `__scv({ <part>: <cv config> })`
+  as any other `scv()`. The `data-*` attributes stay the anatomy's (`anatomy.build().trigger.attrs(uid)`), with the class
+  string beside them.
+
 ### Errors
 
 A bad value fails in the types, where the call is, and again at build time with the file and the place of the call, so the Vite overlay points at it. The types catch most of it.

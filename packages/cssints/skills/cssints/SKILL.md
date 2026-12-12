@@ -121,6 +121,10 @@ button({ size: "lg", disabled: true });
   class string of every slot (`{ base, label, icon }`). A variant value that is a style styles the `base` slot, a record
   by slot styles those slots (`{ base: p(4), label: fontSize("1.25rem") }`); in a compound, `class` is `base` and a slot's
   name styles that slot. The rules are `cv()`'s, per slot.
+- `scv(anatomy)({ ... })` takes the slots from an anatomy, any object with `keys()` (Zag's
+  `createAnatomy("dialog").parts("trigger", "content")`): `slots` styles its parts, a part without one is `""`, and a name
+  the anatomy does not have is a type and build error. A bare style is still the `base` part. Call it where it is written;
+  the anatomy is read at build time and nothing of it ships.
 
 ## Conditions and layers
 

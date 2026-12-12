@@ -88,6 +88,29 @@ export interface ScvConfig<
   /** Styles added when every value named here is active: `class` is the `base` slot, a slot's name styles that slot. */
   compoundVariants?: (CvProps<NoInfer<V>> & { class: Style } & Partial<Record<keyof S, Style>>)[];
 }
+/**
+ * The parts of a component, as an anatomy names them: `createAnatomy("dialog").parts("trigger", "content")`, Zag's
+ * shape, or anything with the same `keys()`.
+ */
+export interface Anatomy<T extends string = string> {
+  /** The names of the parts, in the order the anatomy declares them. */
+  keys(): readonly T[];
+}
+/**
+ * The config of `scv(anatomy)`: the parts are the anatomy's, so a part without a style is still a slot (and its class
+ * string is empty).
+ */
+export interface ScvAnatomyConfig<
+  T extends string,
+  V extends Record<string, Record<string, ScvValue<Record<T, Style>>>> = Record<never, never>,
+> {
+  /** The styles of the parts it styles; a part it does not name gets an empty class string. */
+  slots?: Partial<Record<T, Style>>;
+  variants?: V;
+  defaultVariants?: CvProps<NoInfer<V>>;
+  /** Styles added when every value named here is active: `class` is the `base` part, a part's name styles that part. */
+  compoundVariants?: (CvProps<NoInfer<V>> & { class: Style } & Partial<Record<T, Style>>)[];
+}
 
 /**
  * Merges styles into one class string. What is known at build time merges (the later property wins); a runtime value
@@ -208,12 +231,20 @@ export declare const cv: <V extends Record<string, Record<string, Style>> = Reco
 ) => (props?: CvProps<V>) => string;
 
 /** The plugin replaces the call by one runtime function per slot: `button({ size: "lg" })` gives each slot's classes. */
-export declare const scv: <
-  S extends Record<string, Style>,
-  V extends Record<string, Record<string, ScvValue<S>>> = Record<never, never>,
->(
-  config: ScvConfig<S, V>,
-) => (props?: CvProps<V>) => { [K in keyof S]: string };
+export declare const scv: {
+  /** `scv(anatomy)(config)`: the anatomy names the slots, so every part is one and a part without a style is `""`. */
+  <T extends string>(
+    anatomy: Anatomy<T>,
+  ): <V extends Record<string, Record<string, ScvValue<Record<T, Style>>>> = Record<never, never>>(
+    config: ScvAnatomyConfig<T, V>,
+  ) => (props?: CvProps<V>) => { [K in T]: string };
+  <
+    S extends Record<string, Style>,
+    V extends Record<string, Record<string, ScvValue<S>>> = Record<never, never>,
+  >(
+    config: ScvConfig<S, V>,
+  ): (props?: CvProps<V>) => { [K in keyof S]: string };
+};
 
 export declare const css: typeof import("./members.ts") & {
   cn: typeof cn;

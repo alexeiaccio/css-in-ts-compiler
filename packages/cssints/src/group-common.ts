@@ -17,6 +17,7 @@ export {
   within,
 } from "./types.ts";
 export type {
+  Anatomy,
   AttrOp,
   ClassValue,
   CvConfig,
@@ -27,6 +28,7 @@ export type {
   Part,
   PositionTry,
   QueryWrap,
+  ScvAnatomyConfig,
   ScvConfig,
   ScvValue,
   StateWrap,

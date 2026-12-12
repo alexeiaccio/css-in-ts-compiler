@@ -8432,3 +8432,27 @@ classes for a page's frontmatter, the page's CSS has `padding: 2rem`, `padding: 
 page (`align-items: flex-start`, the old class and rule gone), and nothing has `[object Object]`. `bun run test` in
 packages/cssints passes (its `test/devtools.mjs` expects a checkout without a built `@cssints/devtools`, which this one
 has from 2026-12-10), and `bun run typecheck` is clean over 190 files.
+
+## scv(anatomy): the parts come from an anatomy (2026-12-12)
+
+The slot list was written twice, once in the layout (`createAnatomy("dialog").parts("trigger", "content")` in Zag) and
+once in `scv({ slots })`, so the two could drift. The curried form reads the parts from the anatomy: an anatomy is any
+object with `keys()` (Zag's `AnatomyInstance` matches structurally), `slots` becomes `Partial<Record<part, Style>>`, and
+the result has every part — a part with no style is `""`, not a missing key.
+
+Chosen: `scv(anatomy)(config)` is one site. `scv`'s runtime checks `typeof first.keys === "function"`, and the evaluation
+stores `{ parts: anatomy.keys(), ...config }` in `__scv`, so `scvOf` validates `slots` against the parts (`cssints:
+scv(anatomy) slots names title, which is not a part: trigger, content`) and makes one cv config per part. Nothing of the
+anatomy ships: the client gets the same `__scv({ <part>: ... })` as before. Rejected: a bare style variant defaulting to
+the first part (magic; the `base` convention stays, and an anatomy without `base` writes records), and a second export
+(`scvAnatomy`) since it is the same recipe.
+
+The types are two overloads, anatomy first: `(anatomy) => <V>(config) => props fn`, so `V` is inferred from the config at
+the second call (a single-call signature would have had to fix `V` at `scv(anatomy)`). The config overload is last
+because TypeScript reports the last overload's diagnostics: with it first, every bad `compoundVariants` entry in the
+existing type test moved its error to the call's first line and left the `@ts-expect-error` on the entry unused.
+
+Measured: `node test/scv.mjs` passes (a new fixture, `scv-anatomy.ts`, and an error fixture, `scv-anatomy-slot.ts`, at
+line 6); `bun run typecheck` in packages/cssints is clean over 190 files. `bun run bench` (cssints budgets): `users.ts`
+969828 -> 972418 tsc (+2 590, +0.27%), `unused.ts` 53845 -> 54882 (+1 037, +1.9%), every other file within its budget;
+budget.json not re-baselined (the cost is the overload, not a deliberate change to `users.ts`).

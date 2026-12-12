@@ -141,5 +141,26 @@ const groupedConfig = JSON.parse(/__scv\((\{[\s\S]*?\n[\t ]*\})\)/.exec(grouped)
 assert.deepEqual(Object.keys(groupedConfig), ["base", "label"]);
 assert.equal(_scv(groupedConfig)({ size: "lg" }).label, groupedConfig.label.variants.size.lg);
 
+// scv(anatomy)(config): the anatomy's keys are the slots, and a part with no style is a slot with no classes
+const anatomyOut = await code("scv-anatomy.ts");
+assert.match(anatomyOut, /^import \{ _scv as __scv \} from /);
+const anatomyConfig = JSON.parse(/__scv\((\{[\s\S]*?\n[\t ]*\})\)/.exec(anatomyOut)[1]);
+assert.deepEqual(Object.keys(anatomyConfig), ["trigger", "content", "title"]);
+const anatomyParts = _scv(anatomyConfig)({ size: "lg" });
+assert.equal(anatomyParts.title, "", "a part with no style is a slot with no classes");
+assert.ok(anatomyParts.content.includes(anatomyConfig.content.variants.size.lg));
+assert.equal(anatomyParts.trigger, anatomyConfig.trigger.base, "size.lg styles the content only");
+
+// a slot the anatomy does not have is a build error at the call, naming the parts
+const anatomyMessage = await fails("scv-anatomy-slot.ts");
+assert.match(
+  anatomyMessage,
+  /scv\(anatomy\) slots names title, which is not a part: trigger, content/,
+);
+assert.equal(
+  (await client.transformRequest("/fixtures/scv-anatomy-slot.ts").catch((e) => e)).loc?.line,
+  6,
+);
+
 await server.close();
 console.log("scv ok");
