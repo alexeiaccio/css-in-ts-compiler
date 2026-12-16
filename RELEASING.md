@@ -105,6 +105,21 @@ Then wait for that pull request, add the package's trusted publisher right befor
 
 `packages/apg-specs` (`@cssints/apg-specs`) is the test oracle of the widgets and of `native/headless`, and it is published for consumers outside the repository that replay its scenarios against their own widgets. Its tarball carries data on purpose, which `release.mjs` allows by name (`shippedData`) and for this package only: `specs/` and `shared/` (the `.qnt` sources), `scenarios/` (the ported scenario JSON) and, in `dist/`, the generated models as `.json` (copied by `vp pack` from `src/*/*.model.generated.json`, published as `*.model.json`). The generated scaffolding (`*.scaffolding.generated.ts`) and the spec tests stay out. The subpath exports: `/scenario`, `/apg/<pattern>.bridge`, `/apg/<pattern>.model.json`, `/canvas/<machine>.bridge`, `/canvas/<machine>.model.json`, `/scenarios/{apg,canvas}/*.json`, `/specs/{apg,canvas}/*.qnt`, `/shared/*.qnt`. `effect` is a peer (`^4.0.0`), `@quint-machine/core` a dependency. In the repository `development` (vite, tsc) and `bun` (`bun test` of the native package's headless widgets, which live in `cssints-native` and cannot take `development`: it would switch `solid-js` to its dev build) point at `src/`.
 
+## `@cssints/middle-truncate` (2026-12-16, the 36th)
+
+The 36th of the group and new to npm: publish its first version by hand at the version in its manifest (0.52.0, the one
+the group is on npm with), then add its trusted publisher — publish first, then trust (`npm trust` validates the name
+against the registry). `release:check` stays red on the name until npm's packument appears (a couple of minutes after the
+version document does).
+
+```bash
+bun run release:check                                                              # stages packages/middle-truncate/.publish
+cd packages/middle-truncate/.publish && npm publish --access public --tag latest   # 0.52.0, from a terminal (npm login first)
+sh scripts/trust.sh --recreate @cssints/middle-truncate
+```
+
+Then merge the next "Version Packages" pull request within 2 days: CI publishes the group through the trusted publishers.
+
 ## First release, from the laptop
 
 You need an npm account that owns the organization `cssints` (it creates `@cssints/*`) and can publish the unscoped `cssints` (both names were free on 2026-10-10). Nothing below runs without you.

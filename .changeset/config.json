@@ -24,6 +24,7 @@
       "@cssints/machine-inspector",
       "@cssints/masonry",
       "@cssints/mcp",
+      "@cssints/middle-truncate",
       "@cssints/mise-en-mode",
       "@cssints/motion",
       "@cssints/placeholder",

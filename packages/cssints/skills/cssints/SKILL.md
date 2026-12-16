@@ -191,6 +191,7 @@ member returns a class string (or a value) that goes into `cn()`. Details and go
 | Balanced headings, no orphans               | `@cssints/balance`: `balance()`, `pretty()`                  |
 | Squircle corners                            | `@cssints/squircle`: `squircle().radius("24px")`             |
 | Masonry                                     | `@cssints/masonry`: `masonry().columns("12rem")`             |
+| Cut a long name in the middle               | `@cssints/middle-truncate`: `middleTruncate().end("12ic")`   |
 | Image placeholders from the image's colours | `@cssints/placeholder`: `backgroundImage(placeholder(path))` |
 | Loading skeletons in one phase              | `@cssints/skeleton`: `skeleton().radius("50%")`              |
 | Concentric radius, parent-relative colour   | `cssints/frame`: `frame()`; `cssints/surface`: `surface()`   |

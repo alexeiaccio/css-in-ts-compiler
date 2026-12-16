@@ -527,6 +527,17 @@
         "@modelcontextprotocol/sdk": "^1.32.2",
       },
     },
+    "packages/middle-truncate": {
+      "name": "@cssints/middle-truncate",
+      "version": "0.52.0",
+      "devDependencies": {
+        "cssints": "workspace:*",
+        "vite": "catalog:",
+      },
+      "peerDependencies": {
+        "cssints": "^0.52.0",
+      },
+    },
     "packages/mise-en-mode": {
       "name": "@cssints/mise-en-mode",
       "version": "0.52.0",
@@ -960,6 +971,8 @@
     "@cssints/masonry": ["@cssints/masonry@workspace:packages/masonry"],
 
     "@cssints/mcp": ["@cssints/mcp@workspace:packages/mcp"],
+
+    "@cssints/middle-truncate": ["@cssints/middle-truncate@workspace:packages/middle-truncate"],
 
     "@cssints/mise-en-mode": ["@cssints/mise-en-mode@workspace:packages/mise-en-mode"],
 

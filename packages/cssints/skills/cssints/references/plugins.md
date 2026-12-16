@@ -23,6 +23,12 @@ and `@cssints/ramp`, which are plain data. What the others share:
 **`@cssints/masonry`**: `masonry().columns("12rem").gap(4)`. `display: grid-lanes` where the browser has it (Safari
 26.4), CSS columns elsewhere (the order then runs down each column).
 
+**`@cssints/middle-truncate`**: `middleTruncate()` on the outer of three elements (a `data-name` on the outer and the inner
+one, `dir="auto"` on the text): the full name stays the text, and when it is wider than its row the visible line shows its
+start, `…` and its end. `.end("12ic")` sets the width kept at the end (a length, 12ch by default; `12ic` for CJK or
+emoji), `.roomy()` gives tight line-heights room. The row needs a width to shrink in (a `minmax(0, 1fr)` track or
+`min-width: 0`); do not set `display`, `height`, `overflow`, `white-space` or `line-break` on the element beside it.
+
 **`@cssints/fluid`**: `fontSize(fluid("1rem", "1.5rem", { from: "20rem", to: "80rem" }))`, a `clamp()` computed at
 build time; `fluid.container(...)` against the container's width. px or rem only. A range that fails WCAG 1.4.4
 (text resize) is a build error; `{ zoom: false }` for lengths that are not text.

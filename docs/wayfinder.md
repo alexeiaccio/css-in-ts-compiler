@@ -8481,3 +8481,31 @@ range 89, progress 86 — the kernels are printed once for every theme instance)
 gained one case in Chromium: the pseudo thumb paints, the control is 1.8 : 1, `justify-content` flips to `flex-end`
 with the accent track and the ink thumb, `:disabled` fades — checked against the running site in the in-app browser as
 well (26.39 x 14.66 px, thumb 9.75 px, the same readings).
+
+## `@cssints/middle-truncate`: middle truncation in CSS only, as a `scope()` plugin (2026-12-16)
+
+The technique (uzoway/css-middle-truncate, MIT): the name stays one text, a hidden `::before` and a hidden `::after`
+turned on its side (`writing-mode: vertical-lr`) measure it in a size container on the middle element, and when the
+name is wider than the row a `@container mt (orientation: portrait)` rule turns the visible text into a right-to-left
+paragraph whose `::before` is the name, `…` and the text, indented with `text-indent` so the line shows start, `…`,
+end. Nothing is split and nothing runs in JavaScript.
+
+Chosen: one package on `scope()` (`@cssints/middle-truncate`, 36th package of the fixed group): a raw kernel `#core`
+carrying the whole mechanism (pseudos, child combinators, a container query and `attr()` in `content` cannot be
+`css.*` styles) and a chain member `middleTruncate()` with `.end(<length>)` (`--middle-truncate-end`, default 12ch) and
+`.roomy()` (`box-sizing: content-box; padding-block: .25em; margin-block: -.25em` for tight line-heights). The right-to-left
+mirror and the narrow-row end-only case are in the core kernel; the markup contract (`data-name` on the outer and the
+inner element, `dir="auto"` on the text) is the README's, the same as the original demo. `requires` names six BCD keys
+(`container-type.size`, `content.alt_text`, `line-break.anywhere`, `text-orientation.sideways`,
+`writing-mode.vertical-lr`, `length.lh`), so older targets warn. A raw kernel derives no conflicts: the README says not to
+set `display`, `height`, `overflow`, `white-space` or `line-break` beside it in a `cn()`.
+
+Measured: `node test/middle-truncate.mjs` passes (the kernel's rules, the method classes, the media wrapper, three build
+errors, a Vite build whose LightningCSS keeps `content: attr(data-name) / ""` and `@container mt`); `bun run typecheck`
+clean over 2 files; `vp pack` 2.15 kB (1.02 kB gzip) and a 0.88 kB `.d.mts`. The kernel is 859 bytes of CSS (the core
+639 + rtl 67 + narrow 163 = 869 minified with `.mt`; `&` is two bytes shorter). Probed in Chromium through the in-app
+browser with the compiled sheet and the demo markup: a 369 px name in a 600 px row stays `direction: ltr` with no
+`::before`; in a 300 px row it becomes `rtl`, `::before` computes to `⁨<name>⁩…⁨`, `text-indent: 2.74px`; a 40 px name
+has no `::before`; in a 60 px row `::before` is the end only (`…\a`); `.end("12ic")` sets `--middle-truncate-end: 12ic`
+and the 200 px row shows the end only; `.roomy()` adds 3.5 px of padding-block (content-box) and -3.5 px of margin-block
+(20 -> 25 px tall).
