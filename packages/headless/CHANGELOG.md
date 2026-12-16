@@ -1,5 +1,11 @@
 # @cssints/headless
 
+## 0.53.0
+
+### Patch Changes
+
+- @cssints/machine@0.53.0
+
 ## 0.52.0
 
 ### Patch Changes
