@@ -1,5 +1,11 @@
 # cssints
 
+## 0.53.1
+
+### Patch Changes
+
+- @cssints/css-grammar@0.53.1
+
 ## 0.53.0
 
 ### Minor Changes
