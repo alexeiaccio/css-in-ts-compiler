@@ -8509,3 +8509,36 @@ browser with the compiled sheet and the demo markup: a 369 px name in a 600 px r
 has no `::before`; in a 60 px row `::before` is the end only (`…\a`); `.end("12ic")` sets `--middle-truncate-end: 12ic`
 and the 200 px row shows the end only; `.roomy()` adds 3.5 px of padding-block (content-box) and -3.5 px of margin-block
 (20 -> 25 px tall).
+
+## Catching the pure-JS elkjs fork: seeded sweeps, sifting and track order (2026-12-19)
+
+`steveruizok/elkjs` — a from-scratch JS rewrite of elkjs, 214 KB, EPL-2.0 OR GPL-3.0 — read against `@cssints/graph-layout`.
+It is not an oracle: on the six spec graphs it differs from ELK (y 15.333 against 17.5, the two-cycle's within-layer order
+swapped), and on a 60-node random graph default, `NONE`, `LAYER_SWEEP` and `MODEL_ORDER` all gave the same coordinates. It is
+not a runtime either (licence, 214 KB against our 127 KB unpacked). But its drawings had fewer crossings: on a 150-node
+random graph it drew 1 706 against our 4 319 (elk-rs, with the same pinned options, draws 1 786; the fork also ignores
+`MODEL_ORDER`, so its own layering differs). Our ordering was near ELK's (1 899 against 1 714) and the channel router added
+705 crossings on top of it.
+
+Two changes inside the existing contracts (never worse, zero drawn crossings on the six graphs, every property suite
+unchanged, clusters still blocks):
+
+- **Minimize.** Two structured forward/back sweeps from the model order, then eight seeded restarts (one end layer's blocks
+  shuffled, barycentres nudged by 0.07), each alternating direction until a sweep stops improving; exact crossings count via
+  a Fenwick tree per boundary (O(E log E), also replacing the quadratic `inversions` in `crossings`); then two-sided adjacent
+  swaps and single-slot sifting, both taking only moves that strictly lower crossings, in a deterministic order. Over the
+  1 000-graph bench corpus: 23 681 → 18 003 crossings (590 improved, 299 still cross), 268 µs a graph; 150n/225e 2 543 →
+  1 786 at 19.9 → 9.0 ms; 300n/450e 9 151 → 7 309 at 83.7 → 22.8 ms. Reducing the eight restarts to one still never adds a
+  crossing (19 124 crossings): depth is quality, not the contract.
+- **Track order.** Tracks in a channel were ordered by the height each edge leaves with, which makes two edges that do not
+  cross in the slots cross in the drawing whenever a vertical passes a neighbouring entry or exit. Each boundary now builds
+  the pairwise constraint from the vertical spans (a non-crossing pair with overlapping spans fixes which track is left),
+  topologically sorts it (midpoint tie-break, min-entering fallback on a cycle) and assigns tracks in that order. Drawn
+  crossings over the 120-graph routing corpus fell 168 → 20, equal to the layout's own 20, with bundled corridor pairs 5 → 1;
+  150n/225e 2 604 → 1 777 (schematic 1 786); 300n/450e 13 687 → 7 330. `test/routing.mjs` now asserts `drawn <= layout`.
+
+Measured against the same oracles (drawn crossings): 150n/225e ours 1 777, elk-rs 1 786, fork 1 706 (its own layering);
+300n/450e ours 7 330, elk-rs 9 004, fork 9 311. Timings at 300n: 22.8 ms against elk-rs 14.4 and fork 3.4. The graph-layout
+mutants of `scripts/oracle-gaps.mjs` follow the new fragments: `trials 8 → 1` survives (19 124 crossings), replacing the
+final guard with a reversed-slot layout is killed, and dropping the `blocks.sort` tie-break survives as an equivalent
+(stable sort).

@@ -285,6 +285,10 @@ assert.ok(
   swept.drawn <= modelOrder.drawn,
   `the sweep lowers the drawn crossings: ${swept.drawn} against ${modelOrder.drawn}`,
 );
+assert.ok(
+  swept.drawn <= swept.layout,
+  `the track order adds no crossing to the slots: ${swept.drawn} against ${swept.layout}`,
+);
 console.log(
   `${shapes.length} shapes and ${seeded.length} seeded graphs route cleanly: ` +
     `${swept.drawn} crossings in swept drawings against ${modelOrder.drawn} at the model order, ` +

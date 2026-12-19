@@ -49,29 +49,30 @@ layers apart becomes one dummy per layer it crosses, named `a>d@1` (the edge `a>
 `layers` and `ranks` are the nodes alone, in the order they take among those slots. Parallel edges are one line, because a
 drawing would show one.
 
-| Function                      | Phase                                                                 |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `breakCycles(graph)`          | reverse every edge that points backwards in model order               |
-| `assignLayers(graph, s?)`     | longest path from a source, or that layering with its edges shortened |
-| `orderSlots(graph, layerOf)`  | slots per layer: its nodes in model order, then the dummies           |
-| `layout(graph, options?)`     | all three, in that order                                              |
-| `minimizeCrossings(graph, l)` | barycentre sweeps and a greedy switch over those slots, never worse   |
-| `crossings(graph, layout)`    | crossing pairs, counted per layer boundary                            |
-| `label(graph, l, b, r, req)`  | one box per requested route, at the middle boundary it crosses        |
+| Function                      | Phase                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `breakCycles(graph)`          | reverse every edge that points backwards in model order                  |
+| `assignLayers(graph, s?)`     | longest path from a source, or that layering with its edges shortened    |
+| `orderSlots(graph, layerOf)`  | slots per layer: its nodes in model order, then the dummies              |
+| `layout(graph, options?)`     | all three, in that order                                                 |
+| `minimizeCrossings(graph, l)` | seeded sweeps, swaps and single-slot moves over those slots, never worse |
+| `crossings(graph, layout)`    | crossing pairs, counted per layer boundary                               |
+| `label(graph, l, b, r, req)`  | one box per requested route, at the middle boundary it crosses           |
 
-| Function                      | Phase                                                               |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `breakCycles(graph)`          | reverse every edge that points backwards in model order             |
-| `assignLayers(graph)`         | longest path from a source, over the already-broken graph           |
-| `orderSlots(graph, layerOf)`  | slots per layer: its nodes in model order, then the dummies         |
-| `layout(graph)`               | all three, in that order                                            |
-| `minimizeCrossings(graph, l)` | barycentre sweeps and a greedy switch over those slots, never worse |
-| `crossings(graph, layout)`    | crossing pairs, counted per layer boundary                          |
-| `label(graph, l, b, r, req)`  | one box per requested route, at the middle boundary it crosses      |
-| `clusterBoxes(graph, b, pad)` | one box per cluster: what it holds, grown by the padding            |
+| Function                      | Phase                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `breakCycles(graph)`          | reverse every edge that points backwards in model order                  |
+| `assignLayers(graph)`         | longest path from a source, over the already-broken graph                |
+| `orderSlots(graph, layerOf)`  | slots per layer: its nodes in model order, then the dummies              |
+| `layout(graph)`               | all three, in that order                                                 |
+| `minimizeCrossings(graph, l)` | seeded sweeps, swaps and single-slot moves over those slots, never worse |
+| `crossings(graph, layout)`    | crossing pairs, counted per layer boundary                               |
+| `label(graph, l, b, r, req)`  | one box per requested route, at the middle boundary it crosses           |
+| `clusterBoxes(graph, b, pad)` | one box per cluster: what it holds, grown by the padding                 |
 
 `minimizeCrossings` is a heuristic with a guarantee: the layout it returns is only used if it has fewer crossings than the
-one it was given, so composing it never costs a crossing.
+one it was given, so composing it never costs a crossing. Over the 1 000-graph bench corpus it leaves 18 003 crossings
+against 85 388 at the model order, 590 graphs improved and 299 still crossing.
 
 ## The second layering
 
@@ -135,26 +136,26 @@ A **self loop** (`a -> a`) is not a way to another layer: it leaves the layering
 graph with loops lays out exactly as the graph without them — and `route` draws it as a bracket on the node's right border. A
 skin that draws from the border midpoints needs a loop shape of its own; the engine's polyline is what such a shape follows.
 
-`route` is the channel router: every layer boundary is a channel, every edge crossing it gets a track of its own there
-(ordered by the height it leaves with, so two verticals never run on one line), the horizontals run at the slots' heights —
-which is how a long edge passes through its dummy — and a node's ports are **one anchor per edge** along its right border
-(outgoing) or left (incoming), evenly spaced and ordered by the height each edge leaves or arrives with, so two edges from one
-node never share their stem.
+`route` is the channel router: every layer boundary is a channel, every edge crossing it gets a track of its own there, the
+horizontals run at the slots' heights — which is how a long edge passes through its dummy — and a node's ports are **one anchor
+per edge** along its right border (outgoing) or left (incoming), evenly spaced and ordered by the height each edge leaves or
+arrives with, so two edges from one node never share their stem. Tracks are ordered so the drawing adds no crossing the slots
+do not already have: a pair whose vertical spans overlap constrains one track left of the other (passing the other's entrance
+pulls it right, covering the other's exit pulls it left), the constraints are sorted topologically, and a cycle falls back to
+the least-crossing order.
 Routes are axis-aligned polylines, monotone in x, they touch each boundary between their ends once, and none of them enters a
 box. Two routes can share a line only inside a channel, where lines bundling is what a subway map does: per-edge ports took
-that from 262 bundled corridor pairs on 120 random graphs to 5, and the per-edge lanes inside a channel are the next refinement
-(the octilinear strategy in `docs/research/edge-routing.md`). Drawn over swept layouts the routes cut the crossings to 168
-against 539 at the model order.
+that from 262 bundled corridor pairs on 120 random graphs to 1, with the track order keeping that one. Drawn over swept
+layouts the routes cut the crossings to 20 against 299 at the model order, the same 20 the slots already have.
 
 `route(graph, layout, boxes, { directions: 8 })` is the octilinear option, and `directions: 4` (the default) is the drawing
 above, unchanged. A channel's jog becomes one 45° segment from the edge's own track to the right when the height it has to
 change fits before the next layer's boxes; without that room it stays vertical. The bands stay horizontal at the slots' heights,
 so a long edge still passes through its dummy, and both stems stay horizontal, so a port is still a port. Over the 120-graph
-corpus that turns 96 of 365 jogs into diagonals (96 of 1 203 segments) and changes no bend at all: a jog is horizontal →
-diagonal → horizontal either way. What it buys is a cut corner, not a straighter line: total route length falls from 37 682 to
-37 200 px (1.3%) and the drawn crossings move from 168 to 174 (156 right-angle pairs plus 18 that touch a diagonal), while the
-bundled corridors fall from 5 to 4. On the specs' six graphs six of twelve jogs become diagonals, length falls from 907 to
-879 px and no crossing appears. The finding is that eight directions alone do not move a bend — it cuts a corner; the lattice
+corpus that turns 115 of 366 jogs into diagonals (115 of 1 204 segments) and changes no bend at all: a jog is horizontal →
+diagonal → horizontal either way. What it buys is a cut corner, not a straighter line: total route length falls from 36 018 to
+35 404 px (1.7%) and the drawn crossings move from 20 to 34, while the bundled corridor stays 1. On the specs' six graphs
+seven of thirteen jogs become diagonals, length falls from 973 to 940 px and no crossing appears. The finding is that eight directions alone do not move a bend — it cuts a corner; the lattice
 router below is the step that removes one.
 
 ## The second router
@@ -171,22 +172,21 @@ A path pays `length + bends·wBend + reused·wReuse + crossings·wCross`, where 
 through the same lattice edge in that channel and `crossings` counts the routes already drawn there that the move cuts. The
 edges are routed shortest first (port-to-port distance, ties by id), and the weight table carries what the earlier lines
 taught it. The sweep is the point: over the 120-graph corpus, `wReuse` 0, 2, 5, 10 with `wCross` 0, 5, 20 and `wBend` 20
-draws 2 crossings and 170 bundled corridor pairs at 0, 97 and 15 at 2, 112 and 4 at 5, 114 and 2 at 10 — so the per-line
+draws 0 crossings and 102 bundled corridor pairs at 0, 58 and 5 at 2, 61 and 2 at 5, 64 and 0 at 10 — so the per-line
 inflation **separates** lines rather than bundling them: a positive reuse cost buys a lane of its own, and the bundles are
-what routing shortest first with a free shared tile gives. `wCross` 20 is kept for the eight-direction case (13 crossings
-against 30 at 0 there), and the pair (0, 20) is the default. Over the same 120 drawings: the channel router draws 168
-crossings, 5 bundled pairs and 730 bends in 37 682 px; the lattice draws **2 crossings, 170 bundled pairs and 624 bends in the
-same 37 682 px**, in 506 µs a graph against 9, and the whole pipeline (layout, sweep, placement, routing) costs 546 µs
-against 58. Eight directions on the lattice bundle 77 pairs, bend 654 times, shorten the drawing to 35 599 px and draw 16
-crossings at 853 µs: a 5.5% shorter line for 14 more crossings and 230 more bends than the four-direction lattice. On the
-specs' six graphs the lattice takes picks 2, 4 and 6 from 8 bends to 4, 5 and 5 and draws no crossing either way. The large
+what routing shortest first with a free shared tile gives. The pair (0, 20) is the default. Over the same 120 drawings: the
+channel router draws 20 crossings, 1 bundled pair and 732 bends in 36 018 px; the lattice draws **0 crossings, 102 bundled
+pairs and 627 bends in the same 36 018 px**, in 246 µs a graph against 4.9, and the whole pipeline (layout, sweep, placement,
+routing) costs 318 µs against 41. Eight directions on the lattice bundle 61 pairs, bend 660 times, shorten the drawing to
+34 007 px and draw 5 crossings at 425 µs. On the specs' six graphs the lattice takes picks 2, 4 and 6 from 8 bends to 4, 5
+and 5 and draws no crossing either way. The large
 shapes sit at the frame's edge: the 200-node chain routes in 1.7–1.8 ms and the 200-node cycle in 5.4–6.9 ms, both inside a
 16.7 ms frame on this machine, while the dense 40 measured 15.8 and 18.1 ms on two runs, so it is not claimed as inside one.
 
 The honest finding is the bundle count and where it comes from. The lattice is a clear win on crossings, bends and bundled
 corridors over the channel router, but the crossing win is not the weight table's: it is the shortest-first order and the
 shared rows, which funnel routes into a corridor and draw it once. Positive `wReuse` — the inflation the research note
-describes — makes each line open another lane and puts the crossings back (97 at 2, 114 at 10), so it is an option, off by
+describes — makes each line open another lane and puts the crossings back (58 at 2, 64 at 10), so it is an option, off by
 default, for a drawing that wants parallel lines rather than one line. The lattice is also nine times the whole pipeline's
 cost, almost all of it A\*: an option, not the default. Edges that touch a cluster keep the channel router's path, so the
 border ports and the staircase are exactly what they were; self loops are the same bracket.
@@ -198,12 +198,11 @@ A cubic per bend replaces the corner, its control points on the two segments at 
 a circular arc; its tangent reach is at most half of each adjacent segment and its radius at most 8 px, so two bends sharing a
 segment cannot overlap and the route's ends do not move.
 
-Over the 8 shapes and 120 seeded graphs (1 232 bends) every bend is softened, the smallest radius is 0.833 px (a 1.7 px
-segment's half) and the cap 8, the drawing is 3.70% shorter (71 229 to 68 591 px) and at most 2.34 px from the polyline, and
-the drawn crossings fall from 249 to 237, one of the 128 drawings gaining one. Sampled with 16 chords per cubic and one per
-straight segment, the polyline's count is its analytic 168 on the corpus, so the two numbers are the same measurement. With
-`directions: 8` the same holds (502 bends, 1.29% shorter, 81 to 77), and over 60 clustered graphs 2 636 bends soften with
-every port and border unmoved. The curve costs `route` 36.25 → 56.88 µs a graph. Against elk-rs with
+Over the 8 shapes and 120 seeded graphs (1 234 bends) every bend is softened, the smallest radius is 0.250 px and the cap
+8, the drawing is 3.80% shorter (69 339 to 66 707 px) and at most 2.34 px from the polyline, and the drawn crossings hold at
+42, one of the 128 drawings worse. Sampled with 16 chords per cubic and one per straight segment, the polyline's count is its
+analytic 20 on the corpus, so the two numbers are the same measurement. With `directions: 8` the same holds (502 bends,
+1.27% shorter, 24 to 24), and over 60 clustered graphs 2 642 bends soften with every port and border unmoved. The curve costs `route` 36.25 → 56.88 µs a graph. Against elk-rs with
 `elk.edgeRouting: "SPLINES"` on the specs' six graphs, ELK draws 25 cubic segments for the 18 edges and 3 sampled crossings,
 this engine 24 fillets and 0: ELK chooses its own control points and this rounds the corridor the channel router chose, so
 the drawings differ rather than the numbers being a scoreboard.
@@ -216,12 +215,12 @@ At one boundary the labels are ordered by that y, ties by route id, and stacked 
 a label is pushed down by the one above it and never moves back up, which is one pass, no search, and no two labels can overlap.
 A loop has no boundary (`boundary: -1`) and gets a column beside its bracket.
 
-Over 120 random graphs at the swept layouts that places all 379 requested labels: 351 sit exactly at their ideal band and the
-stack moves the rest 0.68 px on average and 19.50 px at worst; 79 of the 119 boundaries carry two or more labels, the deepest
+Over 120 random graphs at the swept layouts that places all 379 requested labels: 368 sit exactly at their ideal band and the
+stack moves the rest 0.22 px on average and 15.17 px at worst; 79 of the 119 boundaries carry two or more labels, the deepest
 stack is 12, and the whole phase costs 10.36 µs a graph (against `route`'s 30.58 and `place`'s 32.74 over 1 000 graphs). A
-greedy first-fit that tries the ideal band and then steps down and up by a label and a gap places all 379 as well, but 342 at the
-ideal band, 1.94 px mean and 48.00 px worst — it buys 0.3 labels per 100 at 1.3 px of extra mean movement, which is why the
-engine has the one-directional stack and not the search.
+greedy first-fit that tries the ideal band and then steps down and up by a label and a gap places all 379 as well, but 362 at
+the ideal band, 1.10 px mean and 96.00 px worst — so the one-directional stack keeps 6 more labels at their band and 4.8×
+lower mean drift, which is why the engine has the stack and not the search.
 
 A **cluster** groups nodes under one box, one level deep: `graph.clusters` is `{ id, members }`, and the layering stays
 hierarchy-agnostic — every node takes its longest-path layer, member or not, which is ELK's `INCLUDE_CHILDREN` reading (one flat
@@ -240,9 +239,9 @@ at its own track, one per edge. `route` reports them as `borders: [{ cluster, po
 cluster's box while the edge crosses the cluster's columns.
 
 A graph with no clusters is untouched: the same layouts, placements and routes it had before this, so the suites print their
-old numbers (168 drawn crossings at the swept layouts, 5 bundled pairs, 96 diagonals, 379 labels). Over 5 hand-built shapes and
-120 random two-level graphs (902 nodes, 954 edges, 645 cross edges) the sweep with the blocks costs **507** crossings against
-385 for the same graphs flattened — the price of contiguity — and the corpus needs **10 pushes in one round** to clear every
+numbers (20 drawn crossings at the swept layouts, 1 bundled pair, 115 diagonals, 379 labels). Over 5 hand-built shapes and
+120 random two-level graphs (902 nodes, 954 edges, 645 cross edges) the sweep with the blocks costs **447** crossings against
+255 for the same graphs flattened — the price of contiguity — and the corpus needs **10 pushes in one round** to clear every
 box; 1 310 ports sit on 251 borders, at most 18 on one, and use 5.3% to 94.7% of its height. The phase costs, over 400 two-level
 graphs: layout 5.60 µs against 4.00 flattened, `place` 19.09 against 12.08, `route` 26.57 against 11.14. Against elk-rs with
 `hierarchyHandling: INCLUDE_CHILDREN` on the three-cluster fixture both engines put each cluster's members in their own columns

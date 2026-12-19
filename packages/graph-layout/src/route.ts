@@ -88,11 +88,96 @@ export const channels = (
   }));
 };
 
+interface BoundaryCrossing {
+  readonly id: string;
+  readonly yl: number;
+  readonly yr: number;
+}
+
+const spans = (low: number, high: number, value: number): boolean =>
+  (low < value && value < high) || (high < value && value < low);
+
+const pairCrossing = (before: BoundaryCrossing, after: BoundaryCrossing): number =>
+  (spans(before.yl, before.yr, after.yl) ? 1 : 0) + (spans(after.yl, after.yr, before.yr) ? 1 : 0);
+
+const orderOfBoundary = (
+  items: ReadonlyArray<BoundaryCrossing>,
+): ReadonlyArray<BoundaryCrossing> => {
+  const count = items.length;
+  if (count < 2) return items;
+  const after: number[][] = Array.from({ length: count }, () => []);
+  const entering: number[] = Array.from({ length: count }, () => 0);
+  for (let one = 0; one < count; one += 1) {
+    const first = items[one];
+    if (first === undefined) continue;
+    for (let two = one + 1; two < count; two += 1) {
+      const second = items[two];
+      if (second === undefined) continue;
+      const forward = pairCrossing(first, second);
+      const backward = pairCrossing(second, first);
+      if (forward === backward) continue;
+      if (forward < backward) {
+        after[one]?.push(two);
+        entering[two] = (entering[two] ?? 0) + 1;
+      } else {
+        after[two]?.push(one);
+        entering[one] = (entering[one] ?? 0) + 1;
+      }
+    }
+  }
+  const keyOf = (index: number): number => {
+    const item = items[index];
+    return item === undefined ? 0 : (item.yl + item.yr) / 2;
+  };
+  const placed = new Set<number>();
+  const ordered: number[] = [];
+  while (ordered.length < count) {
+    let pick = -1;
+    let pickEntering = Number.POSITIVE_INFINITY;
+    let pickKey = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < count; index += 1) {
+      if (placed.has(index)) continue;
+      const entry = entering[index] ?? 0;
+      const key = keyOf(index);
+      if (entry === 0 && pickEntering !== 0) {
+        pick = index;
+        pickEntering = 0;
+        pickKey = key;
+        continue;
+      }
+      if (
+        pickEntering !== 0 &&
+        (entry < pickEntering || (entry === pickEntering && key < pickKey))
+      ) {
+        pick = index;
+        pickEntering = entry;
+        pickKey = key;
+        continue;
+      }
+      if (entry === 0 && key < pickKey) {
+        pick = index;
+        pickKey = key;
+      }
+    }
+    if (pick < 0) break;
+    placed.add(pick);
+    ordered.push(pick);
+    for (const next of after[pick] ?? []) {
+      entering[next] = Math.max(0, (entering[next] ?? 0) - 1);
+    }
+  }
+  return ordered.flatMap((index) => {
+    const item = items[index];
+    return item === undefined ? [] : [item];
+  });
+};
+
 /**
  * Routes through the placement's channels: every layer boundary gets a channel, each edge crossing it gets its own track
- * there (ordered by the y it leaves with, so two verticals never share a line), the route crosses each layer in between at
- * its dummy's y — which the placement has already put in a gap between the boxes — and a node's ports are one anchor per edge
- * along the border, ordered by where each edge goes, so two edges from one node never share their stem.
+ * there (ordered along the crossing constraints their vertical spans put on each other, so the drawing adds no crossing the
+ * slots do not have), the route crosses each layer in between at its dummy's y — which the placement has already put in a
+ * gap between the boxes — and a node's ports are one anchor per edge along the border, ordered by where each edge goes, so
+ * two edges from one node never share their stem.
  *
  * With `directions: 8` a channel's jog may become a single 45° segment from the edge's track to the right, when the height it
  * has to change fits in the channel before the next layer's boxes. The bands stay horizontal at the slots' heights, so a long
@@ -168,36 +253,6 @@ export const route = (
 
   const { owner } = clusterIndexOf(graph);
   const routed = (options.router ?? "channels") === "lattice";
-  const tracks = new Map<string, number>();
-  if (!routed || owner.size > 0) {
-    const crossingsAt = new Map<number, Array<{ id: string; y: number }>>();
-    for (const { id, chain } of chains) {
-      for (let index = 0; index + 1 < chain.length; index += 1) {
-        const layer = layerOf.get(chain[index] ?? "");
-        if (layer === undefined) continue;
-        const list = crossingsAt.get(layer) ?? [];
-        list.push({ id, y: centreOf(chain[index + 1] ?? "") });
-        crossingsAt.set(layer, list);
-      }
-    }
-    for (const [boundary, crossings] of crossingsAt) {
-      crossings.sort((one, two) => one.y - two.y || one.id.localeCompare(two.id));
-      const channel = channelOf(boundary);
-      const width = channel.end - channel.start;
-      crossings.forEach((crossing, index) => {
-        tracks.set(
-          `${crossing.id}@${boundary}`,
-          clearOf(
-            channel.start + (width * (index + 1)) / (crossings.length + 1),
-            bordersAt,
-            channel,
-            bands,
-          ),
-        );
-      });
-    }
-  }
-
   /**
    * One anchor per edge on a node's border, evenly spaced between the corners and ordered by the height its edges leave
    * (right) or arrive (left) with; a node with one edge keeps the midpoint.
@@ -286,6 +341,37 @@ export const route = (
     }
     return ys;
   });
+
+  const tracks = new Map<string, number>();
+  if (!routed || owner.size > 0) {
+    const boundaryItems = new Map<number, Array<{ id: string; yl: number; yr: number }>>();
+    for (const [index, { id, source, target }] of chains.entries()) {
+      const from = layerOf.get(source) ?? 0;
+      const to = layerOf.get(target) ?? 0;
+      const ys = levels[index] ?? [];
+      for (let boundary = from; boundary < to; boundary += 1) {
+        const list = boundaryItems.get(boundary) ?? [];
+        list.push({ id, yl: ys[boundary - from] ?? 0, yr: ys[boundary - from + 1] ?? 0 });
+        boundaryItems.set(boundary, list);
+      }
+    }
+    for (const [boundary, items] of boundaryItems) {
+      const ordered = orderOfBoundary(items);
+      const channel = channelOf(boundary);
+      const width = channel.end - channel.start;
+      ordered.forEach((crossing, index) => {
+        tracks.set(
+          `${crossing.id}@${boundary}`,
+          clearOf(
+            channel.start + (width * (index + 1)) / (ordered.length + 1),
+            bordersAt,
+            channel,
+            bands,
+          ),
+        );
+      });
+    }
+  }
 
   const channelPoints = (index: number): ReadonlyArray<RoutePoint> => {
     const { id, source, target } = chains[index] ?? { id: "", source: "", target: "" };
