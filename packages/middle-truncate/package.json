@@ -1,6 +1,6 @@
 {
   "name": "@cssints/middle-truncate",
-  "version": "0.53.0",
+  "version": "0.53.1",
   "description": "Middle-truncate a name in CSS: keep both ends, cut the middle — a chain member of cssints/plugin scope()",
   "license": "MIT",
   "repository": {

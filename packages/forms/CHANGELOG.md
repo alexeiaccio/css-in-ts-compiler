@@ -1,5 +1,11 @@
 # @cssints/forms
 
+## 0.53.1
+
+### Patch Changes
+
+- @cssints/machine@0.53.1
+
 ## 0.53.0
 
 ### Minor Changes
