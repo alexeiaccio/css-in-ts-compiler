@@ -120,6 +120,21 @@ sh scripts/trust.sh --recreate @cssints/middle-truncate
 
 Then merge the next "Version Packages" pull request within 2 days: CI publishes the group through the trusted publishers.
 
+## `@cssints/evenlab` (2026-12-25, the 37th)
+
+The 37th of the group and new to npm: publish its first version by hand at the version in its manifest (0.53.0, the one
+the group is on npm with), then add its trusted publisher — publish first, then trust (`npm trust` validates the name
+against the registry). `release:check` stays red on the name until npm's packument appears (a couple of minutes after the
+version document does).
+
+```bash
+bun run release:check                                                          # stages packages/evenlab/.publish
+cd packages/evenlab/.publish && npm publish --access public --tag latest       # 0.53.0, from a terminal (npm login first)
+sh scripts/trust.sh --recreate @cssints/evenlab
+```
+
+Then merge the next "Version Packages" pull request within 2 days: CI publishes the group through the trusted publishers.
+
 ## First release, from the laptop
 
 You need an npm account that owns the organization `cssints` (it creates `@cssints/*`) and can publish the unscoped `cssints` (both names were free on 2026-10-10). Nothing below runs without you.

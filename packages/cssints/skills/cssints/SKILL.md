@@ -192,6 +192,7 @@ member returns a class string (or a value) that goes into `cn()`. Details and go
 | Squircle corners                            | `@cssints/squircle`: `squircle().radius("24px")`             |
 | Masonry                                     | `@cssints/masonry`: `masonry().columns("12rem")`             |
 | Cut a long name in the middle               | `@cssints/middle-truncate`: `middleTruncate().end("12ic")`   |
+| Colours with lightness = contrast           | `@cssints/evenlab`: `evenlch().l(0.44).c(0.2).h(258)`        |
 | Image placeholders from the image's colours | `@cssints/placeholder`: `backgroundImage(placeholder(path))` |
 | Loading skeletons in one phase              | `@cssints/skeleton`: `skeleton().radius("50%")`              |
 | Concentric radius, parent-relative colour   | `cssints/frame`: `frame()`; `cssints/surface`: `surface()`   |

@@ -321,6 +321,17 @@
         "solid-js": "^2.0.0",
       },
     },
+    "packages/evenlab": {
+      "name": "@cssints/evenlab",
+      "version": "0.53.0",
+      "devDependencies": {
+        "cssints": "workspace:*",
+        "vite": "catalog:",
+      },
+      "peerDependencies": {
+        "cssints": "^0.53.0",
+      },
+    },
     "packages/fluid": {
       "name": "@cssints/fluid",
       "version": "0.53.0",
@@ -943,6 +954,8 @@
     "@cssints/devtools": ["@cssints/devtools@workspace:packages/devtools"],
 
     "@cssints/ds": ["@cssints/ds@workspace:packages/ds"],
+
+    "@cssints/evenlab": ["@cssints/evenlab@workspace:packages/evenlab"],
 
     "@cssints/fluid": ["@cssints/fluid@workspace:packages/fluid"],
 

@@ -8542,3 +8542,32 @@ Measured against the same oracles (drawn crossings): 150n/225e ours 1 777, elk-r
 mutants of `scripts/oracle-gaps.mjs` follow the new fragments: `trials 8 → 1` survives (19 124 crossings), replacing the
 final guard with a reversed-slot layout is killed, and dropping the `blocks.sort` tie-break survives as an equivalent
 (stable sort).
+
+## `@cssints/evenlab`: Evenlab 0.1 in CSS only, a `scope()` plugin (2026-12-25)
+
+Link: <https://meetevenlab.vercel.app/> (Evenlab / Evenlch, 25 Dec 2026). Evenlab keeps CIELAB's L* (so one lightness is
+one luminance, and one WCAG contrast, across hues), fits two four-number tables to published experiments, adds a chroma
+squeeze (1.3 / (1 + 1.5 c)) and a hue correction. The project ships a JS library (18 kB gzipped), a CSS-only sheet, a
+PostCSS plugin and Python/GLSL/Color.js add-ons.
+
+Chosen: the CSS half as `@cssints/evenlab`, a `scope()` plugin (the 37th package of the fixed group): a raw kernel
+`#core` (23 `@property` number rules, the `calc()` conversion, the fit toward gray at the same luminance, Display P3's
+limits under `@media (color-gamut: p3)`, and `--evenlab-text` white below .4937 and black above) and a chain member
+`evenlch()` with `.l()`, `.c()`, `.h()`, `.alpha()` setting the four inherited numbers. The original
+`*, ::before, ::after, ::backdrop` selector is scoped to `&, &::before, &::after, &::backdrop, & *, & *::before, & *::after`
+so a number set in plain CSS inside the member's element recomputes there; the outputs are `--evenlab-color` and
+`--evenlab-text`, read with `css.var(...)`. `requires`: `@property`, `color()`, `sin`, `cos`, `pow`, `exp` (Chrome 120,
+Firefox 128, Safari 16.4); the default Chrome 109 targets get five warnings (`@property` alone is older). The JS library
+(`shades`, `gradient`, `chartColors`, `deltaE`, `gamutMap`) is not ported. The kernel was transformed mechanically from
+the fetched `evenlab.css`, and the two strings in `src/index.ts` hashed identical to the transform (1770 chars of
+`@property`, 2609 of rules) — no hand copying.
+
+Measured: `node test/evenlab.mjs` passes (the kernel rules, the method classes, two methods inside `hover`, the
+`css.var` reads, 5 support warnings, 4 build errors, a Vite build that keeps `@property`, `color(srgb-linear calc(...))`
+and the P3 media query); `bun run typecheck` clean over 2 files; `vp pack` 5.89 kB `index.mjs` (1.60 kB gzipped) and
+1.41 kB `.d.mts`. A sheet with the kernel is 5938 bytes (the 23 `@property` rules 1931 B, the `_.k` block 3542 B).
+Probed in Chromium through the in-app browser with the compiled sheet: twelve hues at `l` .49, `c` .2 all have
+luminance .1759 and white text at 4.65 : 1; `l` .44, `c` .2 at hues 258 and 25 have luminance .1384 and 5.57 : 1; `l`
+.5 turns the text black (4.68 : 1); `l` .5, `c` .5 at hue 258 starts at linear [-.038, .099, 1.686], is fitted
+(`--evenlab-ev-fit` .543371) to [.063, .138, 1] and keeps luminance .1842; `alpha` .5 gives
+`color(srgb-linear ... / 0.5)`.

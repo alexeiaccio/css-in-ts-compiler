@@ -29,6 +29,12 @@ start, `…` and its end. `.end("12ic")` sets the width kept at the end (a lengt
 emoji), `.roomy()` gives tight line-heights room. The row needs a width to shrink in (a `minmax(0, 1fr)` track or
 `min-width: 0`); do not set `display`, `height`, `overflow`, `white-space` or `line-break` on the element beside it.
 
+**`@cssints/evenlab`**: `evenlch().l(0.44).c(0.2).h(258)` (and `.alpha()`): Evenlab 0.1 computed in CSS with
+`@property` numbers and `calc()`. One lightness is one contrast in every hue; a chroma the screen cannot show is fitted
+at the same lightness. Read `css.var("--evenlab-color")` (a `color(srgb-linear …)`) and `css.var("--evenlab-text")`
+(black or white, >= 4.5 : 1). The numbers inherit; a method goes inside a condition. Chrome 120, Safari 16.4, Firefox
+128 and later; no fallback below that.
+
 **`@cssints/fluid`**: `fontSize(fluid("1rem", "1.5rem", { from: "20rem", to: "80rem" }))`, a `clamp()` computed at
 build time; `fluid.container(...)` against the container's width. px or rem only. A range that fails WCAG 1.4.4
 (text resize) is a build error; `{ zoom: false }` for lengths that are not text.
