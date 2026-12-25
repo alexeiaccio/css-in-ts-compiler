@@ -2,6 +2,32 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.54.0 (2026-12-25)
+
+### Minor changes
+
+- `evenlch()`: Evenlab 0.1 in CSS only, a chain member of `cssints/plugin` `scope()`. The kernel is 23 `@property`
+  numbers and `calc()`s (the original `evenlab.css`, MIT, Copyright (c) 2026 The Evenlab authors, ported and namespaced)
+  and computes `--evenlab-color` (a `color(srgb-linear … / alpha)`, fitted at the same luminance; Display P3's limits on a
+  wide-gamut screen) and `--evenlab-text` (white below lightness .4937 and black above, at least 4.5 : 1). `l`, `c`, `h`
+  and `alpha` set the four numbers, each once, in any order; they inherit, so a parent's hue reaches everything inside
+  and a method goes inside a condition. Chrome 120, Safari 16.4, Firefox 128 and later (`requires` warns for the six
+  features). No JavaScript.
+
+### Patch changes
+
+- `@cssints/graph-layout`: the sweep and the channel router catch up with ELK-grade drawings, with no API change.
+  
+  - `minimizeCrossings` runs two structured sweeps plus eight seeded restarts (a block-shuffled end layer, 0.07 noise on the
+    barycentres), counts crossings with a Fenwick tree per boundary instead of pairwise inversions, then polishes with
+    two-sided adjacent swaps and single-slot sifting, taking only strict improvements and keeping cluster blocks. Over the
+    1 000-graph bench corpus it leaves **18 003** crossings against 23 681 before (85 388 at the model order), 590 graphs
+    improved; on a 150-node random graph 2 543 → 1 786 and 19.9 → 9.0 ms, on 300 nodes 9 151 → 7 309 and 83.7 → 22.8 ms.
+  - `route` orders every channel's tracks by the constraint a pair of vertical spans puts on them (topological sort, cycle
+    falls back to the least-crossing order) instead of by the height each edge leaves with, so the drawing adds no crossing
+    to the layout's. Drawn crossings over the 120-graph routing corpus: 168 → 20 (bundled corridor pairs 5 → 1); over
+    150-node / 300-node random graphs 2 604 → 1 777 and 13 687 → 7 330. `crossings` itself is O(E log E) now.
+
 ## 0.53.0 (2026-12-16)
 
 ### Minor changes
