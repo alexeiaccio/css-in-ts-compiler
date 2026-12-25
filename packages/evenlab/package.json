@@ -1,7 +1,7 @@
 {
   "name": "@cssints/evenlab",
   "version": "0.54.0",
-  "description": "Evenlab 0.1 in CSS only: a colour space where one lightness is one contrast, as a chain member of cssints/plugin scope()",
+  "description": "Evenlab 0.1 for cssints: a colour space where one lightness is one contrast — the CSS-only sheet as a scope() member, and the colour maths (shades, gradient, chartColors, deltaE, gamutMap) on ./color",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,6 +23,14 @@
       },
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
+    },
+    "./color": {
+      "development": {
+        "types": "./src/color.ts",
+        "default": "./src/color.ts"
+      },
+      "types": "./dist/color.d.mts",
+      "default": "./dist/color.mjs"
     }
   },
   "publishConfig": {
@@ -30,6 +38,10 @@
       ".": {
         "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
+      },
+      "./color": {
+        "types": "./dist/color.d.mts",
+        "default": "./dist/color.mjs"
       }
     },
     "access": "public",
@@ -37,7 +49,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "test": "node test/evenlab.mjs",
+    "test": "node test/evenlab.mjs && node test/color.mjs",
     "typecheck": "node ../../scripts/typecheck.mjs",
     "pack:tgz": "node ../../scripts/pack.mjs",
     "prepublishOnly": "echo 'publish through the root release script: see RELEASING.md' && exit 1"

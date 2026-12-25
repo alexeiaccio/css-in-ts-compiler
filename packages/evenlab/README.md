@@ -1,9 +1,10 @@
 # @cssints/evenlab
 
-[Evenlab](https://meetevenlab.vercel.app/) 0.1 in CSS only, for [cssints](../../README.md): a colour space whose
-lightness is contrast, so changing the hue at one lightness keeps the contrast, and a chroma the screen cannot show is
-fitted at the same lightness. One kernel of `@property`-registered numbers and `calc()`s, and one chain member,
-`evenlch()`, whose methods set the numbers.
+[Evenlab](https://meetevenlab.vercel.app/) 0.1 for [cssints](../../README.md): a colour space whose lightness is
+contrast, so changing the hue at one lightness keeps the contrast, and a chroma the screen cannot show is fitted at the
+same lightness. Both halves: the CSS-only sheet as one kernel of `@property`-registered numbers and `calc()`s with the
+chain member `evenlch()`, and the JavaScript library as build-time colour maths on `@cssints/evenlab/color`
+(`shades()`, `gradient()`, `chartColors()`, `deltaE()`, `gamutMap()`, …).
 
 ```ts
 import { bg, cn, color, hover, var as v } from "cssints" with { type: "cssints" };
@@ -79,14 +80,69 @@ key, e.g. `kernel evenlab.core needs css.types.pow, not supported by chrome 109`
 without them: `--evenlab-color` is invalid there and the property keeps its inherited or initial value. For such targets give a
 static colour first (`firstThatWorks("…hex", v("--evenlab-color"))`, or a hex token) or keep OKLCH.
 
+## The colour maths: `@cssints/evenlab/color`
+
+The JavaScript half is a subpath of its own — plain build-time maths, no `scope()` and no runtime. Colours go in as CSS
+colour text (`#d92b4b`, `rgb(…)`, `oklch(…)`, `tomato`) or as Evenlab `[L, a, b]` triples and come back as triples, so
+tokens and themes can be computed from them. Import it without the attribute, as `@cssints/gamut` and `@cssints/ramp`:
+
+```ts
+import { createTokens } from "cssints" with { type: "cssints" };
+import { chartColors, deltaE, shades, textOn, toHex } from "@cssints/evenlab/color";
+
+const brand = toHex(shades("#d92b4b")); // 11 hex codes, light to dark; brand[6] is the colour itself
+const text = textOn(brand[3]!); // '#000000' or '#ffffff', at least 4.5 : 1 on it
+const chart = toHex(chartColors(6, { on: "white" })); // six colours, >= 3 : 1 on white, kept apart
+const near = deltaE("#d92b4b", "#dc2d4c"); // 0.85: 1 is barely visible
+const steps = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
+
+export const t = createTokens({
+  color: {
+    brand: {
+      $type: "color",
+      ...Object.fromEntries(brand.map((value, i) => [steps[i]!, { $value: value }])),
+    },
+    text: { $type: "color", $value: text },
+  },
+});
+```
+
+| Export                                                                                | What it does                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parse(text)`                                                                         | CSS colour text → `[L, a, b]` (hex, names, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`, `evenlab()`, `evenlch()`; alpha is dropped, `alphaOf()` reads it)                                                                                                                                |
+| `toHex(color)` / `toHex(colors)`                                                      | `'#rrggbb'`, gamut-mapped into sRGB first; a list of colours gives a list of hex codes                                                                                                                                                                                                                                    |
+| `toCss(color, gamut?)`                                                                | `color(srgb …)`, `color(display-p3 …)` or, for `rec2020`, `color(xyz-d65 …)`                                                                                                                                                                                                                                              |
+| `textOn(color)`                                                                       | `'#ffffff'` or `'#000000'`, whichever reaches 4.5 : 1 or more on the colour                                                                                                                                                                                                                                               |
+| `contrast(a, b)`                                                                      | WCAG 2 ratio between two colours, or between two lightness values                                                                                                                                                                                                                                                         |
+| `shades(color, { levels?, gamut? })`                                                  | 11 Evenlab colours light to dark (50…950) with the colour itself one of them, exactly; `shadeIndex(color)` says which                                                                                                                                                                                                     |
+| `gradient(p, q, steps, { vivid?, gamut? })`                                           | `steps` Evenlab colours at equal `deltaE()` steps; `vivid` 0..1 blends straight or through the hues                                                                                                                                                                                                                       |
+| `scale(colors, { pin?, vivid?, gamut? })`                                             | a function of t in 0..1 through two or more colours with equal steps (Evenlab triples; call `toHex()`)                                                                                                                                                                                                                    |
+| `mix(p, q, t)`                                                                        | a straight blend in `[L, a, b]`                                                                                                                                                                                                                                                                                           |
+| `chartColors(n, { on?, contrast?, avoid?, colorBlind?, L?, C?, h?, gamut?, vivid? })` | `n` colours as different as they can be, also for red-green colour blindness; the same for the same input; `on` keeps each at least `contrast` (3) : 1 against it, `avoid` keeps them away from colours in use                                                                                                            |
+| `deltaE(a, b)`                                                                        | Evenlab's difference: 1 is barely visible, black against white is 25                                                                                                                                                                                                                                                      |
+| `gamutMap(color, gamut?)`                                                             | the nearest colour of the gamut (sRGB by default) with the same lightness, so the contrast does not change; `maxChroma(L, h)` is its chroma                                                                                                                                                                               |
+| `randomColor({ L?, C?, h?, gamut?, vivid?, random? })`                                | one random colour, evenly in what the eye can tell apart (`seededRandom(1)` for a repeatable source)                                                                                                                                                                                                                      |
+| conversions                                                                           | `labToLch`, `lchToLab`, `labToUniform`, `uniformToLab`, `simulateColorBlindness`, `lstar`, `luminance`, `srgbEncode`, `srgbDecode`, `linearSrgbToEvenlab`, `evenlabToLinearSrgb`, `linearRgbToEvenlab`, `evenlabToLinearRgb`, `srgbToEvenlab`, `evenlabToSrgb`, `xyzToEvenlab`, `evenlabToXyz`, `deltaEEuclid`, `alphaOf` |
+
+- **Golden values** in `test/color.mjs` are the original library's: `toHex(shades("#d92b4b"))` is `["#fef4f4", …,
+  "#d92b4b", …, "#470716"]` with the colour at index 6; `deltaE("#d92b4b", "#dc2d4c")` is 0.852644;
+  `gamutMap("oklch(0.7 0.4 150)")` is `[0.698357, -0.291122, 0.227208]` (`#00c542`) at the same lightness;
+  `chartColors(6, { on: "white" })` is `["#0e44a4", "#d86605", "#3c4300", "#4da18c", "#61043f", "#c472e0"]` with every
+  colour >= 3 : 1 on white and its closest pair 13.58 apart in `deltaE()`.
+- **Contrast promises of `shades()`**: white is >= 4.5 : 1 on 600 and darker, black on 500 and lighter, and a 700 step
+  on a 100 step.
+- **Not ported** from the original: the WebAssembly SIMD pixel-buffer kernels (`srgb8ToEvenlab`, `evenlabToSrgb8`, the
+  buffer converters), `randomPalette`, `spreadColors`, `cssGradient`, `hexForContrast`, `labToLsh`/`lshToLab` and
+  `perceivedBrightness`. `scale()` returns Evenlab triples rather than hex.
+
 ## Credits and limits
 
-The calculation is `evenlab.css` from [meetevenlab.vercel.app](https://meetevenlab.vercel.app/) (SPDX-License-Identifier:
-MIT, Copyright (c) 2026 The Evenlab authors), ported into one kernel: the custom properties are namespaced with the
-scope's `--evenlab-` and the universal selector is scoped to the member's element and its descendants. The colour space
-is 0.1 and fitted to colour-vision experiments; the site's own comparison says OKLCH and CIELAB are the spaces built
-into browsers, and Evenlab suits palettes, charts and gradients. Only the CSS half is here: the JavaScript library's
-`shades`, `gradient`, `chartColors`, `deltaE` and `gamutMap` are not ported.
+The calculation is `evenlab.css` and the functions are `evenlab.js` from
+[meetevenlab.vercel.app](https://meetevenlab.vercel.app/) (SPDX-License-Identifier: MIT, Copyright (c) 2026 The Evenlab
+authors): the sheet is one kernel whose custom properties are namespaced with the scope's `--evenlab-` and whose
+universal selector is scoped to the member's element and its descendants, and the library is `src/color.ts`, a port
+with the same formulas and constants. The colour space is 0.1 and fitted to colour-vision experiments; the site's own
+comparison says OKLCH and CIELAB are the spaces built into browsers, and Evenlab suits palettes, charts and gradients.
 
 - **Raw kernel, no derived conflicts.** A `cn()` that sets `background-color` or any other colour property beside
   `evenlch()` is not an error; the property simply wins where it is written (the colour is read through `css.var`,

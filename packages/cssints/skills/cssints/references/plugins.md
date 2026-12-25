@@ -33,7 +33,10 @@ emoji), `.roomy()` gives tight line-heights room. The row needs a width to shrin
 `@property` numbers and `calc()`. One lightness is one contrast in every hue; a chroma the screen cannot show is fitted
 at the same lightness. Read `css.var("--evenlab-color")` (a `color(srgb-linear …)`) and `css.var("--evenlab-text")`
 (black or white, >= 4.5 : 1). The numbers inherit; a method goes inside a condition. Chrome 120, Safari 16.4, Firefox
-128 and later; no fallback below that.
+128 and later; no fallback below that. Its JavaScript half is the plain subpath `@cssints/evenlab/color` (import without
+the attribute, like `@cssints/gamut`): `parse()`, `toHex()`, `toCss()`, `textOn()`, `contrast()`, `shades()` (11 steps,
+the colour among them), `gradient()`, `scale()`, `chartColors()` (kept apart, also colour blind, against `on`),
+`deltaE()` and `gamutMap()`, all build-time maths on `[L, a, b]` triples or CSS colour text.
 
 **`@cssints/fluid`**: `fontSize(fluid("1rem", "1.5rem", { from: "20rem", to: "80rem" }))`, a `clamp()` computed at
 build time; `fluid.container(...)` against the container's width. px or rem only. A range that fails WCAG 1.4.4

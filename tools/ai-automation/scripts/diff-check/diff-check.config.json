@@ -36,6 +36,7 @@
     "packages/icons/src/",
     "packages/color-names/src/",
     "packages/mise-en-mode/src/",
+    "packages/evenlab/src/",
     "packages/graph-layout/",
     "packages/headless/",
     "packages/machine/",

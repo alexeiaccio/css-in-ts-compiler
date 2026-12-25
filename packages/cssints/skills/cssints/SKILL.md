@@ -174,28 +174,28 @@ Import them with the attribute, except `@cssints/tokens` and `@cssints/ramp` (pl
 member returns a class string (or a value) that goes into `cn()`. Details and gotchas:
 [references/plugins.md](references/plugins.md).
 
-| Need                                        | Package                                                      |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| Stacks, clusters, sidebars, auto grids      | `@cssints/layout`: `stack()`, `cluster()`, `sidebar()`, ...  |
-| A length that grows with the viewport       | `@cssints/fluid`: `fontSize(fluid("1rem", "1.5rem"))`        |
-| Web fonts with a metric-matched fallback    | `@cssints/fonts`: `font(family, { provider })`               |
-| A CSS reset below every style               | `@cssints/reset`: `reset({ media?, prose? })`                |
-| Ready-made tokens (Open Props, Radix, ...)  | `@cssints/tokens/<set>`: data for `createTokens`             |
-| A palette with contrast steps               | `@cssints/ramp`: `ramp(base, { mode, ... })` into tokens     |
-| Icons as a mask class                       | `@cssints/icons`: `icons({ provider, ... })`                 |
-| Looks per `data-mode` (app, author, viewer) | `@cssints/mise-en-mode`: `look(t, name, source, overrides)`  |
-| Eased gradients                             | `@cssints/gradient`: `gradient(kind, dir, from, to, ...)`    |
-| Enter and exit animations                   | `@cssints/motion`: `motion().preset("fade-in")`              |
-| Animations on scroll into view              | `@cssints/reveal`: `reveal().preset("slide-in-up")`          |
-| Styles while a sticky header is stuck       | `@cssints/stuck`: `sticky().top("0")`, `stuck(styles)`       |
-| Balanced headings, no orphans               | `@cssints/balance`: `balance()`, `pretty()`                  |
-| Squircle corners                            | `@cssints/squircle`: `squircle().radius("24px")`             |
-| Masonry                                     | `@cssints/masonry`: `masonry().columns("12rem")`             |
-| Cut a long name in the middle               | `@cssints/middle-truncate`: `middleTruncate().end("12ic")`   |
-| Colours with lightness = contrast           | `@cssints/evenlab`: `evenlch().l(0.44).c(0.2).h(258)`        |
-| Image placeholders from the image's colours | `@cssints/placeholder`: `backgroundImage(placeholder(path))` |
-| Loading skeletons in one phase              | `@cssints/skeleton`: `skeleton().radius("50%")`              |
-| Concentric radius, parent-relative colour   | `cssints/frame`: `frame()`; `cssints/surface`: `surface()`   |
+| Need                                        | Package                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Stacks, clusters, sidebars, auto grids      | `@cssints/layout`: `stack()`, `cluster()`, `sidebar()`, ...                                              |
+| A length that grows with the viewport       | `@cssints/fluid`: `fontSize(fluid("1rem", "1.5rem"))`                                                    |
+| Web fonts with a metric-matched fallback    | `@cssints/fonts`: `font(family, { provider })`                                                           |
+| A CSS reset below every style               | `@cssints/reset`: `reset({ media?, prose? })`                                                            |
+| Ready-made tokens (Open Props, Radix, ...)  | `@cssints/tokens/<set>`: data for `createTokens`                                                         |
+| A palette with contrast steps               | `@cssints/ramp`: `ramp(base, { mode, ... })` into tokens                                                 |
+| Icons as a mask class                       | `@cssints/icons`: `icons({ provider, ... })`                                                             |
+| Looks per `data-mode` (app, author, viewer) | `@cssints/mise-en-mode`: `look(t, name, source, overrides)`                                              |
+| Eased gradients                             | `@cssints/gradient`: `gradient(kind, dir, from, to, ...)`                                                |
+| Enter and exit animations                   | `@cssints/motion`: `motion().preset("fade-in")`                                                          |
+| Animations on scroll into view              | `@cssints/reveal`: `reveal().preset("slide-in-up")`                                                      |
+| Styles while a sticky header is stuck       | `@cssints/stuck`: `sticky().top("0")`, `stuck(styles)`                                                   |
+| Balanced headings, no orphans               | `@cssints/balance`: `balance()`, `pretty()`                                                              |
+| Squircle corners                            | `@cssints/squircle`: `squircle().radius("24px")`                                                         |
+| Masonry                                     | `@cssints/masonry`: `masonry().columns("12rem")`                                                         |
+| Cut a long name in the middle               | `@cssints/middle-truncate`: `middleTruncate().end("12ic")`                                               |
+| Colours with lightness = contrast           | `@cssints/evenlab`: `evenlch().l(0.44).c(0.2).h(258)`; `/color`: `shades()`, `deltaE()`, `chartColors()` |
+| Image placeholders from the image's colours | `@cssints/placeholder`: `backgroundImage(placeholder(path))`                                             |
+| Loading skeletons in one phase              | `@cssints/skeleton`: `skeleton().radius("50%")`                                                          |
+| Concentric radius, parent-relative colour   | `cssints/frame`: `frame()`; `cssints/surface`: `surface()`                                               |
 
 A member conflicts with the properties its kernel sets: `cn(stack(), display("grid"))` is a build error. Use the
 member's methods instead.

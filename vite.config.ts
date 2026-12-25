@@ -132,6 +132,7 @@ const plainCode = [
   "packages/placeholder/src/**",
   "packages/ramp/src/**",
   "packages/gamut/src/**",
+  "packages/evenlab/src/**",
   "packages/rybitten/src/**",
   "packages/skeleton/src/**",
   // @cssints/devtools: the Solid UI of the dev inspector (its core is Effect code)
@@ -245,6 +246,12 @@ export default defineConfig({
       // The signatures of cssints/plugin are documented by prose: the types carry the parameters and the result.
       {
         files: ["packages/cssints/src/author.ts", "packages/cssints/src/scope.ts"],
+        rules: { "jsdoc/require-param": "off", "jsdoc/require-returns": "off" },
+      },
+      /** Evenlab's colour maths is documented by prose (README and the TSDoc descriptions): the types carry the
+       * parameters and the result. */
+      {
+        files: ["packages/evenlab/src/color.ts"],
         rules: { "jsdoc/require-param": "off", "jsdoc/require-returns": "off" },
       },
       // The widget tests are vitest (browser mode) and the spec tests vitest (node), not Playwright Test: the Playwright rules do not

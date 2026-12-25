@@ -123,6 +123,19 @@ for (const key of [
     needs.join("\n"),
   );
 
+// the colour maths on /color feed createTokens at build time: the shades and the readable text become tokens
+await code("tokens.ts");
+const tokensSheet = plugins[0].api.sheet([`${root}/tokens.ts`]);
+for (const [name, value] of [
+  ["brand-50", "#fef4f4"],
+  ["brand-600", "#d92b4b"],
+  ["text", "#000000"],
+])
+  assert.ok(
+    tokensSheet.includes(`--color-${name}{syntax:"<color>";inherits:true;initial-value:${value}}`),
+    tokensSheet,
+  );
+
 // the grammar and range of the methods, once each, and the bare member cannot be conditional
 let e = await failure("bad-l.ts");
 assert.match(e.message, /^evenlch\.l: unexpected "2" in "2", expected <number \[0,1\]>/);

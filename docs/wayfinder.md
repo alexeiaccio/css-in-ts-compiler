@@ -8571,3 +8571,39 @@ luminance .1759 and white text at 4.65 : 1; `l` .44, `c` .2 at hues 258 and 25 h
 .5 turns the text black (4.68 : 1); `l` .5, `c` .5 at hue 258 starts at linear [-.038, .099, 1.686], is fitted
 (`--evenlab-ev-fit` .543371) to [.063, .138, 1] and keeps luminance .1842; `alpha` .5 gives
 `color(srgb-linear ... / 0.5)`.
+
+## `@cssints/evenlab/color`: the JavaScript half of Evenlab, ported to TS (2026-12-25)
+
+Asked after the CSS half shipped: `shades`, `gradient`, `chartColors`, `deltaE`, `gamutMap`. The site was down when
+fetched (direct fetch and proxies timed out); `evenlab.js` (1407 lines, 96 kB, MIT, Copyright (c) 2026 The Evenlab
+authors) came from the Wayback Machine snapshot `20261225000825`, `evenlab.css` had been saved earlier.
+
+Chosen: a second entry of the same package, `./color`, as plain build-time maths without `scope()` (the plugin entry
+throws outside the engine, so the JS half cannot live in `src/index.ts`): `src/color.ts`, 1578 lines, 61 269 bytes, no
+dependencies. Ported: the constants, the CIELAB curve `f` with its toe, the matrix `M_LYS`, `A`, the squeeze, all
+conversions, the CSS colour-text parser (hex, names, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`,
+`color()`, `evenlab()`, `evenlch()`), `toHex`/`toCss`/`textOn`/`contrast`, the hue correction (Newton), `gamutSlice`/
+`firstExit`/`mostOpen`/`maxChroma`/`gamutMap`, `rankedDifference`/`deltaE`, `labToUniform`/`uniformToLab`,
+`simulateColorBlindness`, `bandChroma`/`colorPicker`/`randomColor`, `seenPoints`/`distancesFrom`/`mostDistinct`/
+`pullApart`/`chartColors`, `levelsWith`/`shades`/`shadeIndex`, `pathBetween`/`evenly`/`scale`/`mix`/`gradient`. The
+speed tables for `cbrt`, `f`, `power24` and `power07` became `Math.cbrt`/`Math.pow`; `linearToSrgb8`'s table became a
+search over the 255 `(code + 0.5) / 255` midpoints with the same `1e-8` bias, so halfway values round up as in browsers
+(`color(srgb 0.5 0.2 0.9)` -> `#8033e6`, not `#8033e5`). Not ported: the two WebAssembly SIMD kernels and the buffer
+functions, `randomPalette`, `spreadColors`, `cssGradient`, `hexForContrast`, `lightnessForContrast`,
+`labToLsh`/`lshToLab`, `perceivedBrightness`. `scale()` returns triples (no `as` option).
+
+Measured: 1303 differential checks against `evenlab.js` all passed (coordinates within 1e-9, hex codes equal): 36 CSS
+inputs for parse/toHex/toCss (srgb, p3, rec2020)/textOn/alpha; shades default, with `SHADE_LEVELS` and with
+`[0.9, 0.5, 0.2]`; every pair of 11 colours for deltaE, deltaEEuclid and contrast; gradient with `vivid` 0, 0.5 and 1;
+mix, scale, scale with `pin`; `chartColors` for n 2..8 over 8 option sets (on white/dark, `colorBlind: false`,
+`avoid`, L/C limits, h limits); `simulateColorBlindness` protan/deutan/tritan; `labToUniform`/`uniformToLab`;
+`randomColor` with `seededRandom(5)` for four option sets; `gamutMap` over three gamuts. The committed tests are
+`test/color.mjs` (golden values from the original: `#d92b4b` shades, `deltaE` 0.852644, `chartColors(6, { on: "white" })`
+`#0e44a4 … #c472e0`, `chartColors` closest pair 13.58, shades contrast promises 4.5 : 1) and a `tokens.ts` fixture in
+`test/evenlab.mjs` (`toHex(shades(...))` into `createTokens` -> `@property --color-brand-50{…initial-value:#fef4f4}`,
+`--color-brand-600` `#d92b4b`, text `#000000`). `vp pack`: `dist/color.mjs` 48.83 kB (17.29 kB gzip), `color.d.mts`
+9.61 kB (3.46 kB gzip), beside `index.mjs` 5.89 kB. `bun run typecheck` clean over 4 files; `bun run lint` clean;
+`diff:check` only the `vite.config.ts` key-file warning (plainCode for the package, jsdoc override for color.ts, and
+`packages/evenlab/src/` in the diff-check exclusions — a plain numerical port, like the other plain-code packages).
+The docs example of the package stays the CSS one: examples run their modules in Node with package imports stripped, so
+a plain JS call there is undefined; tokens computed from `/color` are exercised by the tokens fixture instead.
