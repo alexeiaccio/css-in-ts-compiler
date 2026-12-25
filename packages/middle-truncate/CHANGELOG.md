@@ -1,5 +1,11 @@
 # @cssints/middle-truncate
 
+## 0.55.0
+
+### Patch Changes
+
+- cssints@0.55.0
+
 ## 0.54.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@cssints/evenlab",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "description": "Evenlab 0.1 for cssints: a colour space where one lightness is one contrast — the CSS-only sheet as a scope() member, and the colour maths (shades, gradient, chartColors, deltaE, gamutMap) on ./color",
   "license": "MIT",
   "repository": {
@@ -59,7 +59,7 @@
     "vite": "catalog:"
   },
   "peerDependencies": {
-    "cssints": "^0.54.0"
+    "cssints": "^0.55.0"
   },
   "engines": {
     "node": ">=22"
