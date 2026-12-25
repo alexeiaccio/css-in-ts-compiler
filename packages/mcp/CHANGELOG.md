@@ -1,5 +1,13 @@
 # @cssints/mcp
 
+## 0.54.0
+
+### Patch Changes
+
+- @cssints/css-grammar@0.54.0
+  - cssints@0.54.0
+  - @cssints/devtools@0.54.0
+
 ## 0.53.0
 
 ### Patch Changes

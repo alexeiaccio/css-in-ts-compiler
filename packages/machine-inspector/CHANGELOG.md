@@ -1,5 +1,13 @@
 # @cssints/machine-inspector
 
+## 0.54.0
+
+### Patch Changes
+
+- Updated dependencies [7afd7c7]
+  - @cssints/graph-layout@0.54.0
+  - @cssints/machine@0.54.0
+
 ## 0.53.0
 
 ### Patch Changes
