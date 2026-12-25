@@ -1,5 +1,12 @@
 # @cssints/devtools
 
+## 0.55.0
+
+### Patch Changes
+
+- @cssints/css-grammar@0.55.0
+  - cssints@0.55.0
+
 ## 0.54.0
 
 ### Patch Changes

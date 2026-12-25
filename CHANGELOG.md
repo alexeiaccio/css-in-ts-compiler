@@ -2,6 +2,20 @@
 
 All 25 packages share one version (`cssints` and every `@cssints/*`). cssints is in alpha: on 0.x a minor version can break, and each breaking change here says how to migrate. The entries come from the changesets of each release (`scripts/changelog.mjs`, run by `bun run version-packages`).
 
+## 0.55.0 (2026-12-25)
+
+### Minor changes
+
+- `@cssints/evenlab/color`: the JavaScript half of Evenlab 0.1 as build-time colour maths — `parse`, `toHex`, `toCss`,
+  `textOn`, `contrast`, `shades`, `gradient`, `scale`, `mix`, `chartColors`, `deltaE`, `gamutMap`, `maxChroma`,
+  `randomColor`, `labToLch`/`lchToLab`, `labToUniform`/`uniformToLab`, `simulateColorBlindness` and the conversions —
+  ported from `evenlab.js` (MIT, Copyright (c) 2026 The Evenlab authors) with the same formulas and constants. Colours go
+  in as CSS colour text or `[L, a, b]` triples, so tokens and themes can be computed from them: `shades()` gives 11 steps
+  with the colour itself among them, `chartColors()` `n` colours kept apart (also for colour blindness) and `on` a
+  background, `gradient()`/`scale()` equal `deltaE()` steps, `gamutMap()` keeps the lightness so the contrast does not
+  change. `scale()` returns Evenlab triples; the WebAssembly pixel-buffer kernels, `randomPalette`, `spreadColors`,
+  `cssGradient` and `hexForContrast` of the original are not ported.
+
 ## 0.54.0 (2026-12-25)
 
 ### Minor changes
